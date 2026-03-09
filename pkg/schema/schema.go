@@ -1,5 +1,12 @@
 package schema
 
+import (
+	_ "embed"
+	"fmt"
+
+	"github.com/kaptinlin/jsonschema"
+)
+
 type Config struct {
 	Type       string   `json:"type"`
 	Path       string   `json:"path"`
@@ -15,4 +22,31 @@ type Task struct {
 type Schema struct {
 	Id    string `json:"id"`
 	Tasks []Task `json:"tasks"`
+}
+
+//go:embed schema.json
+var JSONSchema []byte
+
+func NewSchema(schemaToParse []byte) (*Schema, error) {
+	compiler := jsonschema.NewCompiler()
+	schema, err := compiler.Compile(JSONSchema)
+	if err != nil {
+		return nil, err
+	}
+
+	res := schema.ValidateJSON(schemaToParse)
+	if res.Valid {
+		var s Schema
+		err := schema.Unmarshal(schemaToParse, &s)
+		if err != nil {
+			return nil, err
+		}
+		return &s, nil
+	}
+
+	errString := "Schema validation failed: "
+	for _, err := range res.Errors {
+		errString += err.Error() + "; "
+	}
+	return nil, fmt.Errorf(errString)
 }
