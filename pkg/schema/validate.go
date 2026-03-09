@@ -14,8 +14,19 @@ func validateDAG(schema *Schema) error {
 	c := make(map[string]interface{}) // track our current path for cycle detection
 	t := make(map[string]Task)        // map of tasks to be used as an easy lookup
 
+	var start *Task
+	// validate that we only have 1 start point
 	for _, task := range schema.Tasks {
 		t[task.Id] = task
+		if task.Config.Start {
+			if start != nil {
+				return errors.New("multiple start tasks found")
+			}
+			start = &task
+		}
+	}
+	if start == nil {
+		return errors.New("no start task found")
 	}
 
 	for _, task := range t {

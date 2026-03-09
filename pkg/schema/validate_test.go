@@ -9,7 +9,7 @@ import (
 func TestValidDAG(t *testing.T) {
 	schema := &Schema{
 		Tasks: []Task{
-			{Id: "task1", Config: Config{Successors: []string{"task2"}}},
+			{Id: "task1", Config: Config{Successors: []string{"task2"}, Start: true}},
 			{Id: "task2", Config: Config{Successors: []string{"task3"}}},
 			{Id: "task3", Config: Config{Successors: []string{}}},
 		},
@@ -22,7 +22,7 @@ func TestValidDAG(t *testing.T) {
 func TestInvalidDAG(t *testing.T) {
 	schema := &Schema{
 		Tasks: []Task{
-			{Id: "task1", Config: Config{Successors: []string{"task2"}}},
+			{Id: "task1", Config: Config{Successors: []string{"task2"}, Start: true}},
 			{Id: "task2", Config: Config{Successors: []string{"task3"}}},
 			{Id: "task3", Config: Config{Successors: []string{"task1"}}},
 		},
@@ -36,7 +36,7 @@ func TestInvalidDAG(t *testing.T) {
 func TestValidDAGWithMultiplePaths(t *testing.T) {
 	schema := &Schema{
 		Tasks: []Task{
-			{Id: "task1", Config: Config{Successors: []string{"task2", "task3"}}},
+			{Id: "task1", Config: Config{Successors: []string{"task2", "task3"}, Start: true}},
 			{Id: "task2", Config: Config{Successors: []string{"task4"}}},
 			{Id: "task3", Config: Config{Successors: []string{"task4"}}},
 			{Id: "task4", Config: Config{Successors: []string{}}},
@@ -50,7 +50,7 @@ func TestValidDAGWithMultiplePaths(t *testing.T) {
 func TestInvalidDAGWithMultiplePaths(t *testing.T) {
 	schema := &Schema{
 		Tasks: []Task{
-			{Id: "task1", Config: Config{Successors: []string{"task2", "task3"}}},
+			{Id: "task1", Config: Config{Successors: []string{"task2", "task3"}, Start: true}},
 			{Id: "task2", Config: Config{Successors: []string{"task4"}}},
 			{Id: "task3", Config: Config{Successors: []string{"task4"}}},
 			{Id: "task4", Config: Config{Successors: []string{"task1"}}},
