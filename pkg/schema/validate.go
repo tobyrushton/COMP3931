@@ -29,11 +29,16 @@ func validateDAG(schema *Schema) error {
 		return errors.New("no start task found")
 	}
 
-	for _, task := range t {
+	if _, visited := v[start.Id]; !visited {
+		if err := dfs(*start, t, c, v); err != nil {
+			return err
+		}
+	}
+
+	// check that there are no unvisited nodes, which would indicate that there are tasks with no path from the start
+	for _, task := range schema.Tasks {
 		if _, visited := v[task.Id]; !visited {
-			if err := dfs(task, t, c, v); err != nil {
-				return err
-			}
+			return fmt.Errorf("task with no path from start: %s", task.Id)
 		}
 	}
 
