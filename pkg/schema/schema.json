@@ -1,0 +1,48 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Workflow specification",
+    "type": "object",
+    "properties": {
+        "id": {
+            "type": "string",
+            "description": "Unique identifier for the workflow"
+        },
+        "tasks": {
+            "type": "array",
+            "description": "Individual step in the workflow",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Unique identifier for the task"
+                    },
+                    "config": {
+                        "type": "object",
+                        "description": "Configuration for the task",
+                        "properties": {
+                            "type": {
+                                "enum": ["function", "container"],
+                                "description": "If the task should be deployed as a function or a container"
+                            },
+                            "path": {
+                                "type": "string",
+                                "description": "Path to the function or container image"
+                            },
+                            "successors": {
+                                "type": "array",
+                                "description": "List of task IDs that should be executed after this task",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "scatter": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
