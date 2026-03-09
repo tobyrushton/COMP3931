@@ -32,3 +32,32 @@ func TestInvalidDAG(t *testing.T) {
 	assert.NotNil(t, err)
 	assert.Equal(t, "cycle detected in graph", err.Error())
 }
+
+func TestValidDAGWithMultiplePaths(t *testing.T) {
+	schema := &Schema{
+		Tasks: []Task{
+			{Id: "task1", Config: Config{Successors: []string{"task2", "task3"}}},
+			{Id: "task2", Config: Config{Successors: []string{"task4"}}},
+			{Id: "task3", Config: Config{Successors: []string{"task4"}}},
+			{Id: "task4", Config: Config{Successors: []string{}}},
+		},
+	}
+
+	err := validateDAG(schema)
+	assert.Nil(t, err)
+}
+
+func TestInvalidDAGWithMultiplePaths(t *testing.T) {
+	schema := &Schema{
+		Tasks: []Task{
+			{Id: "task1", Config: Config{Successors: []string{"task2", "task3"}}},
+			{Id: "task2", Config: Config{Successors: []string{"task4"}}},
+			{Id: "task3", Config: Config{Successors: []string{"task4"}}},
+			{Id: "task4", Config: Config{Successors: []string{"task1"}}},
+		},
+	}
+
+	err := validateDAG(schema)
+	assert.NotNil(t, err)
+	assert.Equal(t, "cycle detected in graph", err.Error())
+}
