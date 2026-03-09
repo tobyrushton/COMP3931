@@ -2,7 +2,7 @@ package schema
 
 import (
 	_ "embed"
-	"fmt"
+	"errors"
 
 	"github.com/kaptinlin/jsonschema"
 )
@@ -37,7 +37,7 @@ func NewSchema(schemaToParse []byte) (*Schema, error) {
 	res := schema.ValidateJSON(schemaToParse)
 	if res.Valid {
 		var s Schema
-		err := schema.Unmarshal(schemaToParse, &s)
+		err := schema.Unmarshal(&s, schemaToParse)
 		if err != nil {
 			return nil, err
 		}
@@ -48,5 +48,5 @@ func NewSchema(schemaToParse []byte) (*Schema, error) {
 	for _, err := range res.Errors {
 		errString += err.Error() + "; "
 	}
-	return nil, fmt.Errorf(errString)
+	return nil, errors.New(errString)
 }
