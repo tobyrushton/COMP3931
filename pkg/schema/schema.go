@@ -12,11 +12,13 @@ type Config struct {
 	Path       string   `json:"path"`
 	Successors []string `json:"successors"`
 	Scatter    string   `json:"scatter"`
+	Start      bool     `json:"start"`
 }
 
 type Task struct {
-	Id     string `json:"id"`
-	Config Config `json:"config"`
+	Id      string         `json:"id"`
+	Config  Config         `json:"config"`
+	Outputs map[string]any `json:"outputs"`
 }
 
 type Schema struct {

@@ -38,11 +38,34 @@
                             },
                             "scatter": {
                                 "type": "string"
+                            },
+                            "start": {
+                                "type": "boolean",
+                                "description": "Whether this task is a starting point in the workflow"
                             }
                         },
                         "required": ["type", "path"]
+                    },
+                    "outputs": {
+                        "type": "array",
+                        "description": "List of output variables produced by the task",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "description": "Identifier used to reference this output in downstream scatter fields"
+                                },
+                                "type": {
+                                    "enum": ["array", "object", "string", "integer", "float", "boolean"],
+                                    "description": "The type of the output value"
+                                }
+                            },
+                            "required": ["id", "type"]
+                        }
                     }
-                }
+                },
+                "required": ["id", "config"]
             }
         }
     },

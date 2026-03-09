@@ -1,0 +1,34 @@
+package schema
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
+
+func TestValidDAG(t *testing.T) {
+	schema := &Schema{
+		Tasks: []Task{
+			{Id: "task1", Config: Config{Successors: []string{"task2"}}},
+			{Id: "task2", Config: Config{Successors: []string{"task3"}}},
+			{Id: "task3", Config: Config{Successors: []string{}}},
+		},
+	}
+
+	err := validateDAG(schema)
+	assert.Nil(t, err)
+}
+
+func TestInvalidDAG(t *testing.T) {
+	schema := &Schema{
+		Tasks: []Task{
+			{Id: "task1", Config: Config{Successors: []string{"task2"}}},
+			{Id: "task2", Config: Config{Successors: []string{"task3"}}},
+			{Id: "task3", Config: Config{Successors: []string{"task1"}}},
+		},
+	}
+
+	err := validateDAG(schema)
+	assert.NotNil(t, err)
+	assert.Equal(t, "cycle detected in graph", err.Error())
+}
