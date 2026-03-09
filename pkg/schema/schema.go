@@ -7,18 +7,28 @@ import (
 	"github.com/kaptinlin/jsonschema"
 )
 
+type Output struct {
+	Id   string `json:"id"`
+	Type string `json:"type"`
+}
+
+type Scatter struct {
+	TaskId   string `json:"task_id"`
+	OutputId string `json:"output_id"`
+}
+
 type Config struct {
 	Type       string   `json:"type"`
 	Path       string   `json:"path"`
 	Successors []string `json:"successors"`
-	Scatter    string   `json:"scatter"`
+	Scatter    *Scatter `json:"scatter"`
 	Start      bool     `json:"start"`
 }
 
 type Task struct {
-	Id      string         `json:"id"`
-	Config  Config         `json:"config"`
-	Outputs map[string]any `json:"outputs"`
+	Id      string   `json:"id"`
+	Config  Config   `json:"config"`
+	Outputs []Output `json:"outputs"`
 }
 
 type Schema struct {
@@ -41,6 +51,9 @@ func NewSchema(schemaToParse []byte) (*Schema, error) {
 		var s Schema
 		err := schema.Unmarshal(&s, schemaToParse)
 		if err != nil {
+			return nil, err
+		}
+		if err := validateDAG(&s); err != nil {
 			return nil, err
 		}
 		return &s, nil

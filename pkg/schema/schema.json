@@ -37,7 +37,19 @@
                                 }
                             },
                             "scatter": {
-                                "type": "string"
+                                "type": "object",
+                                "description": "Define the output that a scatter should be based on",
+                                "properties": {
+                                    "task_id": {
+                                        "type": "string",
+                                        "description": "ID of the task that produces the output to scatter on"
+                                    },
+                                    "output_id": {
+                                        "type": "string",
+                                        "description": "ID of the output variable to scatter on"
+                                    }
+                                },
+                                "required": ["task_id", "output_id"]
                             },
                             "start": {
                                 "type": "boolean",

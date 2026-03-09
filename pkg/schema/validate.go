@@ -1,6 +1,9 @@
 package schema
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 // we need to validate that our graph meets a few requirements:
 //   - that it is a DAG
@@ -17,8 +20,8 @@ func validateDAG(schema *Schema) error {
 
 	for _, task := range t {
 		if _, visited := v[task.Id]; !visited {
-			if dfs(task, t, c, v) {
-				return errors.New("cycle detected in graph")
+			if err := dfs(task, t, c, v); err != nil {
+				return err
 			}
 		}
 	}
@@ -26,29 +29,52 @@ func validateDAG(schema *Schema) error {
 	return nil
 }
 
-// dfs function that looks for a cycle, will return true if a cycle is found.
+// dfs function that looks for a cycle, will return error if cycle or other issue found.
+// also when a property scatters, ensures that the output it scatters on is valid.
 func dfs(
 	task Task,
 	t map[string]Task,
 	c, v map[string]interface{},
-) bool {
+) error {
+	// validate that the scatter exists
+	if task.Config.Scatter != nil {
+		if pred, exists := t[task.Config.Scatter.TaskId]; exists {
+			outputExists := false
+			for _, output := range pred.Outputs {
+				if output.Id == task.Config.Scatter.OutputId {
+					outputExists = true
+					if output.Type != "array" {
+						return fmt.Errorf("scatter output must be of type array: %s", task.Config.Scatter.OutputId)
+					}
+					break
+				}
+			}
+			if !outputExists {
+				return fmt.Errorf("scatter output does not exist: %s", task.Config.Scatter.OutputId)
+			}
+		} else {
+			return fmt.Errorf("scatter task does not exist: %s", task.Config.Scatter.TaskId)
+		}
+
+	}
+
 	if _, visited := v[task.Id]; visited {
-		return false
+		return nil
 	}
 	if _, onPath := c[task.Id]; onPath {
-		return true
+		return errors.New("cycle detected in graph")
 	}
 
 	c[task.Id] = struct{}{}
 
 	for _, successor := range task.Config.Successors {
-		if dfs(t[successor], t, c, v) {
-			return true
+		if err := dfs(t[successor], t, c, v); err != nil {
+			return err
 		}
 	}
 
 	delete(c, task.Id)
 	v[task.Id] = struct{}{}
 
-	return false
+	return nil
 }

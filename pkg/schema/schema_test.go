@@ -15,9 +15,12 @@ func TestValidSchema(t *testing.T) {
 				"config": {
 					"type": "function",
 					"path": "/path/to/resource",
-					"successors": ["task2"],
-					"scatter": "scatter1"
-				}
+					"successors": ["task2"]
+				},
+				"outputs": [{
+					"id": "output1",
+					"type": "array"
+				}]
 			},
 			{
 				"id": "task2",
@@ -25,7 +28,10 @@ func TestValidSchema(t *testing.T) {
 					"type": "container",
 					"path": "/path/to/another/resource",
 					"successors": [],
-					"scatter": "scatter2"
+					"scatter": {
+						"task_id": "task1",
+						"output_id": "output1"
+					}
 				}
 			}
 		]
@@ -63,4 +69,41 @@ func TestInvalidSchema(t *testing.T) {
 	assert.Nil(t, schema)
 	assert.NotNil(t, err)
 	assert.Contains(t, err.Error(), "Schema validation failed")
+}
+
+func TestInvalidScatter(t *testing.T) {
+	schemaJSON := []byte(`{
+		"id": "test_schema",
+		"tasks": [
+			{
+				"id": "task1",
+				"config": {
+					"type": "function",
+					"path": "/path/to/resource",
+					"successors": ["task2"]
+				},
+				"outputs": [{
+					"id": "output1",
+					"type": "array"
+				}]
+			},
+			{
+				"id": "task2",
+				"config": {
+					"type": "container",
+					"path": "/path/to/another/resource",
+					"successors": [],
+					"scatter": {
+						"task_id": "task1",
+						"output_id": "output3"
+					}
+				}
+			}
+		]
+	}`)
+
+	schema, err := NewSchema(schemaJSON)
+	assert.Nil(t, schema)
+	assert.NotNil(t, err)
+	assert.Contains(t, err.Error(), "scatter output does not exist")
 }
