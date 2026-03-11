@@ -1,16 +1,24 @@
 package registry
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+)
 
 type Registry interface {
-	DeployContainer() error
-	DeployFunction() error
+	DeployContainer(ctx *pulumi.Context) error
+	DeployFunction(
+		ctx *pulumi.Context,
+		archive pulumi.ArchiveInput,
+		id, runtime, handler string,
+	) error
 }
 
-func NewRegistry(provider string) (Registry, error) {
+func NewRegistry(ctx *pulumi.Context, provider string) (Registry, error) {
 	switch provider {
 	case "aws":
-		return &AwsRegistry{}, nil
+		return newAwsRegistry(ctx)
 	default:
 		return nil, errors.New("unsupported provider")
 	}
