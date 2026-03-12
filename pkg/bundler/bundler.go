@@ -34,6 +34,8 @@ func getBundler(runtime string) (bundler, error) {
 	switch runtime {
 	case "go":
 		return goBundler, nil
+	case "python":
+		return pythonBundler, nil
 	default:
 		return nil, fmt.Errorf("unsupported runtime: %s", runtime)
 	}
@@ -55,6 +57,33 @@ func goBundler(src, destDir string) (string, error) {
 	}
 
 	return binaryPath, nil
+}
+
+func pythonBundler(src, destDir string) (string, error) {
+	// install pip dependencies if they exist
+	if _, err := os.Stat(filepath.Join(src, "requirements.txt")); err == nil {
+		pip := exec.Command(
+			"pip",
+			"install",
+			"-r",
+			filepath.Join(src, "requirements.txt"),
+			"--target",
+			destDir,
+		)
+		pip.Stdout = os.Stdout
+		pip.Stderr = os.Stderr
+
+		if err := pip.Run(); err != nil {
+			return "", fmt.Errorf("failed to install dependencies: %w", err)
+		}
+	}
+
+	cpy := exec.Command("cp", "-r", src+"/.", destDir)
+	if err := cpy.Run(); err != nil {
+		return "", fmt.Errorf("failed to copy source files: %w", err)
+	}
+
+	return destDir, nil
 }
 
 func zipFile(src, dest string) error {

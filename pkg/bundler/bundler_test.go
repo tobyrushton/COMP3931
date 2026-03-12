@@ -2,7 +2,6 @@ package bundler
 
 import (
 	"archive/zip"
-	"fmt"
 	"os"
 	"testing"
 
@@ -34,16 +33,20 @@ func (s *BundlerTestSuite) TestBundleGoLambda() {
 	assertZipContains(s.T(), zipPath, "bootstrap")
 }
 
+func (s *BundlerTestSuite) TestBundlePythonLambda() {
+	zipPath, err := Bundle("./test_files/pythonhandler", s.dst, "python")
+	assert.NoError(s.T(), err)
+	defer os.Remove(zipPath)
+
+	assertZipContains(s.T(), zipPath, "handler.py")
+}
+
 func assertZipContains(t *testing.T, zipPath, filename string) {
 	t.Helper()
 
 	r, err := zip.OpenReader(zipPath)
 	assert.NoError(t, err)
 	defer r.Close()
-
-	for _, f := range r.File {
-		fmt.Println(f.Name)
-	}
 
 	for _, f := range r.File {
 		if f.Name == filename {
