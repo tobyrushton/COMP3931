@@ -1,0 +1,108 @@
+package bundler
+
+import (
+	"archive/zip"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+)
+
+type bundler func(src, destDir string) (string, error)
+
+func Bundle(src, dst, runtime string) (string, error) {
+	b, err := getBundler(runtime)
+	if err != nil {
+		return "", err
+	}
+
+	artifactPath, err := b(src, dst)
+	if err != nil {
+		return "", fmt.Errorf("failed to bundle: %w", err)
+	}
+
+	zipPath := filepath.Join(dst, "handler.zip")
+	if err := zipFile(artifactPath, zipPath); err != nil {
+		return "", fmt.Errorf("failed to zip: %w", err)
+	}
+
+	return zipPath, nil
+}
+
+func getBundler(runtime string) (bundler, error) {
+	switch runtime {
+	case "go":
+		return goBundler, nil
+	default:
+		return nil, fmt.Errorf("unsupported runtime: %s", runtime)
+	}
+}
+
+func goBundler(src, destDir string) (string, error) {
+	binaryPath := filepath.Join(destDir, "bootstrap")
+	build := exec.Command("go", "build", "-o", binaryPath, src)
+	build.Env = append(os.Environ(),
+		"GOOS=linux",
+		"GOARCH=amd64",
+		"CGO_ENABLED=0",
+	)
+	build.Stdout = os.Stdout
+	build.Stderr = os.Stderr
+
+	if err := build.Run(); err != nil {
+		return "", fmt.Errorf("failed to build Go binary: %w", err)
+	}
+
+	return binaryPath, nil
+}
+
+func zipFile(src, dest string) error {
+	zipFile, err := os.Create(dest)
+	if err != nil {
+		return err
+	}
+	defer zipFile.Close()
+
+	writer := zip.NewWriter(zipFile)
+	defer writer.Close()
+
+	info, err := os.Stat(src)
+	if err != nil {
+		return err
+	}
+
+	// if directory, walk and add all files
+	if info.IsDir() {
+		return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
+			if err != nil || info.IsDir() {
+				return err
+			}
+			rel, _ := filepath.Rel(src, path)
+			w, err := writer.Create(rel)
+			if err != nil {
+				return err
+			}
+			f, err := os.Open(path)
+			if err != nil {
+				return err
+			}
+			defer f.Close()
+			_, err = io.Copy(w, f)
+			return err
+		})
+	}
+
+	// create a single file zip
+	w, err := writer.Create("bootstrap")
+	if err != nil {
+		return err
+	}
+	f, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	_, err = io.Copy(w, f)
+	return err
+}

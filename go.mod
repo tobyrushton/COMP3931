@@ -3,6 +3,7 @@ module github.com/tobyrushton/COMP3931
 go 1.26
 
 require (
+	github.com/aws/aws-lambda-go v1.53.0
 	github.com/kaptinlin/jsonschema v0.7.5
 	github.com/pulumi/pulumi-aws/sdk/v7 v7.21.0
 	github.com/pulumi/pulumi/sdk/v3 v3.225.1
