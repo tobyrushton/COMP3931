@@ -2,6 +2,7 @@ package bundler
 
 import (
 	"archive/zip"
+	"fmt"
 	"os"
 	"testing"
 
@@ -19,6 +20,7 @@ func (s *BundlerTestSuite) SetupTest() {
 	tmpDir, err := os.MkdirTemp("", "bundle_test")
 	assert.NoError(s.T(), err)
 	s.dst = tmpDir
+	fmt.Printf("Created temp dir: %s\n", s.dst)
 }
 
 func (s *BundlerTestSuite) TearDownTest() {
@@ -39,6 +41,14 @@ func (s *BundlerTestSuite) TestBundlePythonLambda() {
 	defer os.Remove(zipPath)
 
 	assertZipContains(s.T(), zipPath, "handler.py")
+}
+
+func (s *BundlerTestSuite) TestBundleNodeLambda() {
+	zipPath, err := Bundle("./test_files/nodehandler", s.dst, "node")
+	assert.NoError(s.T(), err)
+	defer os.Remove(zipPath)
+
+	assertZipContains(s.T(), zipPath, "index.js")
 }
 
 func assertZipContains(t *testing.T, zipPath, filename string) {

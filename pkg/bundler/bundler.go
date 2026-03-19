@@ -36,6 +36,8 @@ func getBundler(runtime string) (bundler, error) {
 		return goBundler, nil
 	case "python":
 		return pythonBundler, nil
+	case "node":
+		return nodeBundler, nil
 	default:
 		return nil, fmt.Errorf("unsupported runtime: %s", runtime)
 	}
@@ -74,6 +76,32 @@ func pythonBundler(src, destDir string) (string, error) {
 		pip.Stderr = os.Stderr
 
 		if err := pip.Run(); err != nil {
+			return "", fmt.Errorf("failed to install dependencies: %w", err)
+		}
+	}
+
+	cpy := exec.Command("cp", "-r", src+"/.", destDir)
+	if err := cpy.Run(); err != nil {
+		return "", fmt.Errorf("failed to copy source files: %w", err)
+	}
+
+	return destDir, nil
+}
+
+func nodeBundler(src, destDir string) (string, error) {
+	// install npm dependencies if they exist
+	if _, err := os.Stat(filepath.Join(src, "package.json")); err == nil {
+		npm := exec.Command(
+			"npm",
+			"install",
+			"--prefix",
+			src,
+			"--production",
+		)
+		npm.Stdout = os.Stdout
+		npm.Stderr = os.Stderr
+
+		if err := npm.Run(); err != nil {
 			return "", fmt.Errorf("failed to install dependencies: %w", err)
 		}
 	}
