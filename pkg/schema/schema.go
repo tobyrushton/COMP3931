@@ -38,8 +38,9 @@ type Task struct {
 }
 
 type Schema struct {
-	Id    string `json:"id"`
-	Tasks []Task `json:"tasks"`
+	Id     string `json:"id"`
+	Tasks  []Task `json:"tasks"`
+	Config Config `json:"config"`
 }
 
 //go:embed schema.json
