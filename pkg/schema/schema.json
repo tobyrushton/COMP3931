@@ -71,11 +71,42 @@
                                 "description": "The cloud provider for the task"
                             }, 
                             "runtime": {
-                                "enum": ["go", "node", "python"],
+                                "type": "string",
                                 "description": "The runtime environment for the task"
                             }
                         },
-                        "required": ["type", "path"]
+                        "required": ["type", "path", "cloud"],
+                        "allOf": [
+                            {
+                                "if": {
+                                    "properties": {
+                                        "type": {
+                                            "const": "function"
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "required": ["runtime"]
+                                }
+                            },
+                            {
+                                "if": {
+                                    "properties": {
+                                        "cloud": {
+                                            "const": "aws"
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "properties": {
+                                        "runtime": {
+                                            "enum": ["nodejs24.x", "nodejs22.x", "nodejs20.x", "python3.14", "python3.13", "python3.12", "python3.11", "python3.10", "go1.x"],
+                                            "description": "AWS Lambda runtime environment"
+                                        }
+                                    }
+                                }
+                            }
+                        ]
                     },
                     "outputs": {
                         "type": "array",
@@ -100,5 +131,5 @@
             }
         }
     },
-    "required": ["id", "tasks"]
+    "required": ["id", "tasks", "config"]
 }

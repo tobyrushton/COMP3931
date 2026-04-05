@@ -9,6 +9,9 @@ import (
 func TestValidSchema(t *testing.T) {
 	schemaJSON := []byte(`{
 		"id": "test_schema",
+		"config": {
+			"region": "eu-west-1"
+		},
 		"tasks": [
 			{
 				"id": "task1",
@@ -16,7 +19,9 @@ func TestValidSchema(t *testing.T) {
 					"type": "function",
 					"path": "/path/to/resource",
 					"successors": ["task2"],
-					"start": true
+					"start": true,
+					"cloud": "aws",
+					"runtime": "go1.x"
 				},
 				"outputs": [{
 					"id": "output1",
@@ -32,7 +37,9 @@ func TestValidSchema(t *testing.T) {
 					"scatter": {
 						"task_id": "task1",
 						"output_id": "output1"
-					}
+					},
+					"cloud": "aws",
+					"runtime": "go1.x"
 				}
 			}
 		]
@@ -46,6 +53,9 @@ func TestValidSchema(t *testing.T) {
 func TestInvalidSchema(t *testing.T) {
 	schemaJSON := []byte(`{
 		"id": "test_schema",
+		"config": {
+			"region": "eu-west-1"
+		},
 		"tasks": [
 			{
 				"id": "task1",
@@ -54,14 +64,17 @@ func TestInvalidSchema(t *testing.T) {
 					"path": "/path/to/resource",
 					"successors": ["task2"],
 					"scatter": "scatter1",
-					"start": true
+					"start": true,
+					"cloud": "aws",
+					"runtime": "go1.x"
 				}
 			},
 			{
 				"id": "task2",
 				"config": {
 					"type": "container",
-					"successors": []
+					"successors": [],
+					"cloud": "aws",
 				}
 			}
 		]
@@ -76,6 +89,9 @@ func TestInvalidSchema(t *testing.T) {
 func TestInvalidScatter(t *testing.T) {
 	schemaJSON := []byte(`{
 		"id": "test_schema",
+		"config": {
+			"region": "eu-west-1"
+		},
 		"tasks": [
 			{
 				"id": "task1",
@@ -83,7 +99,9 @@ func TestInvalidScatter(t *testing.T) {
 					"type": "function",
 					"path": "/path/to/resource",
 					"successors": ["task2"],
-					"start": true
+					"start": true,
+					"cloud": "aws",
+					"runtime": "go1.x"
 				},
 				"outputs": [{
 					"id": "output1",
@@ -99,7 +117,8 @@ func TestInvalidScatter(t *testing.T) {
 					"scatter": {
 						"task_id": "task1",
 						"output_id": "output3"
-					}
+					},
+					"cloud": "aws"
 				}
 			}
 		]
@@ -114,13 +133,18 @@ func TestInvalidScatter(t *testing.T) {
 func TestInvalidStart(t *testing.T) {
 	schemaJSON := []byte(`{
 		"id": "test_schema",
+		"config": {
+			"region": "eu-west-1"
+		},
 		"tasks": [
 			{
 				"id": "task1",
 				"config": {
 					"type": "function",
 					"path": "/path/to/resource",
-					"successors": ["task2"]
+					"successors": ["task2"],
+					"cloud": "aws",
+					"runtime": "go1.x"
 				},
 				"outputs": [{
 					"id": "output1",
@@ -132,7 +156,8 @@ func TestInvalidStart(t *testing.T) {
 				"config": {
 					"type": "container",
 					"path": "/path/to/another/resource",
-					"successors": []
+					"successors": [],
+					"cloud": "aws"
 				}
 			}
 		]
@@ -147,6 +172,9 @@ func TestInvalidStart(t *testing.T) {
 func TestMultipleStartTasks(t *testing.T) {
 	schemaJSON := []byte(`{
 		"id": "test_schema",
+		"config": {
+			"region": "eu-west-1"
+		},
 		"tasks": [
 			{
 				"id": "task1",
@@ -154,7 +182,9 @@ func TestMultipleStartTasks(t *testing.T) {
 					"type": "function",
 					"path": "/path/to/resource",
 					"successors": ["task2"],
-					"start": true
+					"start": true,
+					"cloud": "aws",
+					"runtime": "go1.x"
 				},
 				"outputs": [{
 					"id": "output1",
@@ -167,7 +197,8 @@ func TestMultipleStartTasks(t *testing.T) {
 					"type": "container",
 					"path": "/path/to/another/resource",
 					"successors": [],
-					"start": true
+					"start": true,
+					"cloud": "aws"
 				}
 			}
 		]
@@ -177,4 +208,44 @@ func TestMultipleStartTasks(t *testing.T) {
 	assert.Nil(t, schema)
 	assert.NotNil(t, err)
 	assert.Contains(t, err.Error(), "multiple start tasks found")
+}
+
+func TestInvalidRuntime(t *testing.T) {
+	schemaJSON := []byte(`{
+		"id": "test_schema",
+		"config": {
+			"region": "eu-west-1"
+		},
+		"tasks": [
+			{
+				"id": "task1",
+				"config": {
+					"type": "function",
+					"path": "/path/to/resource",
+					"successors": ["task2"],
+					"start": true,
+					"cloud": "aws",
+					"runtime": "invalid_runtime"
+				},
+				"outputs": [{
+					"id": "output1",
+					"type": "array"
+				}]
+			},
+			{
+				"id": "task2",
+				"config": {
+					"type": "container",
+					"path": "/path/to/another/resource",
+					"successors": [],
+					"cloud": "aws"
+				}
+			}
+		]
+	}`)
+
+	schema, err := NewSchema(schemaJSON)
+	assert.Nil(t, schema)
+	assert.NotNil(t, err)
+	assert.Contains(t, err.Error(), "roperty 'tasks' does not match the schema")
 }
