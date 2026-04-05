@@ -32,11 +32,11 @@ func Bundle(src, dst, runtime string) (string, error) {
 
 func getBundler(runtime string) (bundler, error) {
 	switch runtime {
-	case "go":
+	case "go1.x":
 		return goBundler, nil
-	case "python":
+	case "python3.14", "python3.13", "python3.12", "python3.11", "python3.10":
 		return pythonBundler, nil
-	case "node":
+	case "nodejs24.x", "nodejs22.x", "nodejs20.x", "nodesjs18.x":
 		return nodeBundler, nil
 	default:
 		return nil, fmt.Errorf("unsupported runtime: %s", runtime)
