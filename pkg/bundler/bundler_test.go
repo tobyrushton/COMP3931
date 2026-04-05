@@ -2,7 +2,6 @@ package bundler
 
 import (
 	"archive/zip"
-	"fmt"
 	"os"
 	"testing"
 
@@ -20,7 +19,6 @@ func (s *BundlerTestSuite) SetupTest() {
 	tmpDir, err := os.MkdirTemp("", "bundle_test")
 	assert.NoError(s.T(), err)
 	s.dst = tmpDir
-	fmt.Printf("Created temp dir: %s\n", s.dst)
 }
 
 func (s *BundlerTestSuite) TearDownTest() {
@@ -28,7 +26,7 @@ func (s *BundlerTestSuite) TearDownTest() {
 }
 
 func (s *BundlerTestSuite) TestBundleGoLambda() {
-	zipPath, err := Bundle("./test_files/gohandler", s.dst, "go")
+	zipPath, err := Bundle("./test_files/gohandler", s.dst, "go1.x")
 	assert.NoError(s.T(), err)
 	defer os.Remove(zipPath)
 
@@ -36,7 +34,7 @@ func (s *BundlerTestSuite) TestBundleGoLambda() {
 }
 
 func (s *BundlerTestSuite) TestBundlePythonLambda() {
-	zipPath, err := Bundle("./test_files/pythonhandler", s.dst, "python")
+	zipPath, err := Bundle("./test_files/pythonhandler", s.dst, "python3.14")
 	assert.NoError(s.T(), err)
 	defer os.Remove(zipPath)
 
@@ -44,7 +42,7 @@ func (s *BundlerTestSuite) TestBundlePythonLambda() {
 }
 
 func (s *BundlerTestSuite) TestBundleNodeLambda() {
-	zipPath, err := Bundle("./test_files/nodehandler", s.dst, "node")
+	zipPath, err := Bundle("./test_files/nodehandler", s.dst, "nodejs24.x")
 	assert.NoError(s.T(), err)
 	defer os.Remove(zipPath)
 
