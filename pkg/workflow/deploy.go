@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/auto"
+	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/tobyrushton/COMP3931/pkg/registry"
@@ -57,6 +58,20 @@ func (w *WorkflowDeployer) Deploy(ctx context.Context, stackName string) error {
 		fmt.Printf("  %s = %v\n", k, v.Value)
 	}
 
+	return nil
+}
+
+func (w *WorkflowDeployer) Destroy(ctx context.Context, stackName string) error {
+	stack, err := w.getStack(ctx, stackName, w.deployInfra())
+	if err != nil {
+		return err
+	}
+
+	result, err := stack.Destroy(ctx, optdestroy.ProgressStreams(os.Stdout))
+	if err != nil {
+		return err
+	}
+	fmt.Printf("\nDestroy result: %s\n", result.Summary.Result)
 	return nil
 }
 
