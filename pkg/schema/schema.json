@@ -7,6 +7,17 @@
             "type": "string",
             "description": "Unique identifier for the workflow"
         },
+        "config": {
+            "type": "object",
+            "description": "Configuration for the workflow",
+            "properties": {
+                "region": {
+                    "type": "string",
+                    "description": "Cloud region to deploy the workflow in"
+                }
+            },
+            "required": ["region"]
+        },
         "tasks": {
             "type": "array",
             "description": "Individual step in the workflow",
@@ -54,6 +65,14 @@
                             "start": {
                                 "type": "boolean",
                                 "description": "Whether this task is a starting point in the workflow"
+                            },
+                            "cloud": {
+                                "enum": ["aws"],
+                                "description": "The cloud provider for the task"
+                            }, 
+                            "runtime": {
+                                "enum": ["go", "node", "python"],
+                                "description": "The runtime environment for the task"
                             }
                         },
                         "required": ["type", "path"]

@@ -17,23 +17,30 @@ type Scatter struct {
 	OutputId string `json:"output_id"`
 }
 
-type Config struct {
+type TaskConfig struct {
 	Type       string   `json:"type"`
 	Path       string   `json:"path"`
 	Successors []string `json:"successors"`
 	Scatter    *Scatter `json:"scatter"`
 	Start      bool     `json:"start"`
+	Cloud      string   `json:"cloud"`
+	Runtime    string   `json:"runtime"`
+}
+
+type Config struct {
+	Region string `json:"region"`
 }
 
 type Task struct {
-	Id      string   `json:"id"`
-	Config  Config   `json:"config"`
-	Outputs []Output `json:"outputs"`
+	Id      string     `json:"id"`
+	Config  TaskConfig `json:"config"`
+	Outputs []Output   `json:"outputs"`
 }
 
 type Schema struct {
-	Id    string `json:"id"`
-	Tasks []Task `json:"tasks"`
+	Id     string `json:"id"`
+	Tasks  []Task `json:"tasks"`
+	Config Config `json:"config"`
 }
 
 //go:embed schema.json
