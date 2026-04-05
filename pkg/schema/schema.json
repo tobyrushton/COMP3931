@@ -54,6 +54,10 @@
                             "start": {
                                 "type": "boolean",
                                 "description": "Whether this task is a starting point in the workflow"
+                            },
+                            "cloud": {
+                                "enum": ["aws"],
+                                "description": "The cloud provider for the task"
                             }
                         },
                         "required": ["type", "path"]

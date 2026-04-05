@@ -23,6 +23,7 @@ type Config struct {
 	Successors []string `json:"successors"`
 	Scatter    *Scatter `json:"scatter"`
 	Start      bool     `json:"start"`
+	Cloud      string   `json:"cloud"`
 }
 
 type Task struct {
