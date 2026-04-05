@@ -58,6 +58,10 @@
                             "cloud": {
                                 "enum": ["aws"],
                                 "description": "The cloud provider for the task"
+                            }, 
+                            "runtime": {
+                                "enum": ["go", "node", "python"],
+                                "description": "The runtime environment for the task"
                             }
                         },
                         "required": ["type", "path"]

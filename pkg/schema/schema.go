@@ -24,6 +24,7 @@ type Config struct {
 	Scatter    *Scatter `json:"scatter"`
 	Start      bool     `json:"start"`
 	Cloud      string   `json:"cloud"`
+	Runtime    string   `json:"runtime"`
 }
 
 type Task struct {
