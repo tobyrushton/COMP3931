@@ -30,11 +30,13 @@ type WorkflowDeployer struct {
 }
 
 func NewWorkflowDeployer(
+	ctx context.Context,
 	schema schema.Schema,
 	stack stack.IStack,
 	registrar registrar,
 	bundler bundler,
 	dir string,
+	stackName string,
 ) (*WorkflowDeployer, error) {
 	if registrar == nil {
 		return nil, errors.New("registrar cannot be nil")
@@ -46,16 +48,14 @@ func NewWorkflowDeployer(
 		return nil, errors.New("stack cannot be nill")
 	}
 
-	return &WorkflowDeployer{
+	w := &WorkflowDeployer{
 		schema:    schema,
 		registrar: registrar,
 		bundler:   bundler,
 		dir:       dir,
 		stack:     stack,
-	}, nil
-}
+	}
 
-func (w *WorkflowDeployer) Deploy(ctx context.Context, stackName string) error {
 	if err := w.stack.Init(
 		ctx,
 		stackName,
@@ -63,9 +63,13 @@ func (w *WorkflowDeployer) Deploy(ctx context.Context, stackName string) error {
 		w.dir+"/pulumi",
 		w.deployInfra(),
 	); err != nil {
-		return err
+		return nil, err
 	}
 
+	return w, nil
+}
+
+func (w *WorkflowDeployer) Deploy(ctx context.Context, stackName string) error {
 	result, err := w.stack.Up(ctx, optup.ProgressStreams(os.Stdout))
 	if err != nil {
 		return err
@@ -79,16 +83,6 @@ func (w *WorkflowDeployer) Deploy(ctx context.Context, stackName string) error {
 }
 
 func (w *WorkflowDeployer) Destroy(ctx context.Context, stackName string) error {
-	if err := w.stack.Init(
-		ctx,
-		stackName,
-		w.schema.Id,
-		w.dir+"/pulumi",
-		w.deployInfra(),
-	); err != nil {
-		return err
-	}
-
 	result, err := w.stack.Destroy(ctx, optdestroy.ProgressStreams(os.Stdout))
 	if err != nil {
 		return err
