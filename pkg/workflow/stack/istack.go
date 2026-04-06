@@ -13,7 +13,13 @@ import (
 
 //counterfeiter:generate -o ../../fakes/istack.go . IStack
 type IStack interface {
-	Init(ctx context.Context, stackName, projectName, statePath string, deployFunc func(*pulumi.Context) error) error
+	Init(
+		ctx context.Context,
+		stackName,
+		projectName,
+		statePath string,
+		deployFunc func(*pulumi.Context) error,
+	) error
 	Up(ctx context.Context, opts ...optup.Option) (auto.UpResult, error)
 	Destroy(ctx context.Context, opts ...optdestroy.Option) (auto.DestroyResult, error)
 }
