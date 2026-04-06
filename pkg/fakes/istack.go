@@ -8,6 +8,7 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/auto"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 )
 
@@ -25,6 +26,21 @@ type FakeIStack struct {
 	destroyReturnsOnCall map[int]struct {
 		result1 auto.DestroyResult
 		result2 error
+	}
+	InitStub        func(context.Context, string, string, string, func(*pulumi.Context) error) error
+	initMutex       sync.RWMutex
+	initArgsForCall []struct {
+		arg1 context.Context
+		arg2 string
+		arg3 string
+		arg4 string
+		arg5 func(*pulumi.Context) error
+	}
+	initReturns struct {
+		result1 error
+	}
+	initReturnsOnCall map[int]struct {
+		result1 error
 	}
 	UpStub        func(context.Context, ...optup.Option) (auto.UpResult, error)
 	upMutex       sync.RWMutex
@@ -107,6 +123,71 @@ func (fake *FakeIStack) DestroyReturnsOnCall(i int, result1 auto.DestroyResult, 
 		result1 auto.DestroyResult
 		result2 error
 	}{result1, result2}
+}
+
+func (fake *FakeIStack) Init(arg1 context.Context, arg2 string, arg3 string, arg4 string, arg5 func(*pulumi.Context) error) error {
+	fake.initMutex.Lock()
+	ret, specificReturn := fake.initReturnsOnCall[len(fake.initArgsForCall)]
+	fake.initArgsForCall = append(fake.initArgsForCall, struct {
+		arg1 context.Context
+		arg2 string
+		arg3 string
+		arg4 string
+		arg5 func(*pulumi.Context) error
+	}{arg1, arg2, arg3, arg4, arg5})
+	stub := fake.InitStub
+	fakeReturns := fake.initReturns
+	fake.recordInvocation("Init", []interface{}{arg1, arg2, arg3, arg4, arg5})
+	fake.initMutex.Unlock()
+	if stub != nil {
+		return stub(arg1, arg2, arg3, arg4, arg5)
+	}
+	if specificReturn {
+		return ret.result1
+	}
+	return fakeReturns.result1
+}
+
+func (fake *FakeIStack) InitCallCount() int {
+	fake.initMutex.RLock()
+	defer fake.initMutex.RUnlock()
+	return len(fake.initArgsForCall)
+}
+
+func (fake *FakeIStack) InitCalls(stub func(context.Context, string, string, string, func(*pulumi.Context) error) error) {
+	fake.initMutex.Lock()
+	defer fake.initMutex.Unlock()
+	fake.InitStub = stub
+}
+
+func (fake *FakeIStack) InitArgsForCall(i int) (context.Context, string, string, string, func(*pulumi.Context) error) {
+	fake.initMutex.RLock()
+	defer fake.initMutex.RUnlock()
+	argsForCall := fake.initArgsForCall[i]
+	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3, argsForCall.arg4, argsForCall.arg5
+}
+
+func (fake *FakeIStack) InitReturns(result1 error) {
+	fake.initMutex.Lock()
+	defer fake.initMutex.Unlock()
+	fake.InitStub = nil
+	fake.initReturns = struct {
+		result1 error
+	}{result1}
+}
+
+func (fake *FakeIStack) InitReturnsOnCall(i int, result1 error) {
+	fake.initMutex.Lock()
+	defer fake.initMutex.Unlock()
+	fake.InitStub = nil
+	if fake.initReturnsOnCall == nil {
+		fake.initReturnsOnCall = make(map[int]struct {
+			result1 error
+		})
+	}
+	fake.initReturnsOnCall[i] = struct {
+		result1 error
+	}{result1}
 }
 
 func (fake *FakeIStack) Up(arg1 context.Context, arg2 ...optup.Option) (auto.UpResult, error) {
