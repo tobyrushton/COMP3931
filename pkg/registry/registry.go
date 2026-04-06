@@ -6,6 +6,9 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
 
+//go:generate go tool counterfeiter -generate
+
+//counterfeiter:generate -o ../fakes/registry.go . Registry
 type Registry interface {
 	DeployContainer(ctx *pulumi.Context) error
 	DeployFunction(
