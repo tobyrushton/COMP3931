@@ -69,7 +69,7 @@ func NewWorkflowDeployer(
 	return w, nil
 }
 
-func (w *WorkflowDeployer) Deploy(ctx context.Context, stackName string) error {
+func (w *WorkflowDeployer) Deploy(ctx context.Context) error {
 	result, err := w.stack.Up(ctx, optup.ProgressStreams(os.Stdout))
 	if err != nil {
 		return err
@@ -82,7 +82,7 @@ func (w *WorkflowDeployer) Deploy(ctx context.Context, stackName string) error {
 	return nil
 }
 
-func (w *WorkflowDeployer) Destroy(ctx context.Context, stackName string) error {
+func (w *WorkflowDeployer) Destroy(ctx context.Context) error {
 	result, err := w.stack.Destroy(ctx, optdestroy.ProgressStreams(os.Stdout))
 	if err != nil {
 		return err
@@ -135,7 +135,7 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 		inp,
 		task.Id,
 		task.Config.Runtime,
-		"./",
+		"./handler",
 	)
 }
 

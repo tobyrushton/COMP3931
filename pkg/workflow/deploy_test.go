@@ -1,0 +1,164 @@
+package workflow
+
+import (
+	"context"
+	"testing"
+
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/suite"
+	"github.com/tobyrushton/COMP3931/pkg/fakes"
+	"github.com/tobyrushton/COMP3931/pkg/registry"
+	"github.com/tobyrushton/COMP3931/pkg/schema"
+)
+
+type WorkflowDeployerTestSuite struct {
+	suite.Suite
+
+	ctx context.Context
+
+	registry *fakes.FakeRegistry
+	stack    *fakes.FakeIStack
+}
+
+func (s *WorkflowDeployerTestSuite) SetupTest() {
+	s.registry = &fakes.FakeRegistry{}
+	s.stack = &fakes.FakeIStack{}
+	s.ctx = context.Background()
+}
+
+func (s *WorkflowDeployerTestSuite) TestInitStackOnInitialisation() {
+	_, err := NewWorkflowDeployer(
+		s.ctx,
+		schema.Schema{
+			Id:     "test",
+			Tasks:  []schema.Task{},
+			Config: schema.Config{},
+		},
+		s.stack,
+		func(ctx *pulumi.Context, s string) (registry.Registry, error) { return nil, nil },
+		func(s1, s2, s3 string) (string, error) { return "", nil },
+		"./",
+		"test",
+	)
+	assert.NoError(s.T(), err)
+	assert.Equal(s.T(), s.stack.InitCallCount(), 1)
+}
+
+func (s *WorkflowDeployerTestSuite) TestErrNoStack() {
+	_, err := NewWorkflowDeployer(
+		s.ctx,
+		schema.Schema{
+			Id:     "test",
+			Tasks:  []schema.Task{},
+			Config: schema.Config{},
+		},
+		nil,
+		func(ctx *pulumi.Context, s string) (registry.Registry, error) { return nil, nil },
+		func(s1, s2, s3 string) (string, error) { return "", nil },
+		"./",
+		"test",
+	)
+
+	assert.Error(s.T(), err)
+	assert.ErrorContains(s.T(), err, "stack cannot be nil")
+}
+
+func (s *WorkflowDeployerTestSuite) TestErrNoBundler() {
+	_, err := NewWorkflowDeployer(
+		s.ctx,
+		schema.Schema{
+			Id:     "test",
+			Tasks:  []schema.Task{},
+			Config: schema.Config{},
+		},
+		s.stack,
+		func(ctx *pulumi.Context, s string) (registry.Registry, error) { return nil, nil },
+		nil,
+		"./",
+		"test",
+	)
+
+	assert.Error(s.T(), err)
+	assert.ErrorContains(s.T(), err, "bundler cannot be nil")
+}
+
+func (s *WorkflowDeployerTestSuite) TestErrNoRegistrar() {
+	_, err := NewWorkflowDeployer(
+		s.ctx,
+		schema.Schema{
+			Id:     "test",
+			Tasks:  []schema.Task{},
+			Config: schema.Config{},
+		},
+		s.stack,
+		nil,
+		func(s1, s2, s3 string) (string, error) { return "", nil },
+		"./",
+		"test",
+	)
+
+	assert.Error(s.T(), err)
+	assert.ErrorContains(s.T(), err, "registrar cannot be nil")
+}
+
+func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
+	_, err := NewWorkflowDeployer(
+		s.ctx,
+		schema.Schema{
+			Id: "test",
+			Tasks: []schema.Task{
+				{
+					Id: "task1",
+					Config: schema.TaskConfig{
+						Type:       "function",
+						Path:       "./task1",
+						Successors: []string{"task1"},
+						Start:      true,
+						Cloud:      "aws",
+						Runtime:    "go1.x",
+					},
+				},
+				{
+					Id: "task2",
+					Config: schema.TaskConfig{
+						Type:    "function",
+						Path:    "./task2",
+						Cloud:   "aws",
+						Runtime: "go1.x",
+					},
+				},
+			},
+			Config: schema.Config{},
+		},
+		s.stack,
+		func(ctx *pulumi.Context, _ string) (registry.Registry, error) { return s.registry, nil },
+		func(s1, s2, s3 string) (string, error) { return "", nil },
+		"./",
+		"test",
+	)
+
+	assert.NoError(s.T(), err)
+
+	_, _, _, _, infraFunc := s.stack.InitArgsForCall(0)
+
+	err = infraFunc(nil)
+
+	assert.NoError(s.T(), err)
+
+	assert.Equal(s.T(), s.registry.DeployFunctionCallCount(), 2)
+
+	_, _, id, runtime, handler := s.registry.DeployFunctionArgsForCall(0)
+	assert.Equal(s.T(), id, "task1")
+	assert.Equal(s.T(), runtime, "go1.x")
+	assert.Equal(s.T(), handler, "./handler")
+
+	_, _, id, runtime, handler = s.registry.DeployFunctionArgsForCall(1)
+	assert.Equal(s.T(), id, "task2")
+	assert.Equal(s.T(), runtime, "go1.x")
+	assert.Equal(s.T(), handler, "./handler")
+}
+
+func TestWorkflowDepoyerTestSuite(t *testing.T) {
+	suite.Run(t, new(WorkflowDeployerTestSuite))
+}
