@@ -3,9 +3,9 @@ package workflow
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 
+	"github.com/pulumi/pulumi/sdk/v3/go/auto"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
@@ -69,26 +69,18 @@ func NewWorkflowDeployer(
 	return w, nil
 }
 
-func (w *WorkflowDeployer) Deploy(ctx context.Context) error {
+func (w *WorkflowDeployer) Deploy(ctx context.Context) (auto.OutputMap, error) {
 	result, err := w.stack.Up(ctx, optup.ProgressStreams(os.Stdout))
 	if err != nil {
-		return err
-	}
-	fmt.Printf("\nDeploy result: %s\n", result.Summary.Result)
-	for k, v := range result.Outputs {
-		fmt.Printf("  %s = %v\n", k, v.Value)
+		return nil, err
 	}
 
-	return nil
+	return result.Outputs, nil
 }
 
 func (w *WorkflowDeployer) Destroy(ctx context.Context) error {
-	result, err := w.stack.Destroy(ctx, optdestroy.ProgressStreams(os.Stdout))
-	if err != nil {
-		return err
-	}
-	fmt.Printf("\nDestroy result: %s\n", result.Summary.Result)
-	return nil
+	_, err := w.stack.Destroy(ctx, optdestroy.ProgressStreams(os.Stdout))
+	return err
 }
 
 func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
@@ -121,8 +113,10 @@ func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider string
 }
 
 func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry, task schema.Task) error {
+	path, handler := task.GetPathAndHandler()
+
 	// bundle the function code
-	bundlePath, err := w.bundler(task.Config.Path, w.dir+"/out/"+task.Id, task.Config.Runtime)
+	bundlePath, err := w.bundler(path, w.dir+"/out/"+task.Id, task.Config.Runtime)
 	if err != nil {
 		return err
 	}
@@ -135,7 +129,7 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 		inp,
 		task.Id,
 		task.Config.Runtime,
-		"./handler",
+		handler,
 	)
 }
 

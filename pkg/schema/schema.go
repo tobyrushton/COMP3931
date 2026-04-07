@@ -3,6 +3,7 @@ package schema
 import (
 	_ "embed"
 	"errors"
+	"strings"
 
 	"github.com/kaptinlin/jsonschema"
 )
@@ -71,4 +72,18 @@ func NewSchema(schemaToParse []byte) (*Schema, error) {
 		errString += err.Error() + "; "
 	}
 	return nil, errors.New(errString)
+}
+
+func (t *Task) GetPathAndHandler() (string, string) {
+	if t.Config.Cloud == "aws" {
+		if t.Config.Runtime == "go" {
+			return t.Config.Path, "bootstrap"
+		} else {
+			idx := strings.LastIndex(t.Config.Path, "/")
+			if idx != -1 {
+				return t.Config.Path[:idx], t.Config.Path[idx+1:]
+			}
+		}
+	}
+	return "", ""
 }

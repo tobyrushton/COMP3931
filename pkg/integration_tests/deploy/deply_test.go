@@ -4,10 +4,16 @@
 package deploy_test
 
 import (
+	"encoding/json"
+	"fmt"
 	"os"
 	"testing"
 
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/lambda"
+
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/tobyrushton/COMP3931/pkg/bundler"
 	"github.com/tobyrushton/COMP3931/pkg/registry"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
@@ -23,14 +29,21 @@ func TestDeploy(t *testing.T) {
 	assert.NoError(t, err)
 	err = os.Mkdir(cwd+"/.workflow/pulumi", 0755)
 	assert.NoError(t, err)
-	defer os.RemoveAll(cwd + "/.workflow")
 
 	stack := stack.NewStack()
+	defer func() {
+		err := stack.RemoveStack(t.Context())
+		require.NoError(t, err)
+		os.RemoveAll(cwd + "/.workflow")
+	}()
 
 	wd, err := workflow.NewWorkflowDeployer(
 		t.Context(),
 		schema.Schema{
 			Id: "test-deploy",
+			Config: schema.Config{
+				Region: "eu-west-2",
+			},
 			Tasks: []schema.Task{
 				{
 					Id: "task1",
@@ -48,7 +61,7 @@ func TestDeploy(t *testing.T) {
 						Runtime:    "python3.14",
 						Successors: []string{},
 						Start:      false,
-						Path:       cwd + "/program",
+						Path:       cwd + "/program/handler.lambda_handler",
 					},
 				},
 			},
@@ -61,8 +74,32 @@ func TestDeploy(t *testing.T) {
 	)
 	assert.NoError(t, err)
 
-	err = wd.Deploy(t.Context())
+	outputs, err := wd.Deploy(t.Context())
 	assert.NoError(t, err)
+
+	cfg, err := config.LoadDefaultConfig(t.Context())
+	assert.NoError(t, err)
+
+	client := lambda.NewFromConfig(cfg)
+
+	for _, task := range outputs {
+		arn := task.Value.(string)
+
+		res, err := client.Invoke(
+			t.Context(),
+			&lambda.InvokeInput{
+				FunctionName: &arn,
+			},
+		)
+
+		assert.NoError(t, err)
+		assert.Equal(t, 200, int(res.StatusCode))
+
+		var resPayload string
+		err = json.Unmarshal(res.Payload, &resPayload)
+		assert.NoError(t, err)
+		assert.Equal(t, "Hello, World!", resPayload, fmt.Sprintf("for function %s", arn))
+	}
 
 	err = wd.Destroy(t.Context())
 	assert.NoError(t, err)

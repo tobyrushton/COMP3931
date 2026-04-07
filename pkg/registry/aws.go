@@ -58,7 +58,7 @@ func (r *AwsRegistry) DeployFunction(
 	}
 
 	// deploy our function to aws
-	_, err := lambda.NewFunction(ctx, id, &lambda.FunctionArgs{
+	function, err := lambda.NewFunction(ctx, id, &lambda.FunctionArgs{
 		Runtime:    pulumi.String(runtime),
 		Handler:    pulumi.String(handler),
 		Code:       archive,
@@ -67,8 +67,13 @@ func (r *AwsRegistry) DeployFunction(
 		MemorySize: pulumi.Int(128), // temp memory size
 		Name:       pulumi.String(id),
 	})
+	if err != nil {
+		return err
+	}
 
-	return err
+	ctx.Export(id, function.Arn)
+
+	return nil
 }
 
 var _ Registry = &AwsRegistry{}
