@@ -15,7 +15,7 @@ func TestIAMRoleCreation(t *testing.T) {
 			return err
 		}
 
-		role, err := r.createLambdaRole(ctx, "lambda-exec-role-test")
+		role, err := r.createLambdaRole(ctx, "test1")
 		if err != nil {
 			return err
 		}
@@ -29,7 +29,7 @@ func TestIAMRoleCreation(t *testing.T) {
 			urn := all[0].(pulumi.URN)
 			name := all[1].(string)
 
-			assert.Equalf(t, name, "lambda-exec-role-test", "unexpected role name on server %v", urn)
+			assert.Equalf(t, name, "test-test-test1-exec-role", "unexpected role name on server %v", urn)
 			wg.Done()
 			return nil
 		})

@@ -15,7 +15,7 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 )
 
-type registrar func(*pulumi.Context, string, string) (registry.Registry, error)
+type registrar func(*pulumi.Context, string, string, string) (registry.Registry, error)
 
 type bundler func(string, string, string) (string, error)
 
@@ -99,7 +99,7 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 }
 
 func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider string, tasks []schema.Task) error {
-	reg, err := w.registrar(ctx, provider, w.schema.Id)
+	reg, err := w.registrar(ctx, provider, w.schema.Id, w.stack.Name())
 	if err != nil {
 		return err
 	}
