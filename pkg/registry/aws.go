@@ -52,8 +52,13 @@ func (r *AwsRegistry) DeployFunction(
 	archive pulumi.ArchiveInput,
 	id, runtime, handler string,
 ) error {
+	// for go we need to use an OS only runtime.
+	if runtime == "go" {
+		runtime = "provided.al2023"
+	}
+
 	// deploy our function to aws
-	_, err := lambda.NewFunction(ctx, "my-function", &lambda.FunctionArgs{
+	_, err := lambda.NewFunction(ctx, id, &lambda.FunctionArgs{
 		Runtime:    pulumi.String(runtime),
 		Handler:    pulumi.String(handler),
 		Code:       archive,

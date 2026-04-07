@@ -21,7 +21,7 @@ func TestValidSchema(t *testing.T) {
 					"successors": ["task2"],
 					"start": true,
 					"cloud": "aws",
-					"runtime": "go1.x"
+					"runtime": "go"
 				},
 				"outputs": [{
 					"id": "output1",
@@ -39,7 +39,7 @@ func TestValidSchema(t *testing.T) {
 						"output_id": "output1"
 					},
 					"cloud": "aws",
-					"runtime": "go1.x"
+					"runtime": "go"
 				}
 			}
 		]
@@ -66,7 +66,7 @@ func TestInvalidSchema(t *testing.T) {
 					"scatter": "scatter1",
 					"start": true,
 					"cloud": "aws",
-					"runtime": "go1.x"
+					"runtime": "go"
 				}
 			},
 			{
@@ -101,7 +101,7 @@ func TestInvalidScatter(t *testing.T) {
 					"successors": ["task2"],
 					"start": true,
 					"cloud": "aws",
-					"runtime": "go1.x"
+					"runtime": "go"
 				},
 				"outputs": [{
 					"id": "output1",
@@ -144,7 +144,7 @@ func TestInvalidStart(t *testing.T) {
 					"path": "/path/to/resource",
 					"successors": ["task2"],
 					"cloud": "aws",
-					"runtime": "go1.x"
+					"runtime": "go"
 				},
 				"outputs": [{
 					"id": "output1",
@@ -184,7 +184,7 @@ func TestMultipleStartTasks(t *testing.T) {
 					"successors": ["task2"],
 					"start": true,
 					"cloud": "aws",
-					"runtime": "go1.x"
+					"runtime": "go"
 				},
 				"outputs": [{
 					"id": "output1",

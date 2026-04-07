@@ -100,7 +100,7 @@
                                 "then": {
                                     "properties": {
                                         "runtime": {
-                                            "enum": ["nodejs24.x", "nodejs22.x", "nodejs20.x", "python3.14", "python3.13", "python3.12", "python3.11", "python3.10", "go1.x"],
+                                            "enum": ["nodejs24.x", "nodejs22.x", "nodejs20.x", "python3.14", "python3.13", "python3.12", "python3.11", "python3.10", "go"],
                                             "description": "AWS Lambda runtime environment"
                                         }
                                     }

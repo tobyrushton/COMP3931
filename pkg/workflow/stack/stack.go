@@ -25,7 +25,7 @@ func (s *Stack) Init(
 ) error {
 	stack, err := auto.UpsertStackInlineSource(ctx, stackName, projectName, deployFunc,
 		auto.EnvVars(map[string]string{
-			"PULUMI_BACKEND_URL":       statePath,
+			"PULUMI_BACKEND_URL":       "file://" + statePath,
 			"PULUMI_CONFIG_PASSPHRASE": "tmp",
 		}),
 	)

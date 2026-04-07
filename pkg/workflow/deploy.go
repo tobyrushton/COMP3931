@@ -122,7 +122,7 @@ func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider string
 
 func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry, task schema.Task) error {
 	// bundle the function code
-	bundlePath, err := w.bundler(task.Config.Path, w.dir+"/out"+task.Id, task.Config.Runtime)
+	bundlePath, err := w.bundler(task.Config.Path, w.dir+"/out/"+task.Id, task.Config.Runtime)
 	if err != nil {
 		return err
 	}

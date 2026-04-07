@@ -116,7 +116,7 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 						Successors: []string{"task1"},
 						Start:      true,
 						Cloud:      "aws",
-						Runtime:    "go1.x",
+						Runtime:    "go",
 					},
 				},
 				{
@@ -125,7 +125,7 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 						Type:    "function",
 						Path:    "./task2",
 						Cloud:   "aws",
-						Runtime: "go1.x",
+						Runtime: "go",
 					},
 				},
 			},
@@ -150,12 +150,12 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 
 	_, _, id, runtime, handler := s.registry.DeployFunctionArgsForCall(0)
 	assert.Equal(s.T(), id, "task1")
-	assert.Equal(s.T(), runtime, "go1.x")
+	assert.Equal(s.T(), runtime, "go")
 	assert.Equal(s.T(), handler, "./handler")
 
 	_, _, id, runtime, handler = s.registry.DeployFunctionArgsForCall(1)
 	assert.Equal(s.T(), id, "task2")
-	assert.Equal(s.T(), runtime, "go1.x")
+	assert.Equal(s.T(), runtime, "go")
 	assert.Equal(s.T(), handler, "./handler")
 }
 
