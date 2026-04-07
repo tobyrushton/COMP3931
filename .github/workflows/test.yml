@@ -46,4 +46,4 @@ jobs:
         uses: pulumi/actions@v6
       
       - name: Run integration tests
-        run: go test -v -tags=integration ./...
+        run: go test ./pkg/integration_tests/... -v -tags=integration
