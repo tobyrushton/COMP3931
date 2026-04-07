@@ -32,7 +32,7 @@ func Bundle(src, dst, runtime string) (string, error) {
 
 func getBundler(runtime string) (bundler, error) {
 	switch runtime {
-	case "go1.x":
+	case "go":
 		return goBundler, nil
 	case "python3.14", "python3.13", "python3.12", "python3.11", "python3.10":
 		return pythonBundler, nil

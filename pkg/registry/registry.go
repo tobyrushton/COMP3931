@@ -6,6 +6,9 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
 
+//go:generate go tool counterfeiter -generate
+
+//counterfeiter:generate -o ../fakes/registry.go . Registry
 type Registry interface {
 	DeployContainer(ctx *pulumi.Context) error
 	DeployFunction(
@@ -15,10 +18,10 @@ type Registry interface {
 	) error
 }
 
-func NewRegistry(ctx *pulumi.Context, provider string) (Registry, error) {
+func NewRegistry(ctx *pulumi.Context, provider, id string) (Registry, error) {
 	switch provider {
 	case "aws":
-		return newAwsRegistry(ctx)
+		return newAwsRegistry(ctx, id)
 	default:
 		return nil, errors.New("unsupported provider")
 	}

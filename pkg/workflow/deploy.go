@@ -12,9 +12,10 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/tobyrushton/COMP3931/pkg/registry"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 )
 
-type registrar func(*pulumi.Context, string) (registry.Registry, error)
+type registrar func(*pulumi.Context, string, string) (registry.Registry, error)
 
 type bundler func(string, string, string) (string, error)
 
@@ -23,56 +24,64 @@ type WorkflowDeployer struct {
 
 	registrar registrar
 	bundler   bundler
+	stack     stack.IStack
 
-	outDir string
+	// directory where workflow files are kept.
+	dir string
 }
 
-func NewWorkflowDeployer(schema schema.Schema, registrar registrar, bundler bundler, outDir string) (*WorkflowDeployer, error) {
+func NewWorkflowDeployer(
+	ctx context.Context,
+	schema schema.Schema,
+	stack stack.IStack,
+	registrar registrar,
+	bundler bundler,
+	dir string,
+	stackName string,
+) (*WorkflowDeployer, error) {
 	if registrar == nil {
 		return nil, errors.New("registrar cannot be nil")
 	}
 	if bundler == nil {
 		return nil, errors.New("bundler cannot be nil")
 	}
+	if stack == nil {
+		return nil, errors.New("stack cannot be nill")
+	}
 
-	return &WorkflowDeployer{
+	w := &WorkflowDeployer{
 		schema:    schema,
 		registrar: registrar,
 		bundler:   bundler,
-		outDir:    outDir,
-	}, nil
+		dir:       dir,
+		stack:     stack,
+	}
+
+	if err := w.stack.Init(
+		ctx,
+		stackName,
+		w.schema.Id,
+		w.dir+"/pulumi",
+		w.deployInfra(),
+	); err != nil {
+		return nil, err
+	}
+
+	return w, nil
 }
 
-func (w *WorkflowDeployer) Deploy(ctx context.Context, stackName string) error {
-	stack, err := w.getStack(ctx, stackName, w.deployInfra())
+func (w *WorkflowDeployer) Deploy(ctx context.Context) (auto.OutputMap, error) {
+	result, err := w.stack.Up(ctx, optup.ProgressStreams(os.Stdout))
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	result, err := stack.Up(ctx, optup.ProgressStreams(os.Stdout))
-	if err != nil {
-		return err
-	}
-	fmt.Printf("\nDeploy result: %s\n", result.Summary.Result)
-	for k, v := range result.Outputs {
-		fmt.Printf("  %s = %v\n", k, v.Value)
-	}
-
-	return nil
+	return result.Outputs, nil
 }
 
-func (w *WorkflowDeployer) Destroy(ctx context.Context, stackName string) error {
-	stack, err := w.getStack(ctx, stackName, w.deployInfra())
-	if err != nil {
-		return err
-	}
-
-	result, err := stack.Destroy(ctx, optdestroy.ProgressStreams(os.Stdout))
-	if err != nil {
-		return err
-	}
-	fmt.Printf("\nDestroy result: %s\n", result.Summary.Result)
-	return nil
+func (w *WorkflowDeployer) Destroy(ctx context.Context) error {
+	_, err := w.stack.Destroy(ctx, optdestroy.ProgressStreams(os.Stdout))
+	return err
 }
 
 func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
@@ -90,7 +99,7 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 }
 
 func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider string, tasks []schema.Task) error {
-	reg, err := w.registrar(ctx, provider)
+	reg, err := w.registrar(ctx, provider, w.schema.Id)
 	if err != nil {
 		return err
 	}
@@ -105,8 +114,10 @@ func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider string
 }
 
 func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry, task schema.Task) error {
+	path, handler := task.GetPathAndHandler()
+
 	// bundle the function code
-	bundlePath, err := w.bundler(task.Config.Path, w.outDir, task.Config.Runtime)
+	bundlePath, err := w.bundler(path, w.dir+"/out/"+task.Id, task.Config.Runtime)
 	if err != nil {
 		return err
 	}
@@ -117,36 +128,10 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 	return reg.DeployFunction(
 		ctx,
 		inp,
-		task.Id,
+		fmt.Sprintf("%s-%s-%s", w.schema.Id, w.stack.Name(), task.Id),
 		task.Config.Runtime,
-		"./",
+		handler,
 	)
-}
-
-func (w *WorkflowDeployer) getStack(ctx context.Context, stackName string, deployFunc func(*pulumi.Context) error) (*auto.Stack, error) {
-	cwd, err := os.Getwd()
-	if err != nil {
-		return nil, fmt.Errorf("Failed to get working directory: %w", err)
-	}
-
-	s, err := auto.UpsertStackInlineSource(ctx, stackName, w.schema.Id, deployFunc,
-		auto.EnvVars(map[string]string{
-			"PULUMI_BACKEND_URL":       "file://" + cwd + "/pulumi-state",
-			"PULUMI_CONFIG_PASSPHRASE": "tmp",
-		}),
-	)
-
-	if err != nil {
-		return nil, err
-	}
-
-	s.SetConfig(ctx, "aws:region", auto.ConfigValue{Value: w.schema.Config.Region})
-
-	if err := s.Workspace().InstallPlugin(ctx, "aws", "v7.24.0"); err != nil {
-		return nil, err
-	}
-
-	return &s, nil
 }
 
 func groupByProvider(tasks []schema.Task) map[string][]schema.Task {

@@ -21,7 +21,7 @@ func TestValidSchema(t *testing.T) {
 					"successors": ["task2"],
 					"start": true,
 					"cloud": "aws",
-					"runtime": "go1.x"
+					"runtime": "go"
 				},
 				"outputs": [{
 					"id": "output1",
@@ -39,7 +39,7 @@ func TestValidSchema(t *testing.T) {
 						"output_id": "output1"
 					},
 					"cloud": "aws",
-					"runtime": "go1.x"
+					"runtime": "go"
 				}
 			}
 		]
@@ -66,7 +66,7 @@ func TestInvalidSchema(t *testing.T) {
 					"scatter": "scatter1",
 					"start": true,
 					"cloud": "aws",
-					"runtime": "go1.x"
+					"runtime": "go"
 				}
 			},
 			{
@@ -101,7 +101,7 @@ func TestInvalidScatter(t *testing.T) {
 					"successors": ["task2"],
 					"start": true,
 					"cloud": "aws",
-					"runtime": "go1.x"
+					"runtime": "go"
 				},
 				"outputs": [{
 					"id": "output1",
@@ -144,7 +144,7 @@ func TestInvalidStart(t *testing.T) {
 					"path": "/path/to/resource",
 					"successors": ["task2"],
 					"cloud": "aws",
-					"runtime": "go1.x"
+					"runtime": "go"
 				},
 				"outputs": [{
 					"id": "output1",
@@ -184,7 +184,7 @@ func TestMultipleStartTasks(t *testing.T) {
 					"successors": ["task2"],
 					"start": true,
 					"cloud": "aws",
-					"runtime": "go1.x"
+					"runtime": "go"
 				},
 				"outputs": [{
 					"id": "output1",
@@ -248,4 +248,33 @@ func TestInvalidRuntime(t *testing.T) {
 	assert.Nil(t, schema)
 	assert.NotNil(t, err)
 	assert.Contains(t, err.Error(), "roperty 'tasks' does not match the schema")
+}
+
+func TestGetCorrectPathAndHandler(t *testing.T) {
+	task := Task{
+		Id: "task1",
+		Config: TaskConfig{
+			Cloud:   "aws",
+			Runtime: "go",
+			Path:    "./task1",
+		},
+	}
+
+	path, handler := task.GetPathAndHandler()
+	assert.Equal(t, "./task1", path)
+	assert.Equal(t, "bootstrap", handler)
+
+	task.Config.Runtime = "python3.14"
+	task.Config.Path = "./task2/handler.handler"
+
+	path, handler = task.GetPathAndHandler()
+	assert.Equal(t, "./task2", path)
+	assert.Equal(t, "handler.handler", handler)
+
+	task.Config.Runtime = "nodejs24.x"
+	task.Config.Path = "./task2/handler.handler"
+
+	path, handler = task.GetPathAndHandler()
+	assert.Equal(t, "./task2", path)
+	assert.Equal(t, "handler.handler", handler)
 }
