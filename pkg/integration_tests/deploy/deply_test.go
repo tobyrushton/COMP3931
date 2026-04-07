@@ -31,6 +31,7 @@ func TestDeploy(t *testing.T) {
 	assert.NoError(t, err)
 
 	stack := stack.NewStack()
+
 	defer func() {
 		err := stack.RemoveStack(t.Context())
 		require.NoError(t, err)

@@ -25,6 +25,8 @@ func (s *WorkflowDeployerTestSuite) SetupTest() {
 	s.registry = &fakes.FakeRegistry{}
 	s.stack = &fakes.FakeIStack{}
 	s.ctx = context.Background()
+
+	s.stack.NameReturns("test")
 }
 
 func (s *WorkflowDeployerTestSuite) TestInitStackOnInitialisation() {
@@ -36,7 +38,7 @@ func (s *WorkflowDeployerTestSuite) TestInitStackOnInitialisation() {
 			Config: schema.Config{},
 		},
 		s.stack,
-		func(ctx *pulumi.Context, s string) (registry.Registry, error) { return nil, nil },
+		func(ctx *pulumi.Context, provider, id string) (registry.Registry, error) { return nil, nil },
 		func(s1, s2, s3 string) (string, error) { return "", nil },
 		"./",
 		"test",
@@ -54,7 +56,7 @@ func (s *WorkflowDeployerTestSuite) TestErrNoStack() {
 			Config: schema.Config{},
 		},
 		nil,
-		func(ctx *pulumi.Context, s string) (registry.Registry, error) { return nil, nil },
+		func(ctx *pulumi.Context, provider, id string) (registry.Registry, error) { return nil, nil },
 		func(s1, s2, s3 string) (string, error) { return "", nil },
 		"./",
 		"test",
@@ -73,7 +75,7 @@ func (s *WorkflowDeployerTestSuite) TestErrNoBundler() {
 			Config: schema.Config{},
 		},
 		s.stack,
-		func(ctx *pulumi.Context, s string) (registry.Registry, error) { return nil, nil },
+		func(ctx *pulumi.Context, provider, id string) (registry.Registry, error) { return nil, nil },
 		nil,
 		"./",
 		"test",
@@ -132,7 +134,7 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 			Config: schema.Config{},
 		},
 		s.stack,
-		func(ctx *pulumi.Context, _ string) (registry.Registry, error) { return s.registry, nil },
+		func(ctx *pulumi.Context, provider, id string) (registry.Registry, error) { return s.registry, nil },
 		func(s1, s2, s3 string) (string, error) { return "", nil },
 		"./",
 		"test",
@@ -149,12 +151,12 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 	assert.Equal(s.T(), s.registry.DeployFunctionCallCount(), 2)
 
 	_, _, id, runtime, handler := s.registry.DeployFunctionArgsForCall(0)
-	assert.Equal(s.T(), "task1", id)
+	assert.Equal(s.T(), "test-test-task1", id)
 	assert.Equal(s.T(), "go", runtime)
 	assert.Equal(s.T(), "bootstrap", handler)
 
 	_, _, id, runtime, handler = s.registry.DeployFunctionArgsForCall(1)
-	assert.Equal(s.T(), "task2", id)
+	assert.Equal(s.T(), "test-test-task2", id)
 	assert.Equal(s.T(), "go", runtime)
 	assert.Equal(s.T(), "bootstrap", handler)
 }

@@ -10,21 +10,26 @@ import (
 
 func TestIAMRoleCreation(t *testing.T) {
 	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
-		r, err := newAwsRegistry(ctx)
+		r, err := newAwsRegistry(ctx, "test")
 		if err != nil {
 			return err
 		}
 
-		assert.NotNil(t, r.role)
+		role, err := r.createLambdaRole(ctx, "lambda-exec-role-test")
+		if err != nil {
+			return err
+		}
+
+		assert.NotNil(t, role)
 
 		wg := sync.WaitGroup{}
 		wg.Add(1)
 
-		pulumi.All(r.role.URN(), r.role.Name).ApplyT(func(all []interface{}) error {
+		pulumi.All(role.URN(), role.Name).ApplyT(func(all []interface{}) error {
 			urn := all[0].(pulumi.URN)
 			name := all[1].(string)
 
-			assert.Equalf(t, name, "lambda-exec-role", "unexpected role name on server %v", urn)
+			assert.Equalf(t, name, "lambda-exec-role-test", "unexpected role name on server %v", urn)
 			wg.Done()
 			return nil
 		})
@@ -39,7 +44,7 @@ func TestIAMRoleCreation(t *testing.T) {
 
 func TestLambdaCreation(t *testing.T) {
 	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
-		r, err := newAwsRegistry(ctx)
+		r, err := newAwsRegistry(ctx, "test")
 		if err != nil {
 			return err
 		}

@@ -54,3 +54,10 @@ func (s *Stack) Destroy(ctx context.Context, opts ...optdestroy.Option) (auto.De
 func (s *Stack) RemoveStack(ctx context.Context) error {
 	return s.inner.Workspace().RemoveStack(ctx, s.inner.Name())
 }
+
+func (s *Stack) Name() string {
+	if s.inner == nil {
+		return ""
+	}
+	return s.inner.Name()
+}

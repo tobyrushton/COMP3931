@@ -3,6 +3,7 @@ package workflow
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/auto"
@@ -14,7 +15,7 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 )
 
-type registrar func(*pulumi.Context, string) (registry.Registry, error)
+type registrar func(*pulumi.Context, string, string) (registry.Registry, error)
 
 type bundler func(string, string, string) (string, error)
 
@@ -98,7 +99,7 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 }
 
 func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider string, tasks []schema.Task) error {
-	reg, err := w.registrar(ctx, provider)
+	reg, err := w.registrar(ctx, provider, w.schema.Id)
 	if err != nil {
 		return err
 	}
@@ -127,7 +128,7 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 	return reg.DeployFunction(
 		ctx,
 		inp,
-		task.Id,
+		fmt.Sprintf("%s-%s-%s", w.schema.Id, w.stack.Name(), task.Id),
 		task.Config.Runtime,
 		handler,
 	)
