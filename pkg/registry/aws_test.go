@@ -10,7 +10,7 @@ import (
 
 func TestIAMRoleCreation(t *testing.T) {
 	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
-		r, err := newAwsRegistry(ctx, "test")
+		r, err := newAwsRegistry(ctx, "test", "test")
 		if err != nil {
 			return err
 		}
@@ -44,7 +44,7 @@ func TestIAMRoleCreation(t *testing.T) {
 
 func TestLambdaCreation(t *testing.T) {
 	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
-		r, err := newAwsRegistry(ctx, "test")
+		r, err := newAwsRegistry(ctx, "test", "test")
 		if err != nil {
 			return err
 		}

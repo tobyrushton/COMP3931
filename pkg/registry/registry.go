@@ -10,7 +10,10 @@ import (
 
 //counterfeiter:generate -o ../fakes/registry.go . Registry
 type Registry interface {
-	DeployContainer(ctx *pulumi.Context) error
+	DeployContainer(
+		ctx *pulumi.Context,
+		path, id string,
+	) error
 	DeployFunction(
 		ctx *pulumi.Context,
 		archive pulumi.ArchiveInput,
@@ -18,10 +21,10 @@ type Registry interface {
 	) error
 }
 
-func NewRegistry(ctx *pulumi.Context, provider, id string) (Registry, error) {
+func NewRegistry(ctx *pulumi.Context, provider, projectName, stackName string) (Registry, error) {
 	switch provider {
 	case "aws":
-		return newAwsRegistry(ctx, id)
+		return newAwsRegistry(ctx, projectName, stackName)
 	default:
 		return nil, errors.New("unsupported provider")
 	}
