@@ -249,3 +249,32 @@ func TestInvalidRuntime(t *testing.T) {
 	assert.NotNil(t, err)
 	assert.Contains(t, err.Error(), "roperty 'tasks' does not match the schema")
 }
+
+func TestGetCorrectPathAndHandler(t *testing.T) {
+	task := Task{
+		Id: "task1",
+		Config: TaskConfig{
+			Cloud:   "aws",
+			Runtime: "go",
+			Path:    "./task1",
+		},
+	}
+
+	path, handler := task.GetPathAndHandler()
+	assert.Equal(t, "./task1", path)
+	assert.Equal(t, "bootstrap", handler)
+
+	task.Config.Runtime = "python3.14"
+	task.Config.Path = "./task2/handler.handler"
+
+	path, handler = task.GetPathAndHandler()
+	assert.Equal(t, "./task2", path)
+	assert.Equal(t, "handler.handler", handler)
+
+	task.Config.Runtime = "nodejs24.x"
+	task.Config.Path = "./task2/handler.handler"
+
+	path, handler = task.GetPathAndHandler()
+	assert.Equal(t, "./task2", path)
+	assert.Equal(t, "handler.handler", handler)
+}
