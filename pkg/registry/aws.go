@@ -170,7 +170,7 @@ func (r *AwsRegistry) createLambdaRole(ctx *pulumi.Context, id string) (*iam.Rol
 
 func (r *AwsRegistry) createFargateRole(ctx *pulumi.Context, id string) (*iam.Role, error) {
 	// We need to create a role that allows for the task to be executed.
-	role, err := iam.NewRole(ctx, r.fmtNameId(id, "role"), &iam.RoleArgs{
+	role, err := iam.NewRole(ctx, r.fmtNameId(id, "exec-role"), &iam.RoleArgs{
 		AssumeRolePolicy: pulumi.String(`{
    			"Version": "2008-10-17",
     		"Statement": [{
@@ -182,14 +182,14 @@ func (r *AwsRegistry) createFargateRole(ctx *pulumi.Context, id string) (*iam.Ro
         	"Action": "sts:AssumeRole"
     		}]
 		}`),
-		Name: pulumi.String(r.fmtNameId(id, "role")),
+		Name: pulumi.String(r.fmtNameId(id, "exec-role")),
 	})
 	if err != nil {
 		return nil, err
 	}
 
 	// attach the execution policy to the role.
-	_, err = iam.NewRolePolicyAttachment(ctx, r.fmtNameId(id, "policy"), &iam.RolePolicyAttachmentArgs{
+	_, err = iam.NewRolePolicyAttachment(ctx, r.fmtNameId(id, "exec-policy"), &iam.RolePolicyAttachmentArgs{
 		Role:      role.Name,
 		PolicyArn: pulumi.String("arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"),
 	})
@@ -225,13 +225,16 @@ func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {
 				CidrBlocks: pulumi.StringArray{pulumi.String("0.0.0.0/0")},
 			},
 		},
+		Name: pulumi.String(r.fmtName("sg")),
 	})
 	if err != nil {
 		return err
 	}
 
 	// create the cluster that will run our services
-	c, err := ecs.NewCluster(ctx, r.fmtName("cluster"), nil)
+	c, err := ecs.NewCluster(ctx, r.fmtName("cluster"), &ecs.ClusterArgs{
+		Name: pulumi.String(r.fmtName("cluster")),
+	})
 	if err != nil {
 		return err
 	}
@@ -239,6 +242,7 @@ func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {
 	// create ecr repo to store our container images
 	repo, err := ecr.NewRepository(ctx, r.fmtName("repo"), &ecr.RepositoryArgs{
 		ForceDelete: pulumi.Bool(true),
+		Name:        pulumi.String(r.fmtName("repo")),
 	})
 	if err != nil {
 		return err
