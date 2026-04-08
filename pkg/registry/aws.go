@@ -8,8 +8,6 @@ import (
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/ecs"
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/iam"
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/lambda"
-	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/lb"
-	elb "github.com/pulumi/pulumi-aws/sdk/v7/go/aws/lb"
 	awsx "github.com/pulumi/pulumi-awsx/sdk/v2/go/awsx/ec2"
 	"github.com/pulumi/pulumi-docker/sdk/v4/go/docker"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
@@ -24,9 +22,7 @@ type cluster struct {
 	vpc *awsx.Vpc
 	sg  *ec2.SecurityGroup
 
-	cluster  *ecs.Cluster
-	lb       *elb.LoadBalancer
-	listener *elb.Listener
+	cluster *ecs.Cluster
 
 	repo     *ecr.Repository
 	repoUser pulumi.StringOutput
@@ -57,37 +53,7 @@ func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, path string, id strin
 		return err
 	}
 
-	tg, err := elb.NewTargetGroup(ctx, r.fmtNameId(id, "tg"), &elb.TargetGroupArgs{
-		Port:       pulumi.Int(80),
-		Protocol:   pulumi.String("HTTP"),
-		TargetType: pulumi.String("ip"),
-		VpcId:      r.cluster.vpc.VpcId,
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = lb.NewListenerRule(ctx, r.fmtNameId(id, "rule"), &lb.ListenerRuleArgs{
-		ListenerArn: r.cluster.listener.Arn,
-		Actions: lb.ListenerRuleActionArray{
-			&lb.ListenerRuleActionArgs{
-				Type:           pulumi.String("forward"),
-				TargetGroupArn: tg.Arn,
-			},
-		},
-		Conditions: lb.ListenerRuleConditionArray{
-			&lb.ListenerRuleConditionArgs{
-				PathPattern: &lb.ListenerRuleConditionPathPatternArgs{
-					Values: pulumi.StringArray{pulumi.String(id + "*")},
-				},
-			},
-		},
-	})
-	if err != nil {
-		return err
-	}
-
-	// Build the container image (requires local Docker daemon)
+	// build and push the container image to ecr
 	image, err := docker.NewImage(ctx, r.fmtNameId(id, "image"), &docker.ImageArgs{
 		Build: docker.DockerBuildArgs{
 			Context:  pulumi.String(path),
@@ -104,22 +70,20 @@ func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, path string, id strin
 		return err
 	}
 
-	// Create the container definition
+	// create the container definition for the task
 	containerDef := image.ImageName.ApplyT(func(name string) (string, error) {
 		fmtstr := `[{
 				"name": "my-app",
 				"image": %q,
 				"portMappings": [{
-					"containerPort": 80,
-					"hostPort": 80,
 					"protocol": "tcp"
 				}]
 			}]`
 		return fmt.Sprintf(fmtstr, name), nil
 	}).(pulumi.StringOutput)
 
-	// Spin up a load balanced service running the container image created earlier
-	appTask, err := ecs.NewTaskDefinition(ctx, r.fmtNameId(id, "task"), &ecs.TaskDefinitionArgs{
+	// create the task definition for the service, this will define how the container should be run.
+	taskDef, err := ecs.NewTaskDefinition(ctx, r.fmtNameId(id, "task"), &ecs.TaskDefinitionArgs{
 		Family:                  pulumi.String("fargate-task-definition"),
 		Cpu:                     pulumi.String("256"),
 		Memory:                  pulumi.String("512"),
@@ -132,30 +96,8 @@ func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, path string, id strin
 		return err
 	}
 
-	_, err = ecs.NewService(ctx, r.fmtNameId(id, "svc"), &ecs.ServiceArgs{
-		Cluster:        r.cluster.cluster.Arn,
-		DesiredCount:   pulumi.Int(5),
-		LaunchType:     pulumi.String("FARGATE"),
-		TaskDefinition: appTask.Arn,
-		NetworkConfiguration: &ecs.ServiceNetworkConfigurationArgs{
-			AssignPublicIp: pulumi.Bool(true),
-			Subnets:        r.cluster.vpc.PublicSubnetIds,
-			SecurityGroups: pulumi.StringArray{r.cluster.sg.ID().ToStringOutput()},
-		},
-		LoadBalancers: ecs.ServiceLoadBalancerArray{
-			ecs.ServiceLoadBalancerArgs{
-				TargetGroupArn: tg.Arn,
-				ContainerName:  pulumi.String("my-app"),
-				ContainerPort:  pulumi.Int(80),
-			},
-		},
-	}, pulumi.DependsOn([]pulumi.Resource{r.cluster.listener}))
-	if err != nil {
-		return err
-	}
-
-	// export web address for the service.
-	ctx.Export(id, r.cluster.lb.DnsName)
+	// export the task definition arn so that it can be executed
+	ctx.Export(id, taskDef.Arn)
 
 	return nil
 }
@@ -283,14 +225,6 @@ func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {
 				CidrBlocks: pulumi.StringArray{pulumi.String("0.0.0.0/0")},
 			},
 		},
-		Ingress: ec2.SecurityGroupIngressArray{
-			ec2.SecurityGroupIngressArgs{
-				Protocol:   pulumi.String("tcp"),
-				FromPort:   pulumi.Int(80),
-				ToPort:     pulumi.Int(80),
-				CidrBlocks: pulumi.StringArray{pulumi.String("0.0.0.0/0")},
-			},
-		},
 	})
 	if err != nil {
 		return err
@@ -298,34 +232,6 @@ func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {
 
 	// create the cluster that will run our services
 	c, err := ecs.NewCluster(ctx, r.fmtName("cluster"), nil)
-	if err != nil {
-		return err
-	}
-
-	// create a load balancer to listen for HTTP traffic on port 80.
-	lb, err := elb.NewLoadBalancer(ctx, r.fmtName("lb"), &elb.LoadBalancerArgs{
-		Subnets:        vpc.PublicSubnetIds,
-		SecurityGroups: pulumi.StringArray{sg.ID().ToStringOutput()},
-	})
-	if err != nil {
-		return err
-	}
-
-	// create our listener on port 80
-	listener, err := elb.NewListener(ctx, r.fmtName("listener"), &elb.ListenerArgs{
-		LoadBalancerArn: lb.Arn,
-		Port:            pulumi.Int(80),
-		DefaultActions: elb.ListenerDefaultActionArray{
-			elb.ListenerDefaultActionArgs{
-				Type: pulumi.String("fixed-response"),
-				FixedResponse: elb.ListenerDefaultActionFixedResponseArgs{
-					ContentType: pulumi.String("text/plain"),
-					MessageBody: pulumi.String("Not found"),
-					StatusCode:  pulumi.String("404"),
-				},
-			},
-		},
-	})
 	if err != nil {
 		return err
 	}
@@ -350,8 +256,6 @@ func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {
 		vpc:      vpc,
 		sg:       sg,
 		cluster:  c,
-		lb:       lb,
-		listener: listener,
 		repo:     repo,
 		repoUser: repoUser,
 		repoPass: repoPass,
