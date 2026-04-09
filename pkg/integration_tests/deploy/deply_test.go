@@ -89,16 +89,13 @@ func TestDeploy(t *testing.T) {
 	outputs, err := wd.Deploy(t.Context())
 	assert.NoError(t, err)
 
-	err = stack.Cancel(t.Context())
-	assert.NoError(t, err)
-
 	cfg, err := config.LoadDefaultConfig(t.Context())
 	assert.NoError(t, err)
 
 	client := lambda.NewFromConfig(cfg)
 
 	for id, task := range outputs {
-		if id == "task3" {
+		if id == "test-deploy-test-task3" {
 			continue
 		}
 		arn := task.Value.(string)

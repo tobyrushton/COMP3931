@@ -207,9 +207,19 @@ func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {
 
 	// first we need to creat the vpc that the ecs cluster will run in.
 	vpcCidrBlock := "10.0.0.0/16"
+	strategy := awsx.SubnetAllocationStrategyAuto
 	vpc, err := awsx.NewVpc(ctx, r.fmtName("vpc"), &awsx.VpcArgs{
 		CidrBlock:          &vpcCidrBlock,
 		EnableDnsHostnames: pulumi.Bool(true),
+		SubnetStrategy:     &strategy,
+		NatGateways: &awsx.NatGatewayConfigurationArgs{
+			Strategy: awsx.NatGatewayStrategyNone,
+		},
+		SubnetSpecs: []awsx.SubnetSpecArgs{
+			{
+				Type: awsx.SubnetTypePublic,
+			},
+		},
 	})
 	if err != nil {
 		return err
