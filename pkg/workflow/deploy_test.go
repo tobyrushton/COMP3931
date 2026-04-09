@@ -153,12 +153,12 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 	assert.Equal(s.T(), s.registry.DeployFunctionCallCount(), 2)
 
 	_, _, id, runtime, handler := s.registry.DeployFunctionArgsForCall(0)
-	assert.Equal(s.T(), "test-test-task1", id)
+	assert.Equal(s.T(), "task1", id)
 	assert.Equal(s.T(), "go", runtime)
 	assert.Equal(s.T(), "bootstrap", handler)
 
 	_, _, id, runtime, handler = s.registry.DeployFunctionArgsForCall(1)
-	assert.Equal(s.T(), "test-test-task2", id)
+	assert.Equal(s.T(), "task2", id)
 	assert.Equal(s.T(), "go", runtime)
 	assert.Equal(s.T(), "bootstrap", handler)
 }

@@ -97,8 +97,11 @@ func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, context, dockerfile, 
 		return err
 	}
 
-	// export the task definition arn so that it can be executed
-	ctx.Export(id, taskDef.Arn)
+	// export what is required to run the container
+	ctx.Export(r.fmtNameId(id, "task-arn"), taskDef.Arn)
+	ctx.Export(r.fmtNameId(id, "cluster-arn"), r.cluster.cluster.Arn)
+	ctx.Export(r.fmtNameId(id, "subnets"), r.cluster.vpc.PublicSubnetIds)
+	ctx.Export(r.fmtNameId(id, "sg"), r.cluster.sg.ID())
 
 	return nil
 }
@@ -118,20 +121,20 @@ func (r *AwsRegistry) DeployFunction(
 	}
 
 	// deploy our function to aws
-	function, err := lambda.NewFunction(ctx, id, &lambda.FunctionArgs{
+	function, err := lambda.NewFunction(ctx, r.fmtName(id), &lambda.FunctionArgs{
 		Runtime:    pulumi.String(runtime),
 		Handler:    pulumi.String(handler),
 		Code:       archive,
 		Role:       role.Arn,
 		Timeout:    pulumi.Int(10),  // temp max timeout
 		MemorySize: pulumi.Int(128), // temp memory size
-		Name:       pulumi.String(id),
+		Name:       pulumi.String(r.fmtName(id)),
 	})
 	if err != nil {
 		return err
 	}
 
-	ctx.Export(id, function.Arn)
+	ctx.Export(r.fmtName(id), function.Arn)
 
 	return nil
 }

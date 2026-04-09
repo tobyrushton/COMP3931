@@ -3,10 +3,8 @@ package workflow
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 
-	"github.com/pulumi/pulumi/sdk/v3/go/auto"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
@@ -70,13 +68,23 @@ func NewWorkflowDeployer(
 	return w, nil
 }
 
-func (w *WorkflowDeployer) Deploy(ctx context.Context) (auto.OutputMap, error) {
+func (w *WorkflowDeployer) Deploy(ctx context.Context) (OutputMap, error) {
 	result, err := w.stack.Up(ctx, optup.ProgressStreams(os.Stdout))
 	if err != nil {
 		return nil, err
 	}
 
-	return result.Outputs, nil
+	outputs := make(OutputMap)
+
+	for _, task := range w.schema.Tasks {
+		output, err := NewTaskOutput(result.Outputs, task.Id, task.Config.Cloud, task.Config.Type)
+		if err != nil {
+			return nil, err
+		}
+		outputs[task.Id] = *output
+	}
+
+	return outputs, nil
 }
 
 func (w *WorkflowDeployer) Destroy(ctx context.Context) error {
@@ -128,7 +136,7 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 		return reg.DeployFunction(
 			ctx,
 			inp,
-			fmt.Sprintf("%s-%s-%s", w.schema.Id, w.stack.Name(), task.Id),
+			task.Id,
 			task.Config.Runtime,
 			handler,
 		)
@@ -137,7 +145,7 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 		ctx,
 		task.Config.Path,
 		"",
-		fmt.Sprintf("%s-%s-%s", w.schema.Id, w.stack.Name(), task.Id),
+		task.Id,
 	)
 }
 

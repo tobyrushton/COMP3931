@@ -9,4 +9,4 @@ RUN go mod download
 COPY /container ./container
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o job ./container
 
-ENTRYPOINT ["/job"]
+ENTRYPOINT ["/app/job"]
