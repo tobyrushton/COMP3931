@@ -2,6 +2,7 @@ package bundler
 
 import (
 	"archive/zip"
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -45,17 +46,18 @@ func getBundler(runtime string) (bundler, error) {
 
 func goBundler(src, destDir string) (string, error) {
 	binaryPath := filepath.Join(destDir, "bootstrap")
-	build := exec.Command("go", "build", "-o", binaryPath, src)
+	build := exec.Command("go", "build", "-o", binaryPath, ".")
 	build.Env = append(os.Environ(),
 		"GOOS=linux",
 		"GOARCH=amd64",
 		"CGO_ENABLED=0",
 	)
-	build.Stdout = os.Stdout
-	build.Stderr = os.Stderr
+	build.Dir = src
+	var stderr bytes.Buffer
+	build.Stderr = &stderr
 
 	if err := build.Run(); err != nil {
-		return "", fmt.Errorf("failed to build Go binary: %w", err)
+		return "", fmt.Errorf("failed to build Go binary: %w: %s", err, stderr.String())
 	}
 
 	return binaryPath, nil

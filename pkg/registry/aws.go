@@ -2,6 +2,7 @@ package registry
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/ec2"
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/ecr"
@@ -43,7 +44,11 @@ func newAwsRegistry(ctx *pulumi.Context, projectName, stackName string) (*AwsReg
 	}, nil
 }
 
-func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, path string, id string) error {
+func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, context, dockerfile, id string) error {
+	if err := checkContainerExists(context, dockerfile); err != nil {
+		return fmt.Errorf("container context or dockerfile does not exist: %w", err)
+	}
+
 	if err := r.initCluster(ctx); err != nil {
 		return err
 	}
@@ -56,8 +61,7 @@ func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, path string, id strin
 	// build and push the container image to ecr
 	image, err := docker.NewImage(ctx, r.fmtNameId(id, "image"), &docker.ImageArgs{
 		Build: docker.DockerBuildArgs{
-			Context:  pulumi.String(path),
-			Platform: pulumi.String("linux/amd64"),
+			Context: pulumi.String(context),
 		},
 		ImageName: r.cluster.repo.RepositoryUrl,
 		Registry: docker.RegistryArgs{
@@ -74,10 +78,7 @@ func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, path string, id strin
 	containerDef := image.ImageName.ApplyT(func(name string) (string, error) {
 		fmtstr := `[{
 				"name": "my-app",
-				"image": %q,
-				"portMappings": [{
-					"protocol": "tcp"
-				}]
+				"image": %q
 			}]`
 		return fmt.Sprintf(fmtstr, name), nil
 	}).(pulumi.StringOutput)
@@ -266,6 +267,11 @@ func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {
 	}
 
 	return nil
+}
+
+func checkContainerExists(path, context string) error {
+	_, err := os.Stat(path + "/" + context)
+	return err
 }
 
 func (r *AwsRegistry) fmtNameId(id, name string) string {

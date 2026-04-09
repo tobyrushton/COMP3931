@@ -61,3 +61,17 @@ func (s *Stack) Name() string {
 	}
 	return s.inner.Name()
 }
+
+func (s *Stack) Refresh(ctx context.Context) (auto.RefreshResult, error) {
+	if s.inner == nil {
+		return auto.RefreshResult{}, errors.New("stack must be initialised")
+	}
+	return s.inner.Refresh(ctx)
+}
+
+func (s *Stack) Cancel(ctx context.Context) error {
+	if s.inner == nil {
+		return errors.New("stack must be initialised")
+	}
+	return s.inner.Cancel(ctx)
+}

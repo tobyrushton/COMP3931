@@ -9,12 +9,13 @@ import (
 )
 
 type FakeRegistry struct {
-	DeployContainerStub        func(*pulumi.Context, string, string) error
+	DeployContainerStub        func(*pulumi.Context, string, string, string) error
 	deployContainerMutex       sync.RWMutex
 	deployContainerArgsForCall []struct {
 		arg1 *pulumi.Context
 		arg2 string
 		arg3 string
+		arg4 string
 	}
 	deployContainerReturns struct {
 		result1 error
@@ -41,20 +42,21 @@ type FakeRegistry struct {
 	invocationsMutex sync.RWMutex
 }
 
-func (fake *FakeRegistry) DeployContainer(arg1 *pulumi.Context, arg2 string, arg3 string) error {
+func (fake *FakeRegistry) DeployContainer(arg1 *pulumi.Context, arg2 string, arg3 string, arg4 string) error {
 	fake.deployContainerMutex.Lock()
 	ret, specificReturn := fake.deployContainerReturnsOnCall[len(fake.deployContainerArgsForCall)]
 	fake.deployContainerArgsForCall = append(fake.deployContainerArgsForCall, struct {
 		arg1 *pulumi.Context
 		arg2 string
 		arg3 string
-	}{arg1, arg2, arg3})
+		arg4 string
+	}{arg1, arg2, arg3, arg4})
 	stub := fake.DeployContainerStub
 	fakeReturns := fake.deployContainerReturns
-	fake.recordInvocation("DeployContainer", []interface{}{arg1, arg2, arg3})
+	fake.recordInvocation("DeployContainer", []interface{}{arg1, arg2, arg3, arg4})
 	fake.deployContainerMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2, arg3)
+		return stub(arg1, arg2, arg3, arg4)
 	}
 	if specificReturn {
 		return ret.result1
@@ -68,17 +70,17 @@ func (fake *FakeRegistry) DeployContainerCallCount() int {
 	return len(fake.deployContainerArgsForCall)
 }
 
-func (fake *FakeRegistry) DeployContainerCalls(stub func(*pulumi.Context, string, string) error) {
+func (fake *FakeRegistry) DeployContainerCalls(stub func(*pulumi.Context, string, string, string) error) {
 	fake.deployContainerMutex.Lock()
 	defer fake.deployContainerMutex.Unlock()
 	fake.DeployContainerStub = stub
 }
 
-func (fake *FakeRegistry) DeployContainerArgsForCall(i int) (*pulumi.Context, string, string) {
+func (fake *FakeRegistry) DeployContainerArgsForCall(i int) (*pulumi.Context, string, string, string) {
 	fake.deployContainerMutex.RLock()
 	defer fake.deployContainerMutex.RUnlock()
 	argsForCall := fake.deployContainerArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3
+	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3, argsForCall.arg4
 }
 
 func (fake *FakeRegistry) DeployContainerReturns(result1 error) {

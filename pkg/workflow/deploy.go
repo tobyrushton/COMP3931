@@ -114,23 +114,30 @@ func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider string
 }
 
 func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry, task schema.Task) error {
-	path, handler := task.GetPathAndHandler()
+	if task.Config.Type == "function" {
+		path, handler := task.GetPathAndHandler()
 
-	// bundle the function code
-	bundlePath, err := w.bundler(path, w.dir+"/out/"+task.Id, task.Config.Runtime)
-	if err != nil {
-		return err
+		// bundle the function code
+		bundlePath, err := w.bundler(path, w.dir+"/out/"+task.Id, task.Config.Runtime)
+		if err != nil {
+			return err
+		}
+
+		inp := pulumi.NewFileArchive(bundlePath)
+		// register the function with the provider's registry
+		return reg.DeployFunction(
+			ctx,
+			inp,
+			fmt.Sprintf("%s-%s-%s", w.schema.Id, w.stack.Name(), task.Id),
+			task.Config.Runtime,
+			handler,
+		)
 	}
-
-	inp := pulumi.NewFileArchive(bundlePath)
-
-	// register the function with the provider's registry
-	return reg.DeployFunction(
+	return reg.DeployContainer(
 		ctx,
-		inp,
+		task.Config.Path,
+		"",
 		fmt.Sprintf("%s-%s-%s", w.schema.Id, w.stack.Name(), task.Id),
-		task.Config.Runtime,
-		handler,
 	)
 }
 

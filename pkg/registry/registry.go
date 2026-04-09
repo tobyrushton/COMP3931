@@ -12,7 +12,7 @@ import (
 type Registry interface {
 	DeployContainer(
 		ctx *pulumi.Context,
-		path, id string,
+		context, dockerfile, id string,
 	) error
 	DeployFunction(
 		ctx *pulumi.Context,
