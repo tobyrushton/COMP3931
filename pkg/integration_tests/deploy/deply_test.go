@@ -11,7 +11,6 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/lambda"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/tobyrushton/COMP3931/pkg/bundler"
@@ -49,6 +48,7 @@ func TestDeploy(t *testing.T) {
 				{
 					Id: "task1",
 					Config: schema.TaskConfig{
+						Type:       "function",
 						Cloud:      "aws",
 						Runtime:    "go",
 						Successors: []string{"task2"},
@@ -58,11 +58,22 @@ func TestDeploy(t *testing.T) {
 				}, {
 					Id: "task2",
 					Config: schema.TaskConfig{
+						Type:       "function",
 						Cloud:      "aws",
 						Runtime:    "python3.14",
-						Successors: []string{},
+						Successors: []string{"task3"},
 						Start:      false,
 						Path:       cwd + "/program/handler.lambda_handler",
+					},
+				},
+				{
+					Id: "task3",
+					Config: schema.TaskConfig{
+						Cloud:      "aws",
+						Type:       "container",
+						Successors: []string{},
+						Start:      false,
+						Path:       cwd + "/program",
 					},
 				},
 			},
@@ -83,7 +94,10 @@ func TestDeploy(t *testing.T) {
 
 	client := lambda.NewFromConfig(cfg)
 
-	for _, task := range outputs {
+	for id, task := range outputs {
+		if id == "test-deploy-test-task3" {
+			continue
+		}
 		arn := task.Value.(string)
 
 		res, err := client.Invoke(

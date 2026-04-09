@@ -15,7 +15,7 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 )
 
-type registrar func(*pulumi.Context, string, string) (registry.Registry, error)
+type registrar func(*pulumi.Context, string, string, string) (registry.Registry, error)
 
 type bundler func(string, string, string) (string, error)
 
@@ -99,7 +99,7 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 }
 
 func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider string, tasks []schema.Task) error {
-	reg, err := w.registrar(ctx, provider, w.schema.Id)
+	reg, err := w.registrar(ctx, provider, w.schema.Id, w.stack.Name())
 	if err != nil {
 		return err
 	}
@@ -114,23 +114,30 @@ func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider string
 }
 
 func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry, task schema.Task) error {
-	path, handler := task.GetPathAndHandler()
+	if task.Config.Type == "function" {
+		path, handler := task.GetPathAndHandler()
 
-	// bundle the function code
-	bundlePath, err := w.bundler(path, w.dir+"/out/"+task.Id, task.Config.Runtime)
-	if err != nil {
-		return err
+		// bundle the function code
+		bundlePath, err := w.bundler(path, w.dir+"/out/"+task.Id, task.Config.Runtime)
+		if err != nil {
+			return err
+		}
+
+		inp := pulumi.NewFileArchive(bundlePath)
+		// register the function with the provider's registry
+		return reg.DeployFunction(
+			ctx,
+			inp,
+			fmt.Sprintf("%s-%s-%s", w.schema.Id, w.stack.Name(), task.Id),
+			task.Config.Runtime,
+			handler,
+		)
 	}
-
-	inp := pulumi.NewFileArchive(bundlePath)
-
-	// register the function with the provider's registry
-	return reg.DeployFunction(
+	return reg.DeployContainer(
 		ctx,
-		inp,
+		task.Config.Path,
+		"",
 		fmt.Sprintf("%s-%s-%s", w.schema.Id, w.stack.Name(), task.Id),
-		task.Config.Runtime,
-		handler,
 	)
 }
 
