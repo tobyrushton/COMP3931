@@ -36,10 +36,6 @@
                                 "enum": ["function", "container"],
                                 "description": "If the task should be deployed as a function or a container"
                             },
-                            "path": {
-                                "type": "string",
-                                "description": "Path to the function or container image"
-                            },
                             "successors": {
                                 "type": "array",
                                 "description": "List of task IDs that should be executed after this task",
@@ -70,17 +66,13 @@
                                 "enum": ["aws"],
                                 "description": "The cloud provider for the task"
                             }, 
-                            "runtime": {
-                                "type": "string",
-                                "description": "The runtime environment for the task"
-                            },
                             "memory": {
                                 "type": "integer",
                                 "description": "Memory allocation for the task in MB",
                                 "minimum": 0
                             }
                         },
-                        "required": ["type", "path", "cloud", "memory"],
+                        "required": ["type", "cloud", "memory"],
                         "allOf": [
                             {
                                 "if": {
@@ -125,9 +117,17 @@
                                             "type": "string",
                                             "description": "CPU resources to allocate for the container",
                                             "minLength": 1
+                                        },
+                                        "context": {
+                                            "type": "string",
+                                            "description": "Path to the build context for the container image"
+                                        },
+                                        "dockerfile": {
+                                            "type": "string",
+                                            "description": "Path to the Dockerfile relative to the context"
                                         }
                                     },
-                                    "required": ["cpu"]
+                                    "required": ["cpu", "context"]
                                 },
                                 "else": {
                                     "properties": {
@@ -135,9 +135,17 @@
                                             "type": "integer",
                                             "description": "Maximum execution time for the function in seconds",
                                             "minimum": 1
+                                        },
+                                        "handler": {
+                                            "type": "string",
+                                            "description": "Path to the function handler"
+                                        },
+                                        "runtime": {
+                                            "type": "string",
+                                            "description": "The runtime environment for the task"
                                         }
                                     },
-                                    "required": ["timeout"]
+                                    "required": ["timeout", "handler", "runtime"]
                                 }
                             }
                         ]

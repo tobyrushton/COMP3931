@@ -17,7 +17,7 @@ func TestValidSchema(t *testing.T) {
 				"id": "task1",
 				"config": {
 					"type": "function",
-					"path": "/path/to/resource",
+					"handler": "/path/to/resource",
 					"successors": ["task2"],
 					"start": true,
 					"cloud": "aws",
@@ -34,14 +34,13 @@ func TestValidSchema(t *testing.T) {
 				"id": "task2",
 				"config": {
 					"type": "container",
-					"path": "/path/to/another/resource",
+					"context": "/path/to/another/resource",
 					"successors": [],
 					"scatter": {
 						"task_id": "task1",
 						"output_id": "output1"
 					},
 					"cloud": "aws",
-					"runtime": "go",
 					"memory": 512,
 					"cpu": "256"
 				}
@@ -65,7 +64,7 @@ func TestInvalidSchema(t *testing.T) {
 				"id": "task1",
 				"config": {
 					"type": "function",
-					"path": "/path/to/resource",
+					"handler": "/path/to/resource",
 					"successors": ["task2"],
 					"scatter": "scatter1",
 					"start": true,
@@ -105,7 +104,7 @@ func TestInvalidScatter(t *testing.T) {
 				"id": "task1",
 				"config": {
 					"type": "function",
-					"path": "/path/to/resource",
+					"handler": "/path/to/resource",
 					"successors": ["task2"],
 					"start": true,
 					"cloud": "aws",
@@ -122,7 +121,7 @@ func TestInvalidScatter(t *testing.T) {
 				"id": "task2",
 				"config": {
 					"type": "container",
-					"path": "/path/to/another/resource",
+					"context": "/path/to/another/resource",
 					"successors": [],
 					"scatter": {
 						"task_id": "task1",
@@ -153,7 +152,7 @@ func TestInvalidStart(t *testing.T) {
 				"id": "task1",
 				"config": {
 					"type": "function",
-					"path": "/path/to/resource",
+					"handler": "/path/to/resource",
 					"successors": ["task2"],
 					"cloud": "aws",
 					"runtime": "go",
@@ -169,7 +168,7 @@ func TestInvalidStart(t *testing.T) {
 				"id": "task2",
 				"config": {
 					"type": "container",
-					"path": "/path/to/another/resource",
+					"context": "/path/to/another/resource",
 					"successors": [],
 					"cloud": "aws",
 					"memory": 512,
@@ -196,7 +195,7 @@ func TestMultipleStartTasks(t *testing.T) {
 				"id": "task1",
 				"config": {
 					"type": "function",
-					"path": "/path/to/resource",
+					"handler": "/path/to/resource",
 					"successors": ["task2"],
 					"start": true,
 					"cloud": "aws",
@@ -213,7 +212,7 @@ func TestMultipleStartTasks(t *testing.T) {
 				"id": "task2",
 				"config": {
 					"type": "container",
-					"path": "/path/to/another/resource",
+					"context": "/path/to/another/resource",
 					"successors": [],
 					"start": true,
 					"cloud": "aws",
@@ -241,7 +240,7 @@ func TestInvalidRuntime(t *testing.T) {
 				"id": "task1",
 				"config": {
 					"type": "function",
-					"path": "/path/to/resource",
+					"handler": "/path/to/resource",
 					"successors": ["task2"],
 					"start": true,
 					"cloud": "aws",
@@ -256,7 +255,7 @@ func TestInvalidRuntime(t *testing.T) {
 				"id": "task2",
 				"config": {
 					"type": "container",
-					"path": "/path/to/another/resource",
+					"context": "/path/to/another/resource",
 					"successors": [],
 					"cloud": "aws"
 				}
@@ -281,7 +280,7 @@ func TestInvalidMemory(t *testing.T) {
 				"id": "task1",
 				"config": {
 					"type": "function",
-					"path": "/path/to/resource",
+					"handler": "/path/to/resource",
 					"successors": ["task2"],
 					"start": true,
 					"cloud": "aws",
@@ -298,7 +297,7 @@ func TestInvalidMemory(t *testing.T) {
 				"id": "task2",
 				"config": {
 					"type": "container",
-					"path": "/path/to/another/resource",
+					"context": "/path/to/another/resource",
 					"successors": [],
 					"cloud": "aws",
 					"memory": -512,
@@ -325,7 +324,7 @@ func TestInvalidCpu(t *testing.T) {
 				"id": "task1",
 				"config": {
 					"type": "function",
-					"path": "/path/to/resource",
+					"handler": "/path/to/resource",
 					"successors": ["task2"],
 					"start": true,
 					"cloud": "aws",
@@ -342,7 +341,7 @@ func TestInvalidCpu(t *testing.T) {
 				"id": "task2",
 				"config": {
 					"type": "container",
-					"path": "/path/to/another/resource",
+					"context": "/path/to/another/resource",
 					"successors": [],
 					"cloud": "aws",
 					"memory": 512,
@@ -369,7 +368,7 @@ func TestInvalidTimeout(t *testing.T) {
 				"id": "task1",
 				"config": {
 					"type": "function",
-					"path": "/path/to/resource",
+					"handler": "/path/to/resource",
 					"successors": ["task2"],
 					"start": true,
 					"cloud": "aws",
@@ -386,7 +385,7 @@ func TestInvalidTimeout(t *testing.T) {
 				"id": "task2",
 				"config": {
 					"type": "container",
-					"path": "/path/to/another/resource",
+					"context": "/path/to/another/resource",
 					"successors": [],
 					"cloud": "aws",
 					"memory": 512,
