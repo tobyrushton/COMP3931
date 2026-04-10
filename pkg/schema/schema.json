@@ -73,9 +73,13 @@
                             "runtime": {
                                 "type": "string",
                                 "description": "The runtime environment for the task"
+                            },
+                            "memory": {
+                                "type": "integer",
+                                "description": "Memory allocation for the task in MB"
                             }
                         },
-                        "required": ["type", "path", "cloud"],
+                        "required": ["type", "path", "cloud", "memory"],
                         "allOf": [
                             {
                                 "if": {
@@ -104,6 +108,33 @@
                                             "description": "AWS Lambda runtime environment"
                                         }
                                     }
+                                }
+                            },
+                            {
+                                "if": {
+                                    "properties": {
+                                        "type": {
+                                            "const": "container"
+                                        }
+                                    }
+                                }, 
+                                "then": {
+                                    "properties": {
+                                        "cpu": {
+                                            "type": "string",
+                                            "description": "CPU resources to allocate for the container"
+                                        }
+                                    },
+                                    "required": ["cpu"]
+                                },
+                                "else": {
+                                    "properties": {
+                                        "timeout": {
+                                            "type": "integer",
+                                            "description": "Maximum execution time for the function in seconds"
+                                        }
+                                    },
+                                    "required": ["timeout"]
                                 }
                             }
                         ]
