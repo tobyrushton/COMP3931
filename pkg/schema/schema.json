@@ -76,7 +76,8 @@
                             },
                             "memory": {
                                 "type": "integer",
-                                "description": "Memory allocation for the task in MB"
+                                "description": "Memory allocation for the task in MB",
+                                "minimum": 0
                             }
                         },
                         "required": ["type", "path", "cloud", "memory"],
@@ -122,7 +123,8 @@
                                     "properties": {
                                         "cpu": {
                                             "type": "string",
-                                            "description": "CPU resources to allocate for the container"
+                                            "description": "CPU resources to allocate for the container",
+                                            "minLength": 1
                                         }
                                     },
                                     "required": ["cpu"]
@@ -131,7 +133,8 @@
                                     "properties": {
                                         "timeout": {
                                             "type": "integer",
-                                            "description": "Maximum execution time for the function in seconds"
+                                            "description": "Maximum execution time for the function in seconds",
+                                            "minimum": 1
                                         }
                                     },
                                     "required": ["timeout"]

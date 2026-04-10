@@ -21,7 +21,9 @@ func TestValidSchema(t *testing.T) {
 					"successors": ["task2"],
 					"start": true,
 					"cloud": "aws",
-					"runtime": "go"
+					"runtime": "go",
+					"memory": 128,
+					"timeout": 10
 				},
 				"outputs": [{
 					"id": "output1",
@@ -39,7 +41,9 @@ func TestValidSchema(t *testing.T) {
 						"output_id": "output1"
 					},
 					"cloud": "aws",
-					"runtime": "go"
+					"runtime": "go",
+					"memory": 512,
+					"cpu": "256"
 				}
 			}
 		]
@@ -66,7 +70,9 @@ func TestInvalidSchema(t *testing.T) {
 					"scatter": "scatter1",
 					"start": true,
 					"cloud": "aws",
-					"runtime": "go"
+					"runtime": "go",
+					"memory": 128,
+					"timeout": 10
 				}
 			},
 			{
@@ -75,6 +81,8 @@ func TestInvalidSchema(t *testing.T) {
 					"type": "container",
 					"successors": [],
 					"cloud": "aws",
+					"memory": 512,
+					"cpu": "256"
 				}
 			}
 		]
@@ -101,7 +109,9 @@ func TestInvalidScatter(t *testing.T) {
 					"successors": ["task2"],
 					"start": true,
 					"cloud": "aws",
-					"runtime": "go"
+					"runtime": "go",
+					"memory": 128,
+					"timeout": 10
 				},
 				"outputs": [{
 					"id": "output1",
@@ -118,7 +128,9 @@ func TestInvalidScatter(t *testing.T) {
 						"task_id": "task1",
 						"output_id": "output3"
 					},
-					"cloud": "aws"
+					"cloud": "aws",
+					"memory": 512,
+					"cpu": "256"
 				}
 			}
 		]
@@ -144,7 +156,9 @@ func TestInvalidStart(t *testing.T) {
 					"path": "/path/to/resource",
 					"successors": ["task2"],
 					"cloud": "aws",
-					"runtime": "go"
+					"runtime": "go",
+					"memory": 128,
+					"timeout": 10
 				},
 				"outputs": [{
 					"id": "output1",
@@ -157,7 +171,9 @@ func TestInvalidStart(t *testing.T) {
 					"type": "container",
 					"path": "/path/to/another/resource",
 					"successors": [],
-					"cloud": "aws"
+					"cloud": "aws",
+					"memory": 512,
+					"cpu": "256"
 				}
 			}
 		]
@@ -184,7 +200,9 @@ func TestMultipleStartTasks(t *testing.T) {
 					"successors": ["task2"],
 					"start": true,
 					"cloud": "aws",
-					"runtime": "go"
+					"runtime": "go",
+					"memory": 128,
+					"timeout": 10
 				},
 				"outputs": [{
 					"id": "output1",
@@ -198,7 +216,9 @@ func TestMultipleStartTasks(t *testing.T) {
 					"path": "/path/to/another/resource",
 					"successors": [],
 					"start": true,
-					"cloud": "aws"
+					"cloud": "aws",
+					"memory": 512,
+					"cpu": "256"
 				}
 			}
 		]
@@ -248,6 +268,138 @@ func TestInvalidRuntime(t *testing.T) {
 	assert.Nil(t, schema)
 	assert.NotNil(t, err)
 	assert.Contains(t, err.Error(), "roperty 'tasks' does not match the schema")
+}
+
+func TestInvalidMemory(t *testing.T) {
+	schemaJSON := []byte(`{
+		"id": "test_schema",
+		"config": {
+			"region": "eu-west-1"
+		},
+		"tasks": [
+			{
+				"id": "task1",
+				"config": {
+					"type": "function",
+					"path": "/path/to/resource",
+					"successors": ["task2"],
+					"start": true,
+					"cloud": "aws",
+					"runtime": "go",
+					"memory": -128,
+					"timeout": 10
+				},
+				"outputs": [{
+					"id": "output1",
+					"type": "array"
+				}]
+			},
+			{
+				"id": "task2",
+				"config": {
+					"type": "container",
+					"path": "/path/to/another/resource",
+					"successors": [],
+					"cloud": "aws",
+					"memory": -512,
+					"cpu": "256"
+				}
+			}
+		]
+	}`)
+
+	schema, err := NewSchema(schemaJSON)
+	assert.Nil(t, schema)
+	assert.NotNil(t, err)
+	assert.Contains(t, err.Error(), "Property 'tasks' does not match the schema")
+}
+
+func TestInvalidCpu(t *testing.T) {
+	schemaJSON := []byte(`{
+		"id": "test_schema",
+		"config": {
+			"region": "eu-west-1"
+		},
+		"tasks": [
+			{
+				"id": "task1",
+				"config": {
+					"type": "function",
+					"path": "/path/to/resource",
+					"successors": ["task2"],
+					"start": true,
+					"cloud": "aws",
+					"runtime": "go",
+					"memory": 128,
+					"timeout": 10
+				},
+				"outputs": [{
+					"id": "output1",
+					"type": "array"
+				}]
+			},
+			{
+				"id": "task2",
+				"config": {
+					"type": "container",
+					"path": "/path/to/another/resource",
+					"successors": [],
+					"cloud": "aws",
+					"memory": 512,
+					"cpu": ""
+				}
+			}
+		]
+	}`)
+
+	schema, err := NewSchema(schemaJSON)
+	assert.Nil(t, schema)
+	assert.NotNil(t, err)
+	assert.Contains(t, err.Error(), "Property 'tasks' does not match the schema")
+}
+
+func TestInvalidTimeout(t *testing.T) {
+	schemaJSON := []byte(`{
+		"id": "test_schema",
+		"config": {
+			"region": "eu-west-1"
+		},
+		"tasks": [
+			{
+				"id": "task1",
+				"config": {
+					"type": "function",
+					"path": "/path/to/resource",
+					"successors": ["task2"],
+					"start": true,
+					"cloud": "aws",
+					"runtime": "go",
+					"memory": 128,
+					"timeout": -10
+				},
+				"outputs": [{
+					"id": "output1",
+					"type": "array"
+				}]
+			},
+			{
+				"id": "task2",
+				"config": {
+					"type": "container",
+					"path": "/path/to/another/resource",
+					"successors": [],
+					"cloud": "aws",
+					"memory": 512,
+					"cpu": "256"
+				}
+			}
+		]
+	}`)
+
+	schema, err := NewSchema(schemaJSON)
+	assert.Nil(t, schema)
+	assert.NotNil(t, err)
+	assert.Contains(t, err.Error(), "Property 'tasks' does not match the schema")
 }
 
 func TestGetCorrectPathAndHandler(t *testing.T) {
