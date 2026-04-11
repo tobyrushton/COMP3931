@@ -125,7 +125,7 @@ func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider string
 func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry, task schema.Task) error {
 	switch cfg := task.Config.(type) {
 	case *schema.FunctionConfig:
-		path, handler := cfg.GetPathAndHandler()
+		path, _ := cfg.GetPathAndHandler()
 
 		// bundle the function code
 		bundlePath, err := w.bundler(path, w.dir+"/out/"+task.Id, cfg.Runtime)
@@ -139,19 +139,13 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 			ctx,
 			inp,
 			task.Id,
-			cfg.Runtime,
-			handler,
+			cfg,
 		)
 	case *schema.ContainerConfig:
-		df := ""
-		if cfg.Dockerfile != nil {
-			df = *cfg.Dockerfile
-		}
 		return reg.DeployContainer(
 			ctx,
-			cfg.Context,
-			df,
 			task.Id,
+			cfg,
 		)
 	default:
 		return errors.New("unsupported task config type")

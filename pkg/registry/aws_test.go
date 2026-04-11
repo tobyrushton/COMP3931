@@ -7,6 +7,7 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/tobyrushton/COMP3931/pkg/schema"
 )
 
 func TestLambdaIAMRoleCreation(t *testing.T) {
@@ -54,8 +55,15 @@ func TestLambdaCreation(t *testing.T) {
 			ctx,
 			pulumi.NewFileArchive(""), //not needed for this test,
 			"my-function",
-			"go",
-			"./src",
+			&schema.FunctionConfig{
+				BaseConfig: schema.BaseConfig{
+					Cloud:  "aws",
+					Memory: 256,
+				},
+				Runtime: "go",
+				Handler: "main",
+				Timeout: 15,
+			},
 		)
 
 		if err != nil {

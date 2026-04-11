@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+	"github.com/tobyrushton/COMP3931/pkg/schema"
 )
 
 //go:generate go tool counterfeiter -generate
@@ -12,12 +13,14 @@ import (
 type Registry interface {
 	DeployContainer(
 		ctx *pulumi.Context,
-		context, dockerfile, id string,
+		id string,
+		cfg *schema.ContainerConfig,
 	) error
 	DeployFunction(
 		ctx *pulumi.Context,
 		archive pulumi.ArchiveInput,
-		id, runtime, handler string,
+		id string,
+		cfg *schema.FunctionConfig,
 	) error
 }
 
