@@ -18,7 +18,7 @@ type registrar func(*pulumi.Context, string, string, string) (registry.Registry,
 type bundler func(string, string, string) (string, error)
 
 type WorkflowDeployer struct {
-	schema schema.Schema
+	wf schema.Workflow
 
 	registrar registrar
 	bundler   bundler
@@ -30,7 +30,7 @@ type WorkflowDeployer struct {
 
 func NewWorkflowDeployer(
 	ctx context.Context,
-	schema schema.Schema,
+	wf schema.Workflow,
 	stack stack.IStack,
 	registrar registrar,
 	bundler bundler,
@@ -48,7 +48,7 @@ func NewWorkflowDeployer(
 	}
 
 	w := &WorkflowDeployer{
-		schema:    schema,
+		wf:        wf,
 		registrar: registrar,
 		bundler:   bundler,
 		dir:       dir,
@@ -58,7 +58,7 @@ func NewWorkflowDeployer(
 	if err := w.stack.Init(
 		ctx,
 		stackName,
-		w.schema.Id,
+		w.wf.Id,
 		w.dir+"/pulumi",
 		w.deployInfra(),
 	); err != nil {
@@ -76,8 +76,9 @@ func (w *WorkflowDeployer) Deploy(ctx context.Context) (OutputMap, error) {
 
 	outputs := make(OutputMap)
 
-	for _, task := range w.schema.Tasks {
-		output, err := NewTaskOutput(result.Outputs, task.Id, task.Config.Cloud, task.Config.Type)
+	for _, task := range w.wf.Tasks {
+		cfg := task.Config.GetBaseConfig()
+		output, err := NewTaskOutput(result.Outputs, task.Id, cfg.Cloud, task.Type)
 		if err != nil {
 			return nil, err
 		}
@@ -94,7 +95,7 @@ func (w *WorkflowDeployer) Destroy(ctx context.Context) error {
 
 func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 	return func(ctx *pulumi.Context) error {
-		grouped := groupByProvider(w.schema.Tasks)
+		grouped := groupByProvider(w.wf.Tasks)
 
 		for provider, tasks := range grouped {
 			if err := w.deployToProvider(ctx, provider, tasks); err != nil {
@@ -107,7 +108,7 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 }
 
 func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider string, tasks []schema.Task) error {
-	reg, err := w.registrar(ctx, provider, w.schema.Id, w.stack.Name())
+	reg, err := w.registrar(ctx, provider, w.wf.Id, w.stack.Name())
 	if err != nil {
 		return err
 	}
@@ -122,11 +123,12 @@ func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider string
 }
 
 func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry, task schema.Task) error {
-	if task.Config.Type == "function" {
-		path, handler := task.GetPathAndHandler()
+	switch cfg := task.Config.(type) {
+	case *schema.FunctionConfig:
+		path, _ := cfg.GetPathAndHandler()
 
 		// bundle the function code
-		bundlePath, err := w.bundler(path, w.dir+"/out/"+task.Id, task.Config.Runtime)
+		bundlePath, err := w.bundler(path, w.dir+"/out/"+task.Id, cfg.Runtime)
 		if err != nil {
 			return err
 		}
@@ -137,22 +139,24 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 			ctx,
 			inp,
 			task.Id,
-			task.Config.Runtime,
-			handler,
+			cfg,
 		)
+	case *schema.ContainerConfig:
+		return reg.DeployContainer(
+			ctx,
+			task.Id,
+			cfg,
+		)
+	default:
+		return errors.New("unsupported task config type")
 	}
-	return reg.DeployContainer(
-		ctx,
-		task.Config.Path,
-		"",
-		task.Id,
-	)
 }
 
 func groupByProvider(tasks []schema.Task) map[string][]schema.Task {
 	providers := make(map[string][]schema.Task)
 	for _, task := range tasks {
-		providers[task.Config.Cloud] = append(providers[task.Config.Cloud], task)
+		cfg := task.Config.GetBaseConfig()
+		providers[cfg.Cloud] = append(providers[cfg.Cloud], task)
 	}
 	return providers
 }

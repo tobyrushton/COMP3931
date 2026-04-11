@@ -6,12 +6,16 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+var (
+	boolTrue = true
+)
+
 func TestValidDAG(t *testing.T) {
-	schema := &Schema{
+	schema := &Workflow{
 		Tasks: []Task{
-			{Id: "task1", Config: TaskConfig{Successors: []string{"task2"}, Start: true}},
-			{Id: "task2", Config: TaskConfig{Successors: []string{"task3"}}},
-			{Id: "task3", Config: TaskConfig{Successors: []string{}}},
+			{Id: "task1", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{"task2"}, Start: &boolTrue}}},
+			{Id: "task2", Config: &ContainerConfig{BaseConfig: BaseConfig{Successors: &[]string{"task3"}}}},
+			{Id: "task3", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{}}}},
 		},
 	}
 
@@ -20,11 +24,11 @@ func TestValidDAG(t *testing.T) {
 }
 
 func TestInvalidDAG(t *testing.T) {
-	schema := &Schema{
+	schema := &Workflow{
 		Tasks: []Task{
-			{Id: "task1", Config: TaskConfig{Successors: []string{"task2"}, Start: true}},
-			{Id: "task2", Config: TaskConfig{Successors: []string{"task3"}}},
-			{Id: "task3", Config: TaskConfig{Successors: []string{"task1"}}},
+			{Id: "task1", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{"task2"}, Start: &boolTrue}}},
+			{Id: "task2", Config: &ContainerConfig{BaseConfig: BaseConfig{Successors: &[]string{"task3"}}}},
+			{Id: "task3", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{"task1"}}}},
 		},
 	}
 
@@ -34,12 +38,12 @@ func TestInvalidDAG(t *testing.T) {
 }
 
 func TestValidDAGWithMultiplePaths(t *testing.T) {
-	schema := &Schema{
+	schema := &Workflow{
 		Tasks: []Task{
-			{Id: "task1", Config: TaskConfig{Successors: []string{"task2", "task3"}, Start: true}},
-			{Id: "task2", Config: TaskConfig{Successors: []string{"task4"}}},
-			{Id: "task3", Config: TaskConfig{Successors: []string{"task4"}}},
-			{Id: "task4", Config: TaskConfig{Successors: []string{}}},
+			{Id: "task1", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{"task2", "task3"}, Start: &boolTrue}}},
+			{Id: "task2", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{"task4"}}}},
+			{Id: "task3", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{"task4"}}}},
+			{Id: "task4", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{}}}},
 		},
 	}
 
@@ -48,12 +52,12 @@ func TestValidDAGWithMultiplePaths(t *testing.T) {
 }
 
 func TestInvalidDAGWithMultiplePaths(t *testing.T) {
-	schema := &Schema{
+	schema := &Workflow{
 		Tasks: []Task{
-			{Id: "task1", Config: TaskConfig{Successors: []string{"task2", "task3"}, Start: true}},
-			{Id: "task2", Config: TaskConfig{Successors: []string{"task4"}}},
-			{Id: "task3", Config: TaskConfig{Successors: []string{"task4"}}},
-			{Id: "task4", Config: TaskConfig{Successors: []string{"task1"}}},
+			{Id: "task1", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{"task2", "task3"}, Start: &boolTrue}}},
+			{Id: "task2", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{"task4"}}}},
+			{Id: "task3", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{"task4"}}}},
+			{Id: "task4", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{"task1"}}}},
 		},
 	}
 
@@ -63,11 +67,11 @@ func TestInvalidDAGWithMultiplePaths(t *testing.T) {
 }
 
 func TestInvalidDAGWithUnreachableNode(t *testing.T) {
-	schema := &Schema{
+	schema := &Workflow{
 		Tasks: []Task{
-			{Id: "task1", Config: TaskConfig{Successors: []string{"task2"}, Start: true}},
-			{Id: "task2", Config: TaskConfig{Successors: []string{}}},
-			{Id: "task3", Config: TaskConfig{Successors: []string{}}},
+			{Id: "task1", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{"task2"}, Start: &boolTrue}}},
+			{Id: "task2", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{}}}},
+			{Id: "task3", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{}}}},
 		},
 	}
 

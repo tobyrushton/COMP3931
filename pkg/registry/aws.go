@@ -3,6 +3,7 @@ package registry
 import (
 	"fmt"
 	"os"
+	"strconv"
 
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/ec2"
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/ecr"
@@ -12,6 +13,7 @@ import (
 	awsx "github.com/pulumi/pulumi-awsx/sdk/v2/go/awsx/ec2"
 	"github.com/pulumi/pulumi-docker/sdk/v4/go/docker"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+	"github.com/tobyrushton/COMP3931/pkg/schema"
 )
 
 type repoCreds struct {
@@ -44,8 +46,8 @@ func newAwsRegistry(ctx *pulumi.Context, projectName, stackName string) (*AwsReg
 	}, nil
 }
 
-func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, context, dockerfile, id string) error {
-	if err := checkContainerExists(context, dockerfile); err != nil {
+func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, id string, cfg *schema.ContainerConfig) error {
+	if err := checkContainerExists(cfg.Context, cfg.Dockerfile); err != nil {
 		return fmt.Errorf("container context or dockerfile does not exist: %w", err)
 	}
 
@@ -59,10 +61,14 @@ func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, context, dockerfile, 
 	}
 
 	// build and push the container image to ecr
+	build := docker.DockerBuildArgs{
+		Context: pulumi.String(cfg.Context),
+	}
+	if cfg.Dockerfile != nil {
+		build.Dockerfile = pulumi.String(*cfg.Dockerfile)
+	}
 	image, err := docker.NewImage(ctx, r.fmtNameId(id, "image"), &docker.ImageArgs{
-		Build: docker.DockerBuildArgs{
-			Context: pulumi.String(context),
-		},
+		Build:     build,
 		ImageName: r.cluster.repo.RepositoryUrl,
 		Registry: docker.RegistryArgs{
 			Server:   r.cluster.repo.RepositoryUrl,
@@ -86,8 +92,8 @@ func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, context, dockerfile, 
 	// create the task definition for the service, this will define how the container should be run.
 	taskDef, err := ecs.NewTaskDefinition(ctx, r.fmtNameId(id, "task"), &ecs.TaskDefinitionArgs{
 		Family:                  pulumi.String("fargate-task-definition"),
-		Cpu:                     pulumi.String("256"),
-		Memory:                  pulumi.String("512"),
+		Cpu:                     pulumi.String(cfg.CPU),
+		Memory:                  pulumi.String(strconv.Itoa(cfg.Memory)),
 		NetworkMode:             pulumi.String("awsvpc"),
 		RequiresCompatibilities: pulumi.StringArray{pulumi.String("FARGATE")},
 		ExecutionRoleArn:        role.Arn,
@@ -109,16 +115,21 @@ func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, context, dockerfile, 
 func (r *AwsRegistry) DeployFunction(
 	ctx *pulumi.Context,
 	archive pulumi.ArchiveInput,
-	id, runtime, handler string,
+	id string,
+	cfg *schema.FunctionConfig,
 ) error {
 	role, err := r.createLambdaRole(ctx, id)
 	if err != nil {
 		return err
 	}
+
+	runtime := cfg.Runtime
 	// for go we need to use an OS only runtime.
 	if runtime == "go" {
 		runtime = "provided.al2023"
 	}
+
+	_, handler := cfg.GetPathAndHandler()
 
 	// deploy our function to aws
 	function, err := lambda.NewFunction(ctx, r.fmtName(id), &lambda.FunctionArgs{
@@ -126,8 +137,8 @@ func (r *AwsRegistry) DeployFunction(
 		Handler:    pulumi.String(handler),
 		Code:       archive,
 		Role:       role.Arn,
-		Timeout:    pulumi.Int(10),  // temp max timeout
-		MemorySize: pulumi.Int(128), // temp memory size
+		Timeout:    pulumi.Int(cfg.Timeout),
+		MemorySize: pulumi.Int(cfg.Memory),
 		Name:       pulumi.String(r.fmtName(id)),
 	})
 	if err != nil {
@@ -282,8 +293,18 @@ func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {
 	return nil
 }
 
-func checkContainerExists(path, context string) error {
-	_, err := os.Stat(path + "/" + context)
+func checkContainerExists(context string, dockerfile *string) error {
+	_, err := os.Stat(context)
+	if err != nil {
+		return err
+	}
+
+	if dockerfile != nil {
+		_, err = os.Stat(*dockerfile)
+		if err != nil {
+			return err
+		}
+	}
 	return err
 }
 

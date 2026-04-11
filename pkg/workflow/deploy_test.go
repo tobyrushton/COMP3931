@@ -12,6 +12,10 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 )
 
+var (
+	boolTrue = true
+)
+
 type WorkflowDeployerTestSuite struct {
 	suite.Suite
 
@@ -32,10 +36,10 @@ func (s *WorkflowDeployerTestSuite) SetupTest() {
 func (s *WorkflowDeployerTestSuite) TestInitStackOnInitialisation() {
 	_, err := NewWorkflowDeployer(
 		s.ctx,
-		schema.Schema{
+		schema.Workflow{
 			Id:     "test",
 			Tasks:  []schema.Task{},
-			Config: schema.Config{},
+			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
 		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
@@ -50,10 +54,10 @@ func (s *WorkflowDeployerTestSuite) TestInitStackOnInitialisation() {
 func (s *WorkflowDeployerTestSuite) TestErrNoStack() {
 	_, err := NewWorkflowDeployer(
 		s.ctx,
-		schema.Schema{
+		schema.Workflow{
 			Id:     "test",
 			Tasks:  []schema.Task{},
-			Config: schema.Config{},
+			Config: schema.WorkflowConfig{},
 		},
 		nil,
 		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
@@ -69,10 +73,10 @@ func (s *WorkflowDeployerTestSuite) TestErrNoStack() {
 func (s *WorkflowDeployerTestSuite) TestErrNoBundler() {
 	_, err := NewWorkflowDeployer(
 		s.ctx,
-		schema.Schema{
+		schema.Workflow{
 			Id:     "test",
 			Tasks:  []schema.Task{},
-			Config: schema.Config{},
+			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
 		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
@@ -88,10 +92,10 @@ func (s *WorkflowDeployerTestSuite) TestErrNoBundler() {
 func (s *WorkflowDeployerTestSuite) TestErrNoRegistrar() {
 	_, err := NewWorkflowDeployer(
 		s.ctx,
-		schema.Schema{
+		schema.Workflow{
 			Id:     "test",
 			Tasks:  []schema.Task{},
-			Config: schema.Config{},
+			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
 		nil,
@@ -105,33 +109,56 @@ func (s *WorkflowDeployerTestSuite) TestErrNoRegistrar() {
 }
 
 func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
+	task1config := &schema.FunctionConfig{
+		BaseConfig: schema.BaseConfig{
+			Successors: &[]string{"task1"},
+			Start:      &boolTrue,
+			Cloud:      "aws",
+		},
+		Handler: "./task1",
+		Runtime: "go",
+	}
+
+	task2config := &schema.FunctionConfig{
+		BaseConfig: schema.BaseConfig{
+			Successors: &[]string{"task2"},
+			Cloud:      "aws",
+		},
+		Handler: "./task2",
+		Runtime: "go",
+	}
+
+	task3config := &schema.ContainerConfig{
+		BaseConfig: schema.BaseConfig{
+			Cloud:  "aws",
+			Memory: 512,
+		},
+		Context: "./task3",
+		CPU:     "256",
+	}
+
 	_, err := NewWorkflowDeployer(
 		s.ctx,
-		schema.Schema{
+		schema.Workflow{
 			Id: "test",
 			Tasks: []schema.Task{
 				{
-					Id: "task1",
-					Config: schema.TaskConfig{
-						Type:       "function",
-						Path:       "./task1",
-						Successors: []string{"task1"},
-						Start:      true,
-						Cloud:      "aws",
-						Runtime:    "go",
-					},
+					Id:     "task1",
+					Type:   schema.TaskTypeFunction,
+					Config: task1config,
 				},
 				{
-					Id: "task2",
-					Config: schema.TaskConfig{
-						Type:    "function",
-						Path:    "./task2",
-						Cloud:   "aws",
-						Runtime: "go",
-					},
+					Id:     "task2",
+					Type:   schema.TaskTypeFunction,
+					Config: task2config,
+				},
+				{
+					Id:     "task3",
+					Config: task3config,
+					Type:   schema.TaskTypeContainer,
 				},
 			},
-			Config: schema.Config{},
+			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
 		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) {
@@ -151,16 +178,19 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 	assert.NoError(s.T(), err)
 
 	assert.Equal(s.T(), s.registry.DeployFunctionCallCount(), 2)
+	assert.Equal(s.T(), s.registry.DeployContainerCallCount(), 1)
 
-	_, _, id, runtime, handler := s.registry.DeployFunctionArgsForCall(0)
+	_, _, id, cfg := s.registry.DeployFunctionArgsForCall(0)
 	assert.Equal(s.T(), "task1", id)
-	assert.Equal(s.T(), "go", runtime)
-	assert.Equal(s.T(), "bootstrap", handler)
+	assert.Equal(s.T(), task1config, cfg)
 
-	_, _, id, runtime, handler = s.registry.DeployFunctionArgsForCall(1)
+	_, _, id, cfg = s.registry.DeployFunctionArgsForCall(1)
 	assert.Equal(s.T(), "task2", id)
-	assert.Equal(s.T(), "go", runtime)
-	assert.Equal(s.T(), "bootstrap", handler)
+	assert.Equal(s.T(), task2config, cfg)
+
+	_, id, cCfg := s.registry.DeployContainerArgsForCall(0)
+	assert.Equal(s.T(), "task3", id)
+	assert.Equal(s.T(), task3config, cCfg)
 }
 
 func TestWorkflowDepoyerTestSuite(t *testing.T) {
