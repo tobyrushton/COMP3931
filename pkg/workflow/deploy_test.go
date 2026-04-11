@@ -138,6 +138,18 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 						Runtime: "go",
 					},
 				},
+				{
+					Id: "task3",
+					Config: &schema.ContainerConfig{
+						BaseConfig: schema.BaseConfig{
+							Cloud:  "aws",
+							Memory: 512,
+						},
+						Context: "./task3",
+						CPU:     "256",
+					},
+					Type: schema.TaskTypeFunction,
+				},
 			},
 			Config: schema.WorkflowConfig{},
 		},
@@ -159,6 +171,7 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 	assert.NoError(s.T(), err)
 
 	assert.Equal(s.T(), s.registry.DeployFunctionCallCount(), 2)
+	assert.Equal(s.T(), s.registry.DeployContainerCallCount(), 1)
 
 	_, _, id, runtime, handler := s.registry.DeployFunctionArgsForCall(0)
 	assert.Equal(s.T(), "task1", id)

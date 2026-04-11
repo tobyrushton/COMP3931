@@ -143,10 +143,14 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 			handler,
 		)
 	case *schema.ContainerConfig:
+		df := ""
+		if cfg.Dockerfile != nil {
+			df = *cfg.Dockerfile
+		}
 		return reg.DeployContainer(
 			ctx,
 			cfg.Context,
-			*cfg.Dockerfile,
+			df,
 			task.Id,
 		)
 	default:
