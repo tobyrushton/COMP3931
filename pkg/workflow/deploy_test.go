@@ -12,6 +12,10 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 )
 
+var (
+	boolTrue = true
+)
+
 type WorkflowDeployerTestSuite struct {
 	suite.Suite
 
@@ -32,10 +36,10 @@ func (s *WorkflowDeployerTestSuite) SetupTest() {
 func (s *WorkflowDeployerTestSuite) TestInitStackOnInitialisation() {
 	_, err := NewWorkflowDeployer(
 		s.ctx,
-		schema.Schema{
+		schema.Workflow{
 			Id:     "test",
 			Tasks:  []schema.Task{},
-			Config: schema.Config{},
+			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
 		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
@@ -50,10 +54,10 @@ func (s *WorkflowDeployerTestSuite) TestInitStackOnInitialisation() {
 func (s *WorkflowDeployerTestSuite) TestErrNoStack() {
 	_, err := NewWorkflowDeployer(
 		s.ctx,
-		schema.Schema{
+		schema.Workflow{
 			Id:     "test",
 			Tasks:  []schema.Task{},
-			Config: schema.Config{},
+			Config: schema.WorkflowConfig{},
 		},
 		nil,
 		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
@@ -69,10 +73,10 @@ func (s *WorkflowDeployerTestSuite) TestErrNoStack() {
 func (s *WorkflowDeployerTestSuite) TestErrNoBundler() {
 	_, err := NewWorkflowDeployer(
 		s.ctx,
-		schema.Schema{
+		schema.Workflow{
 			Id:     "test",
 			Tasks:  []schema.Task{},
-			Config: schema.Config{},
+			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
 		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
@@ -88,10 +92,10 @@ func (s *WorkflowDeployerTestSuite) TestErrNoBundler() {
 func (s *WorkflowDeployerTestSuite) TestErrNoRegistrar() {
 	_, err := NewWorkflowDeployer(
 		s.ctx,
-		schema.Schema{
+		schema.Workflow{
 			Id:     "test",
 			Tasks:  []schema.Task{},
-			Config: schema.Config{},
+			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
 		nil,
@@ -107,31 +111,35 @@ func (s *WorkflowDeployerTestSuite) TestErrNoRegistrar() {
 func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 	_, err := NewWorkflowDeployer(
 		s.ctx,
-		schema.Schema{
+		schema.Workflow{
 			Id: "test",
 			Tasks: []schema.Task{
 				{
-					Id: "task1",
-					Config: schema.TaskConfig{
-						Type:       "function",
-						Path:       "./task1",
-						Successors: []string{"task1"},
-						Start:      true,
-						Cloud:      "aws",
-						Runtime:    "go",
+					Id:   "task1",
+					Type: schema.TaskTypeFunction,
+					Config: &schema.FunctionConfig{
+						BaseConfig: schema.BaseConfig{
+							Successors: &[]string{"task1"},
+							Start:      &boolTrue,
+							Cloud:      "aws",
+						},
+						Handler: "./task1",
+						Runtime: "go",
 					},
 				},
 				{
 					Id: "task2",
-					Config: schema.TaskConfig{
-						Type:    "function",
-						Path:    "./task2",
-						Cloud:   "aws",
+					Config: &schema.FunctionConfig{
+						BaseConfig: schema.BaseConfig{
+							Successors: &[]string{"task2"},
+							Cloud:      "aws",
+						},
+						Handler: "./task2",
 						Runtime: "go",
 					},
 				},
 			},
-			Config: schema.Config{},
+			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
 		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) {

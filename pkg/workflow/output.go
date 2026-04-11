@@ -5,12 +5,13 @@ import (
 	"strings"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/auto"
+	"github.com/tobyrushton/COMP3931/pkg/schema"
 )
 
 type TaskOutput struct {
 	Id      string
 	Cloud   string
-	Type    string
+	Type    schema.TaskType
 	Outputs map[string]any
 }
 
@@ -21,7 +22,7 @@ func (o *TaskOutput) GetOutput(key string) (any, bool) {
 
 type OutputMap map[string]TaskOutput
 
-func NewTaskOutput(outputmap auto.OutputMap, id, cloud, typ string) (*TaskOutput, error) {
+func NewTaskOutput(outputmap auto.OutputMap, id, cloud string, taskType schema.TaskType) (*TaskOutput, error) {
 	outputs := make(map[string]any)
 	for key, val := range outputmap {
 		if strings.Contains(key, id) {
@@ -36,7 +37,7 @@ func NewTaskOutput(outputmap auto.OutputMap, id, cloud, typ string) (*TaskOutput
 	return &TaskOutput{
 		Id:      id,
 		Cloud:   cloud,
-		Type:    typ,
+		Type:    taskType,
 		Outputs: outputs,
 	}, nil
 }
