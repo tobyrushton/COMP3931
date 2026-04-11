@@ -2,52 +2,143 @@ package schema
 
 import (
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"strings"
 
 	"github.com/kaptinlin/jsonschema"
 )
 
-type Output struct {
-	Id   string `json:"id"`
-	Type string `json:"type"`
+type Workflow struct {
+	Id     string         `json:"id"`
+	Config WorkflowConfig `json:"config"`
+	Tasks  []Task         `json:"tasks"`
 }
 
-type Scatter struct {
-	TaskId   string `json:"task_id"`
-	OutputId string `json:"output_id"`
-}
-
-type TaskConfig struct {
-	Type       string   `json:"type"`
-	Path       string   `json:"path"`
-	Successors []string `json:"successors"`
-	Scatter    *Scatter `json:"scatter"`
-	Start      bool     `json:"start"`
-	Cloud      string   `json:"cloud"`
-	Runtime    string   `json:"runtime"`
-}
-
-type Config struct {
+type WorkflowConfig struct {
 	Region string `json:"region"`
 }
 
 type Task struct {
-	Id      string     `json:"id"`
-	Config  TaskConfig `json:"config"`
-	Outputs []Output   `json:"outputs"`
+	Id      string       `json:"id"`
+	Type    TaskType     `json:"type"`
+	Config  TaskConfig   `json:"config"`
+	Outputs []TaskOutput `json:"outputs"`
 }
 
-type Schema struct {
-	Id     string `json:"id"`
-	Tasks  []Task `json:"tasks"`
-	Config Config `json:"config"`
+type TaskType string
+
+const (
+	TaskTypeFunction   TaskType = "function"
+	TaskTypeCountainer TaskType = "container"
+)
+
+type TaskConfig interface {
+	isTaskConfig()
+	GetBaseConfig() *BaseConfig
+}
+
+type TaskOutput struct {
+	Id   string     `json:"id"`
+	Type OutputType `json:"type"`
+}
+
+type OutputType string
+
+const (
+	OutputTypeString  OutputType = "string"
+	OutputTypeNumber  OutputType = "number"
+	OutputTypeObject  OutputType = "object"
+	OutputTypeArray   OutputType = "array"
+	OutputTypeBoolean OutputType = "boolean"
+	OutputTypeFloat   OutputType = "float"
+)
+
+type BaseConfig struct {
+	// Required
+	Cloud  string `json:"cloud"`
+	Memory int    `json:"memory"`
+
+	// Optional
+	Successors *[]string    `json:"successors,omitempty"`
+	Scatter    *TaskScatter `json:"scatter,omitempty"`
+	Start      *bool        `json:"start,omitempty"`
+}
+
+type TaskScatter struct {
+	TaskId   string `json:"task_id"`
+	OutputId string `json:"output_id"`
+}
+
+type FunctionConfig struct {
+	BaseConfig
+
+	Runtime string `json:"runtime"`
+	Handler string `json:"handler"`
+	Timeout int    `json:"timeout"`
+}
+
+func (c *FunctionConfig) isTaskConfig() {}
+func (c *FunctionConfig) GetBaseConfig() *BaseConfig {
+	return &c.BaseConfig
+}
+
+type ContainerConfig struct {
+	BaseConfig
+
+	// required
+	CPU     string `json:"cpu"`
+	Context string `json:"context"`
+
+	// optional
+	Dockerfile *string `json:"dockerfile,omitempty"`
+}
+
+func (c *ContainerConfig) isTaskConfig() {}
+func (c *ContainerConfig) GetBaseConfig() *BaseConfig {
+	return &c.BaseConfig
+}
+
+func (t *Task) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		Id      string          `json:"id"`
+		Type    TaskType        `json:"type"`
+		Config  json.RawMessage `json:"config"`
+		Outputs []TaskOutput    `json:"outputs"`
+	}
+
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+
+	t.Id = raw.Id
+	t.Type = raw.Type
+	t.Outputs = raw.Outputs
+
+	switch raw.Type {
+	case TaskTypeFunction:
+		var config FunctionConfig
+		if err := json.Unmarshal(raw.Config, &config); err != nil {
+			return err
+		}
+		t.Config = &config
+	case TaskTypeCountainer:
+		var config ContainerConfig
+		if err := json.Unmarshal(raw.Config, &config); err != nil {
+			return err
+		}
+		t.Config = &config
+	default:
+		return errors.New("invalid task type: " + string(raw.Type))
+	}
+
+	return nil
 }
 
 //go:embed schema.json
 var JSONSchema []byte
 
-func NewSchema(schemaToParse []byte) (*Schema, error) {
+func NewSchema(schemaToParse []byte) (*Workflow, error) {
 	compiler := jsonschema.NewCompiler()
 	schema, err := compiler.Compile(JSONSchema)
 	if err != nil {
@@ -56,7 +147,7 @@ func NewSchema(schemaToParse []byte) (*Schema, error) {
 
 	res := schema.ValidateJSON(schemaToParse)
 	if res.Valid {
-		var s Schema
+		var s Workflow
 		err := schema.Unmarshal(&s, schemaToParse)
 		if err != nil {
 			return nil, err
@@ -74,14 +165,14 @@ func NewSchema(schemaToParse []byte) (*Schema, error) {
 	return nil, errors.New(errString)
 }
 
-func (t *Task) GetPathAndHandler() (string, string) {
-	if t.Config.Cloud == "aws" {
-		if t.Config.Runtime == "go" {
-			return t.Config.Path, "bootstrap"
+func (c *FunctionConfig) GetPathAndHandler() (string, string) {
+	if c.Cloud == "aws" {
+		if c.Runtime == "go" {
+			return c.Handler, "bootstrap"
 		} else {
-			idx := strings.LastIndex(t.Config.Path, "/")
+			idx := strings.LastIndex(c.Handler, "/")
 			if idx != -1 {
-				return t.Config.Path[:idx], t.Config.Path[idx+1:]
+				return c.Handler[:idx], c.Handler[idx+1:]
 			}
 		}
 	}

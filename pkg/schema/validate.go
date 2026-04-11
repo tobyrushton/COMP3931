@@ -9,7 +9,7 @@ import (
 //   - that it is a DAG
 //   - that all tasks have a path
 //   - that scatter tasks have a valid output to scatter on
-func validateDAG(schema *Schema) error {
+func validateDAG(schema *Workflow) error {
 	v := make(map[string]interface{}) // track our visited nodes
 	c := make(map[string]interface{}) // track our current path for cycle detection
 	t := make(map[string]Task)        // map of tasks to be used as an easy lookup
@@ -18,7 +18,8 @@ func validateDAG(schema *Schema) error {
 	// validate that we only have 1 start point
 	for _, task := range schema.Tasks {
 		t[task.Id] = task
-		if task.Config.Start {
+		cfg := task.Config.GetBaseConfig()
+		if cfg.Start != nil && *cfg.Start {
 			if start != nil {
 				return errors.New("multiple start tasks found")
 			}
@@ -53,23 +54,24 @@ func dfs(
 	c, v map[string]interface{},
 ) error {
 	// validate that the scatter exists
-	if task.Config.Scatter != nil {
-		if pred, exists := t[task.Config.Scatter.TaskId]; exists {
+	cfg := task.Config.GetBaseConfig()
+	if cfg.Scatter != nil {
+		if pred, exists := t[cfg.Scatter.TaskId]; exists {
 			outputExists := false
 			for _, output := range pred.Outputs {
-				if output.Id == task.Config.Scatter.OutputId {
+				if output.Id == cfg.Scatter.OutputId {
 					outputExists = true
 					if output.Type != "array" {
-						return fmt.Errorf("scatter output must be of type array: %s", task.Config.Scatter.OutputId)
+						return fmt.Errorf("scatter output must be of type array: %s", cfg.Scatter.OutputId)
 					}
 					break
 				}
 			}
 			if !outputExists {
-				return fmt.Errorf("scatter output does not exist: %s", task.Config.Scatter.OutputId)
+				return fmt.Errorf("scatter output does not exist: %s", cfg.Scatter.OutputId)
 			}
 		} else {
-			return fmt.Errorf("scatter task does not exist: %s", task.Config.Scatter.TaskId)
+			return fmt.Errorf("scatter task does not exist: %s", cfg.Scatter.TaskId)
 		}
 
 	}
@@ -83,7 +85,7 @@ func dfs(
 
 	c[task.Id] = struct{}{}
 
-	for _, successor := range task.Config.Successors {
+	for _, successor := range *cfg.Successors {
 		if err := dfs(t[successor], t, c, v); err != nil {
 			return err
 		}

@@ -404,28 +404,35 @@ func TestInvalidTimeout(t *testing.T) {
 func TestGetCorrectPathAndHandler(t *testing.T) {
 	task := Task{
 		Id: "task1",
-		Config: TaskConfig{
-			Cloud:   "aws",
+		Config: &FunctionConfig{
+			BaseConfig: BaseConfig{
+				Cloud: "aws",
+			},
 			Runtime: "go",
-			Path:    "./task1",
+			Handler: "./task1",
 		},
 	}
 
-	path, handler := task.GetPathAndHandler()
-	assert.Equal(t, "./task1", path)
-	assert.Equal(t, "bootstrap", handler)
+	switch cfg := task.Config.(type) {
+	case *FunctionConfig:
+		path, handler := cfg.GetPathAndHandler()
+		assert.Equal(t, "./task1", path)
+		assert.Equal(t, "bootstrap", handler)
 
-	task.Config.Runtime = "python3.14"
-	task.Config.Path = "./task2/handler.handler"
+		cfg.Runtime = "python3.14"
+		cfg.Handler = "./task2/handler.handler"
 
-	path, handler = task.GetPathAndHandler()
-	assert.Equal(t, "./task2", path)
-	assert.Equal(t, "handler.handler", handler)
+		path, handler = cfg.GetPathAndHandler()
+		assert.Equal(t, "./task2", path)
+		assert.Equal(t, "handler.handler", handler)
 
-	task.Config.Runtime = "nodejs24.x"
-	task.Config.Path = "./task2/handler.handler"
+		cfg.Runtime = "nodejs24.x"
+		cfg.Handler = "./task2/handler.handler"
 
-	path, handler = task.GetPathAndHandler()
-	assert.Equal(t, "./task2", path)
-	assert.Equal(t, "handler.handler", handler)
+		path, handler = cfg.GetPathAndHandler()
+		assert.Equal(t, "./task2", path)
+		assert.Equal(t, "handler.handler", handler)
+	default:
+		t.Errorf("Expected TaskConfig to be of type FunctionConfig")
+	}
 }
