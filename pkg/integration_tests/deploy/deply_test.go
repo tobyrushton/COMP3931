@@ -29,6 +29,10 @@ const (
 	projectName = "integration-test"
 )
 
+var (
+	boolTrue = true
+)
+
 func TestDeploy(t *testing.T) {
 	cwd, err := os.Getwd()
 	assert.NoError(t, err)
@@ -48,41 +52,50 @@ func TestDeploy(t *testing.T) {
 
 	wd, err := workflow.NewWorkflowDeployer(
 		t.Context(),
-		schema.Schema{
+		schema.Workflow{
 			Id: projectName,
-			Config: schema.Config{
+			Config: schema.WorkflowConfig{
 				Region: "eu-west-2",
 			},
 			Tasks: []schema.Task{
 				{
-					Id: "task1",
-					Config: schema.TaskConfig{
-						Type:       "function",
-						Cloud:      "aws",
-						Runtime:    "go",
-						Successors: []string{"task2"},
-						Start:      true,
-						Path:       cwd + "/program",
+					Id:   "task1",
+					Type: schema.TaskTypeFunction,
+					Config: &schema.FunctionConfig{
+						BaseConfig: schema.BaseConfig{
+							Cloud:      "aws",
+							Memory:     128,
+							Successors: &[]string{"task2"},
+							Start:      &boolTrue,
+						},
+						Runtime: "go",
+						Handler: cwd + "/program",
+						Timeout: 10,
 					},
 				}, {
-					Id: "task2",
-					Config: schema.TaskConfig{
-						Type:       "function",
-						Cloud:      "aws",
-						Runtime:    "python3.14",
-						Successors: []string{"task3"},
-						Start:      false,
-						Path:       cwd + "/program/handler.lambda_handler",
+					Id:   "task2",
+					Type: schema.TaskTypeFunction,
+					Config: &schema.FunctionConfig{
+						BaseConfig: schema.BaseConfig{
+							Successors: &[]string{"task3"},
+							Cloud:      "aws",
+							Memory:     128,
+						},
+						Runtime: "python3.14",
+						Handler: cwd + "/program/handler.lambda_handler",
+						Timeout: 10,
 					},
 				},
 				{
-					Id: "task3",
-					Config: schema.TaskConfig{
-						Cloud:      "aws",
-						Type:       "container",
-						Successors: []string{},
-						Start:      false,
-						Path:       cwd + "/program",
+					Id:   "task3",
+					Type: schema.TaskTypeCountainer,
+					Config: &schema.ContainerConfig{
+						BaseConfig: schema.BaseConfig{
+							Cloud:  "aws",
+							Memory: 512,
+						},
+						Context: cwd + "/program",
+						CPU:     "256",
 					},
 				},
 			},
