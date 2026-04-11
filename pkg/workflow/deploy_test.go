@@ -155,7 +155,7 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 				{
 					Id:     "task3",
 					Config: task3config,
-					Type:   schema.TaskTypeCountainer,
+					Type:   schema.TaskTypeContainer,
 				},
 			},
 			Config: schema.WorkflowConfig{},

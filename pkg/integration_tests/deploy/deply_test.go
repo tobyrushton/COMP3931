@@ -88,7 +88,7 @@ func TestDeploy(t *testing.T) {
 				},
 				{
 					Id:   "task3",
-					Type: schema.TaskTypeCountainer,
+					Type: schema.TaskTypeContainer,
 					Config: &schema.ContainerConfig{
 						BaseConfig: schema.BaseConfig{
 							Cloud:  "aws",

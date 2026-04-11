@@ -29,8 +29,8 @@ type Task struct {
 type TaskType string
 
 const (
-	TaskTypeFunction   TaskType = "function"
-	TaskTypeCountainer TaskType = "container"
+	TaskTypeFunction  TaskType = "function"
+	TaskTypeContainer TaskType = "container"
 )
 
 type TaskConfig interface {
@@ -122,7 +122,7 @@ func (t *Task) UnmarshalJSON(data []byte) error {
 			return err
 		}
 		t.Config = &config
-	case TaskTypeCountainer:
+	case TaskTypeContainer:
 		var config ContainerConfig
 		if err := json.Unmarshal(raw.Config, &config); err != nil {
 			return err
