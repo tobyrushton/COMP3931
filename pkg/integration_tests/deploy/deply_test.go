@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/tobyrushton/COMP3931/pkg/bundler"
+	"github.com/tobyrushton/COMP3931/pkg/paths"
 	"github.com/tobyrushton/COMP3931/pkg/registry"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 	"github.com/tobyrushton/COMP3931/pkg/workflow"
@@ -35,12 +37,16 @@ var (
 
 func TestDeploy(t *testing.T) {
 	cwd, err := os.Getwd()
-	assert.NoError(t, err)
+	require.NoError(t, err)
 
-	err = os.Mkdir(cwd+"/.workflow", 0755)
-	assert.NoError(t, err)
-	err = os.Mkdir(cwd+"/.workflow/pulumi", 0755)
-	assert.NoError(t, err)
+	oldArgs := os.Args
+	defer func() {
+		os.Args = oldArgs
+	}()
+	os.Args = []string{filepath.Join(cwd, "test.exe")}
+
+	paths, err := paths.New()
+	require.NoError(t, err)
 
 	stack := stack.NewStack()
 
@@ -103,7 +109,7 @@ func TestDeploy(t *testing.T) {
 		stack,
 		registry.NewRegistry,
 		bundler.Bundle,
-		cwd+"/.workflow",
+		paths,
 		stackName,
 	)
 	assert.NoError(t, err)

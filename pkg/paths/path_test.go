@@ -2,19 +2,30 @@ package paths
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestGetRoot(t *testing.T) {
+	cwd, err := os.Getwd()
+	require.NoError(t, err)
+
+	oldArgs := os.Args
+	defer func() {
+		os.Args = oldArgs
+	}()
+	os.Args = []string{filepath.Join(cwd, "testdata", "test.exe")}
+
 	p, err := New()
 	if err != nil {
 		require.NoError(t, err)
 	}
 
 	root := p.Root()
-	require.NotEmpty(t, root)
+	assert.Equal(t, filepath.Join(cwd, "testdata"), root)
 }
 
 func TestGetConfig(t *testing.T) {
