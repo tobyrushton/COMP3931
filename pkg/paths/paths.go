@@ -6,6 +6,17 @@ import (
 	"path/filepath"
 )
 
+//go:generate go tool counterfeiter -generate
+
+//counterfeiter:generate -o ../fakes/IPaths.go . IPaths
+type IPaths interface {
+	Root() string
+	Config() (string, error)
+	Pulumi() (string, error)
+	Stack(stack string) (string, error)
+	RemoveStack(stack string) error
+}
+
 type Paths struct {
 	root string
 }
