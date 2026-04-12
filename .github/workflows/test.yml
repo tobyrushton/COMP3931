@@ -19,7 +19,7 @@ jobs:
           run: go mod tidy
   
         - name: Run tests
-          run: go test -v ./...
+          run: make test-coverage
 
     integration-tests:
       runs-on: ubuntu-latest
