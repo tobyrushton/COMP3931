@@ -11,7 +11,7 @@ import (
 
 //go:generate go tool counterfeiter -generate
 
-//counterfeiter:generate -o ../../fakes/istack.go . IStack
+//counterfeiter:generate -o ../../../tests/fakes/istack.go . IStack
 type IStack interface {
 	Init(
 		ctx context.Context,

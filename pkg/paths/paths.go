@@ -8,7 +8,7 @@ import (
 
 //go:generate go tool counterfeiter -generate
 
-//counterfeiter:generate -o ../fakes/IPaths.go . IPaths
+//counterfeiter:generate -o ../../tests/fakes/IPaths.go . IPaths
 type IPaths interface {
 	Root() string
 	Config() (string, error)
