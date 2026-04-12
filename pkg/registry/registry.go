@@ -9,7 +9,7 @@ import (
 
 //go:generate go tool counterfeiter -generate
 
-//counterfeiter:generate -o ../fakes/registry.go . Registry
+//counterfeiter:generate -o ../../tests/fakes/registry.go . Registry
 type Registry interface {
 	DeployContainer(
 		ctx *pulumi.Context,

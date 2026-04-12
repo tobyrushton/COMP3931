@@ -49,4 +49,4 @@ jobs:
         uses: docker/setup-buildx-action@v4
       
       - name: Run integration tests
-        run: go test ./pkg/integration_tests/... -v -tags=integration
+        run: go test ./tests/integration_tests/... -v -tags=integration
