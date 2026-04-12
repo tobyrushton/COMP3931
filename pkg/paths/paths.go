@@ -1,0 +1,60 @@
+package paths
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+)
+
+type Paths struct {
+	root string
+}
+
+func New() (*Paths, error) {
+	root, err := filepath.Abs(filepath.Dir(os.Args[0]))
+	if err != nil {
+		return nil, err
+	}
+
+	return &Paths{
+		root: root,
+	}, nil
+}
+
+func (p *Paths) Root() string {
+	return p.root
+}
+
+// checks if workflow.yml exists in the root directory
+func (p *Paths) Config() (string, error) {
+	_, err := os.Stat(p.root + "/workflow.json")
+	if os.IsNotExist(err) {
+		return "", err
+	}
+	return p.root + "/workflow.json", nil
+}
+
+// returns the path to the pulumi directory
+func (p *Paths) Pulumi() (string, error) {
+	path := filepath.Join(p.root, ".workflow", "pulumi")
+	err := os.MkdirAll(path, os.ModePerm)
+	if err != nil {
+		return "", err
+	}
+	return path, nil
+}
+
+// returns the path for the stack directory
+// stack name must be a valid directory name and cannot contain any path separators.
+func (p *Paths) Stack(stack string) (string, error) {
+	if stack == "" || filepath.Base(stack) != stack {
+		return "", errors.New("invalid stack name")
+	}
+
+	path := filepath.Join(p.root, ".workflow", stack)
+	err := os.MkdirAll(path, os.ModePerm)
+	if err != nil {
+		return "", err
+	}
+	return path, nil
+}

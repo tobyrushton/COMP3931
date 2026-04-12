@@ -1,4 +1,4 @@
-COVERAGE_THRESHOLD := 52
+COVERAGE_THRESHOLD := 53
 
 .PHONY: test-coverage
 test-coverage:
