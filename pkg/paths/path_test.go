@@ -96,3 +96,30 @@ func TestGetStackWithInvalidName(t *testing.T) {
 	_, err = p.Stack("invalid/stack")
 	require.Error(t, err)
 }
+
+func TestRemoveStack(t *testing.T) {
+	p, err := New()
+	require.NoError(t, err)
+
+	// here we need to overwrite the root path for testing only.
+	p.root = "./testdata"
+
+	// check it can remove the stack directory if it exists.
+	os.MkdirAll(p.root+"/.workflow/test-stack", os.ModePerm)
+	err = p.RemoveStack("test-stack")
+	require.NoError(t, err)
+
+	_, err = os.Stat(p.root + "/.workflow/test-stack")
+	require.True(t, os.IsNotExist(err))
+
+	// check no error for stack that doesn't exist.
+	err = p.RemoveStack("non-existent-stack")
+	require.NoError(t, err)
+
+	// check invalid names
+	err = p.RemoveStack("invalid/stack")
+	require.Error(t, err)
+
+	err = p.RemoveStack("")
+	require.Error(t, err)
+}

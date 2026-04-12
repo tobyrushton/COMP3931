@@ -58,3 +58,12 @@ func (p *Paths) Stack(stack string) (string, error) {
 	}
 	return path, nil
 }
+
+func (p *Paths) RemoveStack(stack string) error {
+	if stack == "" || filepath.Base(stack) != stack {
+		return errors.New("invalid stack name")
+	}
+
+	path := filepath.Join(p.root, ".workflow", stack)
+	return os.RemoveAll(path)
+}
