@@ -44,7 +44,7 @@ func (s *WorkflowDeployerTestSuite) TestInitStackOnInitialisation() {
 		s.stack,
 		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
 		func(s1, s2, s3 string) (string, error) { return "", nil },
-		"./",
+		&fakes.FakeIPaths{},
 		"test",
 	)
 	assert.NoError(s.T(), err)
@@ -62,7 +62,7 @@ func (s *WorkflowDeployerTestSuite) TestErrNoStack() {
 		nil,
 		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
 		func(s1, s2, s3 string) (string, error) { return "", nil },
-		"./",
+		&fakes.FakeIPaths{},
 		"test",
 	)
 
@@ -81,7 +81,7 @@ func (s *WorkflowDeployerTestSuite) TestErrNoBundler() {
 		s.stack,
 		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
 		nil,
-		"./",
+		&fakes.FakeIPaths{},
 		"test",
 	)
 
@@ -100,12 +100,98 @@ func (s *WorkflowDeployerTestSuite) TestErrNoRegistrar() {
 		s.stack,
 		nil,
 		func(s1, s2, s3 string) (string, error) { return "", nil },
-		"./",
+		&fakes.FakeIPaths{},
 		"test",
 	)
 
 	assert.Error(s.T(), err)
 	assert.ErrorContains(s.T(), err, "registrar cannot be nil")
+}
+
+func (s *WorkflowDeployerTestSuite) TestErrNoPaths() {
+	_, err := NewWorkflowDeployer(
+		s.ctx,
+		schema.Workflow{
+			Id:     "test",
+			Tasks:  []schema.Task{},
+			Config: schema.WorkflowConfig{},
+		},
+		s.stack,
+		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
+		func(s1, s2, s3 string) (string, error) { return "", nil },
+		nil,
+		"test",
+	)
+
+	assert.Error(s.T(), err)
+	assert.ErrorContains(s.T(), err, "paths cannot be nil")
+}
+
+func (s *WorkflowDeployerTestSuite) TestErrPulumiDir() {
+	p := &fakes.FakeIPaths{}
+	p.PulumiReturns("", assert.AnError)
+
+	_, err := NewWorkflowDeployer(
+		s.ctx,
+		schema.Workflow{
+			Id:     "test",
+			Tasks:  []schema.Task{},
+			Config: schema.WorkflowConfig{},
+		},
+		s.stack,
+		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
+		func(s1, s2, s3 string) (string, error) { return "", nil },
+		p,
+		"test",
+	)
+
+	assert.Error(s.T(), err)
+	assert.ErrorIs(s.T(), err, assert.AnError)
+}
+
+func (s *WorkflowDeployerTestSuite) TestErrStackInit() {
+	s.stack.InitReturns(assert.AnError)
+
+	_, err := NewWorkflowDeployer(
+		s.ctx,
+		schema.Workflow{
+			Id:     "test",
+			Tasks:  []schema.Task{},
+			Config: schema.WorkflowConfig{},
+		},
+		s.stack,
+		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
+		func(s1, s2, s3 string) (string, error) { return "", nil },
+		&fakes.FakeIPaths{},
+		"test",
+	)
+
+	assert.Error(s.T(), err)
+	assert.ErrorIs(s.T(), err, assert.AnError)
+}
+
+func TestErrNoRegistry(t *testing.T) {
+	d, err := NewWorkflowDeployer(
+		context.Background(),
+		schema.Workflow{
+			Id:     "test",
+			Tasks:  []schema.Task{},
+			Config: schema.WorkflowConfig{},
+		},
+		&fakes.FakeIStack{},
+		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) {
+			return nil, assert.AnError
+		},
+		func(s1, s2, s3 string) (string, error) { return "", nil },
+		&fakes.FakeIPaths{},
+		"test",
+	)
+	assert.NoError(t, err)
+
+	err = d.deployToProvider(nil, "aws", []schema.Task{})
+
+	assert.Error(t, err)
+	assert.ErrorIs(t, err, assert.AnError)
 }
 
 func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
@@ -165,7 +251,7 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 			return s.registry, nil
 		},
 		func(s1, s2, s3 string) (string, error) { return "", nil },
-		"./",
+		&fakes.FakeIPaths{},
 		"test",
 	)
 

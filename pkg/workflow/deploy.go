@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+	"github.com/tobyrushton/COMP3931/pkg/paths"
 	"github.com/tobyrushton/COMP3931/pkg/registry"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
@@ -23,9 +25,7 @@ type WorkflowDeployer struct {
 	registrar registrar
 	bundler   bundler
 	stack     stack.IStack
-
-	// directory where workflow files are kept.
-	dir string
+	paths     paths.IPaths
 }
 
 func NewWorkflowDeployer(
@@ -34,7 +34,7 @@ func NewWorkflowDeployer(
 	stack stack.IStack,
 	registrar registrar,
 	bundler bundler,
-	dir string,
+	paths paths.IPaths,
 	stackName string,
 ) (*WorkflowDeployer, error) {
 	if registrar == nil {
@@ -44,22 +44,30 @@ func NewWorkflowDeployer(
 		return nil, errors.New("bundler cannot be nil")
 	}
 	if stack == nil {
-		return nil, errors.New("stack cannot be nill")
+		return nil, errors.New("stack cannot be nil")
+	}
+	if paths == nil {
+		return nil, errors.New("paths cannot be nil")
 	}
 
 	w := &WorkflowDeployer{
 		wf:        wf,
 		registrar: registrar,
 		bundler:   bundler,
-		dir:       dir,
+		paths:     paths,
 		stack:     stack,
+	}
+
+	pulumiDir, err := w.paths.Pulumi()
+	if err != nil {
+		return nil, err
 	}
 
 	if err := w.stack.Init(
 		ctx,
 		stackName,
 		w.wf.Id,
-		w.dir+"/pulumi",
+		pulumiDir,
 		w.deployInfra(),
 	); err != nil {
 		return nil, err
@@ -127,8 +135,13 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 	case *schema.FunctionConfig:
 		path, _ := cfg.GetPathAndHandler()
 
+		dir, err := w.paths.Stack(w.stack.Name())
+		if err != nil {
+			return err
+		}
+
 		// bundle the function code
-		bundlePath, err := w.bundler(path, w.dir+"/out/"+task.Id, cfg.Runtime)
+		bundlePath, err := w.bundler(path, filepath.Join(dir, "out", task.Id), cfg.Runtime)
 		if err != nil {
 			return err
 		}
