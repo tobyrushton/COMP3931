@@ -1,6 +1,6 @@
 module github.com/tobyrushton/COMP3931
 
-go 1.26
+go 1.26.2
 
 require (
 	github.com/aws/aws-lambda-go v1.53.0
