@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
+	"github.com/tobyrushton/COMP3931/pkg/schema"
 )
 
 type BundlerTestSuite struct {
@@ -26,13 +27,13 @@ func (s *BundlerTestSuite) TearDownTest() {
 }
 
 func (s *BundlerTestSuite) TestBundleGoAWS() {
-	bundlePath, err := Bundle("./testdata/aws/go/function", s.dst, "go")
+	bundlePath, err := Bundle("./testdata/aws/go/function", s.dst, "go", schema.CloudProviderAWS)
 	assert.NoError(s.T(), err)
 	defer os.Remove(bundlePath)
 }
 
 func (s *BundlerTestSuite) TestBundlePythonLambda() {
-	bundlePath, err := Bundle("./testdata/aws/python", s.dst, "python3.14")
+	bundlePath, err := Bundle("./testdata/aws/python", s.dst, "python3.14", schema.CloudProviderAWS)
 	assert.NoError(s.T(), err)
 	defer os.Remove(bundlePath)
 
@@ -45,7 +46,7 @@ func (s *BundlerTestSuite) TestBundlePythonLambda() {
 }
 
 func (s *BundlerTestSuite) TestBundleNodeLambda() {
-	bundlePath, err := Bundle("./testdata/aws/nodejs", s.dst, "nodejs24.x")
+	bundlePath, err := Bundle("./testdata/aws/nodejs", s.dst, "nodejs24.x", schema.CloudProviderAWS)
 	assert.NoError(s.T(), err)
 	defer os.Remove(bundlePath)
 

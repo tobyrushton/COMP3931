@@ -15,7 +15,7 @@ type bundler func(src, destDir string) (string, error)
 type Bundler func(src, dst, runtime string, cloudProvider schema.CloudProvider) (string, error)
 
 func Bundle(src, dst, runtime string, cloudProvider schema.CloudProvider) (string, error) {
-	b, err := getBundler(runtime)
+	b, err := getBundler(runtime, cloudProvider)
 	if err != nil {
 		return "", err
 	}
@@ -28,20 +28,36 @@ func Bundle(src, dst, runtime string, cloudProvider schema.CloudProvider) (strin
 	return artifactPath, nil
 }
 
-func getBundler(runtime string) (bundler, error) {
-	switch runtime {
-	case "go":
-		return goBundler, nil
-	case "python3.14", "python3.13", "python3.12", "python3.11", "python3.10":
-		return pythonBundler, nil
-	case "nodejs24.x", "nodejs22.x", "nodejs20.x", "nodesjs18.x":
-		return nodeBundler, nil
+func getBundler(runtime string, provider schema.CloudProvider) (bundler, error) {
+	switch provider {
+	case schema.CloudProviderAWS:
+		switch runtime {
+		case "go":
+			return awsGoBundler, nil
+		case "python3.14", "python3.13", "python3.12", "python3.11", "python3.10":
+			return awsPythonBundler, nil
+		case "nodejs24.x", "nodejs22.x", "nodejs20.x", "nodesjs18.x":
+			return awsNodeBundler, nil
+		default:
+			return nil, fmt.Errorf("unsupported runtime: %s", runtime)
+		}
+	case schema.CloudProviderGCP:
+		switch runtime {
+		case "go126", "go125", "go124", "go123", "go122", "go121", "go120":
+			return gcpGoBundler, nil
+		case "python313", "python312", "python311", "python310":
+			return gcpPythonBundler, nil
+		case "nodejs24", "nodejs22", "nodejs20":
+			return gcpNodeBundler, nil
+		default:
+			return nil, fmt.Errorf("unsupported runtime: %s", runtime)
+		}
 	default:
-		return nil, fmt.Errorf("unsupported runtime: %s", runtime)
+		return nil, fmt.Errorf("unsupported cloud provider: %s", provider)
 	}
 }
 
-func goBundler(src, destDir string) (string, error) {
+func awsGoBundler(src, destDir string) (string, error) {
 	binaryPath := filepath.Join(destDir, "bootstrap")
 	build := exec.Command("go", "build", "-o", binaryPath, ".")
 	build.Env = append(os.Environ(),
@@ -60,7 +76,7 @@ func goBundler(src, destDir string) (string, error) {
 	return destDir, nil
 }
 
-func pythonBundler(src, destDir string) (string, error) {
+func awsPythonBundler(src, destDir string) (string, error) {
 	// install pip dependencies if they exist
 	if _, err := os.Stat(filepath.Join(src, "requirements.txt")); err == nil {
 		pip := exec.Command(
@@ -92,7 +108,7 @@ func pythonBundler(src, destDir string) (string, error) {
 	return destDir, nil
 }
 
-func nodeBundler(src, destDir string) (string, error) {
+func awsNodeBundler(src, destDir string) (string, error) {
 	// install npm dependencies if they exist
 	if _, err := os.Stat(filepath.Join(src, "package.json")); err == nil {
 		npm := exec.Command(
@@ -122,3 +138,9 @@ func nodeBundler(src, destDir string) (string, error) {
 
 	return destDir, nil
 }
+
+func gcpGoBundler(src, destDir string) (string, error)
+
+func gcpPythonBundler(src, destDir string) (string, error)
+
+func gcpNodeBundler(src, destDir string) (string, error)
