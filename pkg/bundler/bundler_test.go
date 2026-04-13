@@ -25,8 +25,8 @@ func (s *BundlerTestSuite) TearDownTest() {
 	os.RemoveAll(s.dst)
 }
 
-func (s *BundlerTestSuite) TestBundleGoLambda() {
-	zipPath, err := Bundle("./test_files/gohandler", s.dst, "go")
+func (s *BundlerTestSuite) TestBundleGoAWS() {
+	zipPath, err := Bundle("./testdata/aws/go/function", s.dst, "go")
 	assert.NoError(s.T(), err)
 	defer os.Remove(zipPath)
 
