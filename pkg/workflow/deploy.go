@@ -9,21 +9,18 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+	"github.com/tobyrushton/COMP3931/pkg/bundler"
 	"github.com/tobyrushton/COMP3931/pkg/paths"
 	"github.com/tobyrushton/COMP3931/pkg/registry"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 )
 
-type registrar func(*pulumi.Context, string, string, string) (registry.Registry, error)
-
-type bundler func(string, string, string) (string, error)
-
 type WorkflowDeployer struct {
 	wf schema.Workflow
 
-	registrar registrar
-	bundler   bundler
+	registrar registry.RegistryFactory
+	bundler   bundler.Bundler
 	stack     stack.IStack
 	paths     paths.IPaths
 }
@@ -32,8 +29,8 @@ func NewWorkflowDeployer(
 	ctx context.Context,
 	wf schema.Workflow,
 	stack stack.IStack,
-	registrar registrar,
-	bundler bundler,
+	registrar registry.RegistryFactory,
+	bundler bundler.Bundler,
 	paths paths.IPaths,
 	stackName string,
 ) (*WorkflowDeployer, error) {
