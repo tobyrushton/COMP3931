@@ -38,7 +38,7 @@ func (s *BundlerTestSuite) TestBundlePythonLambda() {
 	assert.NoError(s.T(), err)
 	defer os.Remove(bundlePath)
 
-	cmd := exec.Command("python3", "-c", "import handler; handler.lambda_handler()")
+	cmd := exec.Command("python3", "-c", "import handler; handler.quote_handler()")
 	cmd.Dir = bundlePath
 
 	err = cmd.Run()
@@ -77,6 +77,36 @@ func (s *BundlerTestSuite) TestBundleGoGCP() {
 	cmd.Dir = bundlePath
 
 	err = cmd.Run()
+	assert.NoError(s.T(), err)
+}
+
+func (s *BundlerTestSuite) TestBundlePythonGCP() {
+	bundlePath, err := Bundle("./testdata/python", s.dst, "python313", schema.CloudProviderGCP)
+	assert.NoError(s.T(), err)
+	defer os.Remove(bundlePath)
+
+	pip := exec.Command(
+		"pip",
+		"install",
+		"-r",
+		filepath.Join(bundlePath, "requirements.txt"),
+		"--target",
+		bundlePath,
+	)
+	pip.Stdout = os.Stdout
+	pip.Stderr = os.Stderr
+
+	err = pip.Run()
+	assert.NoError(s.T(), err)
+
+	cmd := exec.Command("python3", "-c", "import handler; handler.quote_handler()")
+	cmd.Dir = bundlePath
+
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	err = cmd.Run()
+
 	assert.NoError(s.T(), err)
 }
 

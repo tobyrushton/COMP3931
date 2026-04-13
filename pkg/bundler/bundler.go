@@ -88,8 +88,6 @@ func awsPythonBundler(src, destDir string) (string, error) {
 			"--target",
 			destDir,
 		)
-		pip.Stdout = os.Stdout
-		pip.Stderr = os.Stderr
 
 		if err := pip.Run(); err != nil {
 			return "", fmt.Errorf("failed to install dependencies: %w", err)
@@ -118,8 +116,6 @@ func awsNodeBundler(src, destDir string) (string, error) {
 			src,
 			"--production",
 		)
-		npm.Stdout = os.Stdout
-		npm.Stderr = os.Stderr
 
 		if err := npm.Run(); err != nil {
 			return "", fmt.Errorf("failed to install dependencies: %w", err)
@@ -197,7 +193,21 @@ func gcpGoBundler(src, destDir string) (string, error) {
 }
 
 func gcpPythonBundler(src, destDir string) (string, error) {
-	return "", nil
+	// check for requirements.txts
+	if _, err := os.Stat(filepath.Join(src, "requirements.txt")); err != nil {
+		return "", fmt.Errorf("failed to find requirements.txt: %w", err)
+	}
+
+	// ensure the destination directory exists
+	if err := os.MkdirAll(destDir, os.ModePerm); err != nil {
+		return "", fmt.Errorf("failed to create destination directory: %w", err)
+	}
+
+	if err := copy(src+"/.", destDir); err != nil {
+		return "", fmt.Errorf("failed to copy source files: %w", err)
+	}
+
+	return destDir, nil
 }
 
 func gcpNodeBundler(src, destDir string) (string, error) {
