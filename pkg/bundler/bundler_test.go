@@ -3,6 +3,7 @@ package bundler
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -27,13 +28,13 @@ func (s *BundlerTestSuite) TearDownTest() {
 }
 
 func (s *BundlerTestSuite) TestBundleGoAWS() {
-	bundlePath, err := Bundle("./testdata/aws/go/function", s.dst, "go", schema.CloudProviderAWS)
+	bundlePath, err := Bundle("./testdata/go/function", s.dst, "go", schema.CloudProviderAWS)
 	assert.NoError(s.T(), err)
 	defer os.Remove(bundlePath)
 }
 
 func (s *BundlerTestSuite) TestBundlePythonLambda() {
-	bundlePath, err := Bundle("./testdata/aws/python", s.dst, "python3.14", schema.CloudProviderAWS)
+	bundlePath, err := Bundle("./testdata/python", s.dst, "python3.14", schema.CloudProviderAWS)
 	assert.NoError(s.T(), err)
 	defer os.Remove(bundlePath)
 
@@ -46,7 +47,7 @@ func (s *BundlerTestSuite) TestBundlePythonLambda() {
 }
 
 func (s *BundlerTestSuite) TestBundleNodeLambda() {
-	bundlePath, err := Bundle("./testdata/aws/nodejs", s.dst, "nodejs24.x", schema.CloudProviderAWS)
+	bundlePath, err := Bundle("./testdata/nodejs", s.dst, "nodejs24.x", schema.CloudProviderAWS)
 	assert.NoError(s.T(), err)
 	defer os.Remove(bundlePath)
 
@@ -55,6 +56,27 @@ func (s *BundlerTestSuite) TestBundleNodeLambda() {
 
 	err = cmd.Run()
 
+	assert.NoError(s.T(), err)
+}
+
+func (s *BundlerTestSuite) TestBundleGoGCP() {
+	bundlePath, err := Bundle("./testdata/go", s.dst, "go126", schema.CloudProviderGCP)
+	assert.NoError(s.T(), err)
+	defer os.Remove(bundlePath)
+
+	// build and execute
+	binaryPath := filepath.Join(s.dst, "out")
+
+	build := exec.Command("go", "build", "-o", binaryPath, "./function")
+	build.Dir = bundlePath
+
+	err = build.Run()
+	assert.NoError(s.T(), err)
+
+	cmd := exec.Command(binaryPath)
+	cmd.Dir = bundlePath
+
+	err = cmd.Run()
 	assert.NoError(s.T(), err)
 }
 

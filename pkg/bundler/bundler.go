@@ -2,6 +2,7 @@ package bundler
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -100,8 +101,7 @@ func awsPythonBundler(src, destDir string) (string, error) {
 		return "", fmt.Errorf("failed to create destination directory: %w", err)
 	}
 
-	cpy := exec.Command("cp", "-r", src+"/.", destDir)
-	if err := cpy.Run(); err != nil {
+	if err := copy(src+"/.", destDir); err != nil {
 		return "", fmt.Errorf("failed to copy source files: %w", err)
 	}
 
@@ -131,16 +131,87 @@ func awsNodeBundler(src, destDir string) (string, error) {
 		return "", fmt.Errorf("failed to create destination directory: %w", err)
 	}
 
-	cpy := exec.Command("cp", "-r", src+"/.", destDir)
-	if err := cpy.Run(); err != nil {
+	if err := copy(src+"/.", destDir); err != nil {
 		return "", fmt.Errorf("failed to copy source files: %w", err)
 	}
 
 	return destDir, nil
 }
 
-func gcpGoBundler(src, destDir string) (string, error)
+func gcpGoBundler(src, destDir string) (string, error) {
+	// first we want to get the go mod file
+	var raw struct {
+		GoMod string `json:"GOMOD"`
+	}
 
-func gcpPythonBundler(src, destDir string) (string, error)
+	goEnvCmd := exec.Command("go", "env", "-json")
+	goEnvCmd.Dir = src
 
-func gcpNodeBundler(src, destDir string) (string, error)
+	goEnv, err := goEnvCmd.CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("failed to get Go environment: %w: %s", err, string(goEnv))
+	}
+
+	if err := json.Unmarshal(goEnv, &raw); err != nil {
+		return "", fmt.Errorf("failed to decode Go environment: %w", err)
+	}
+
+	// ensure the destination directory exists
+	if err := os.MkdirAll(destDir, os.ModePerm); err != nil {
+		return "", fmt.Errorf("failed to create destination directory: %w", err)
+	}
+
+	// now that we have the go mod file, time to copy it to the destination directory
+	if err := copy(raw.GoMod, destDir); err != nil {
+		return "", fmt.Errorf("failed to copy go.mod file: %w", err)
+	}
+	if err := copy(filepath.Join(filepath.Dir(raw.GoMod), "go.sum"), destDir); err != nil {
+		// if go.sum doesn't exist, we can ignore the error
+		if !os.IsNotExist(err) {
+			return "", fmt.Errorf("failed to copy go.sum file: %w", err)
+		}
+	}
+
+	// now we can copy the source files
+	if err := copy(src+"/.", destDir); err != nil {
+		return "", fmt.Errorf("failed to copy source files: %w", err)
+	}
+
+	// install dependencies by running `go mod tidy` in the destination directory
+	tidyCmd := exec.Command("go", "mod", "tidy")
+	tidyCmd.Dir = destDir
+
+	if err := tidyCmd.Run(); err != nil {
+		return "", fmt.Errorf("failed to tidy Go modules: %w", err)
+	}
+
+	// now we create the vendor directory by running `go mod vendor`
+	vendorCmd := exec.Command("go", "mod", "vendor")
+	vendorCmd.Dir = destDir
+
+	if err := vendorCmd.Run(); err != nil {
+		return "", fmt.Errorf("failed to vendor dependencies: %w", err)
+	}
+
+	return destDir, nil
+}
+
+func gcpPythonBundler(src, destDir string) (string, error) {
+	return "", nil
+}
+
+func gcpNodeBundler(src, destDir string) (string, error) {
+	return "", nil
+}
+
+func copy(src, dest string) error {
+	cpy := exec.Command("cp", "-r", src, dest)
+	cpy.Stdout = os.Stdout
+	cpy.Stderr = os.Stderr
+
+	if err := cpy.Run(); err != nil {
+		return fmt.Errorf("failed to copy files: %w", err)
+	}
+
+	return nil
+}
