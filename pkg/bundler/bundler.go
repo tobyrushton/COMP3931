@@ -1,10 +1,8 @@
 package bundler
 
 import (
-	"archive/zip"
 	"bytes"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,17 +16,12 @@ func Bundle(src, dst, runtime string) (string, error) {
 		return "", err
 	}
 
-	artifactPath, err := b(src, dst)
+	artifactPath, err := b(src, filepath.Join(dst, "handler"))
 	if err != nil {
 		return "", fmt.Errorf("failed to bundle: %w", err)
 	}
 
-	zipPath := filepath.Join(dst, "handler.zip")
-	if err := zipFile(artifactPath, zipPath); err != nil {
-		return "", fmt.Errorf("failed to zip: %w", err)
-	}
-
-	return zipPath, nil
+	return artifactPath, nil
 }
 
 func getBundler(runtime string) (bundler, error) {
@@ -60,7 +53,7 @@ func goBundler(src, destDir string) (string, error) {
 		return "", fmt.Errorf("failed to build Go binary: %w: %s", err, stderr.String())
 	}
 
-	return binaryPath, nil
+	return destDir, nil
 }
 
 func pythonBundler(src, destDir string) (string, error) {
@@ -114,54 +107,4 @@ func nodeBundler(src, destDir string) (string, error) {
 	}
 
 	return destDir, nil
-}
-
-func zipFile(src, dest string) error {
-	zipFile, err := os.Create(dest)
-	if err != nil {
-		return err
-	}
-	defer zipFile.Close()
-
-	writer := zip.NewWriter(zipFile)
-	defer writer.Close()
-
-	info, err := os.Stat(src)
-	if err != nil {
-		return err
-	}
-
-	// if directory, walk and add all files
-	if info.IsDir() {
-		return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
-			if err != nil || info.IsDir() {
-				return err
-			}
-			rel, _ := filepath.Rel(src, path)
-			w, err := writer.Create(rel)
-			if err != nil {
-				return err
-			}
-			f, err := os.Open(path)
-			if err != nil {
-				return err
-			}
-			defer f.Close()
-			_, err = io.Copy(w, f)
-			return err
-		})
-	}
-
-	// create a single file zip
-	w, err := writer.Create("bootstrap")
-	if err != nil {
-		return err
-	}
-	f, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	_, err = io.Copy(w, f)
-	return err
 }

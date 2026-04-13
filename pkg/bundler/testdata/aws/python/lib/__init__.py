@@ -1,0 +1,1 @@
+from .lib import get_quote
