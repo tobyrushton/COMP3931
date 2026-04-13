@@ -24,6 +24,8 @@ type Registry interface {
 	) error
 }
 
+type RegistryFactory func(ctx *pulumi.Context, provider, projectName, stackName string) (Registry, error)
+
 func NewRegistry(ctx *pulumi.Context, provider, projectName, stackName string) (Registry, error) {
 	switch provider {
 	case "aws":

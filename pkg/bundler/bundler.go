@@ -10,6 +10,8 @@ import (
 
 type bundler func(src, destDir string) (string, error)
 
+type Bundler func(src, dst, runtime string) (string, error)
+
 func Bundle(src, dst, runtime string) (string, error) {
 	b, err := getBundler(runtime)
 	if err != nil {
