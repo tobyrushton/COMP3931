@@ -1,7 +1,6 @@
 package bundler
 
 import (
-	"fmt"
 	"os"
 	"os/exec"
 	"testing"
@@ -40,18 +39,22 @@ func (s *BundlerTestSuite) TestBundlePythonLambda() {
 	cmd := exec.Command("python3", "-c", "import handler; handler.lambda_handler()")
 	cmd.Dir = bundlePath
 
-	output, err := cmd.CombinedOutput()
-	fmt.Printf("Output: %s\n", output)
+	err = cmd.Run()
 
 	assert.NoError(s.T(), err)
 }
 
 func (s *BundlerTestSuite) TestBundleNodeLambda() {
-	bundlePath, err := Bundle("./test_files/nodehandler", s.dst, "nodejs24.x")
+	bundlePath, err := Bundle("./testdata/aws/nodejs", s.dst, "nodejs24.x")
 	assert.NoError(s.T(), err)
 	defer os.Remove(bundlePath)
 
-	// assertZipContains(s.T(), zipPath, "index.js")
+	cmd := exec.Command("node", "-e", "require('./index.js').lambda_handler()")
+	cmd.Dir = bundlePath
+
+	err = cmd.Run()
+
+	assert.NoError(s.T(), err)
 }
 
 func TestBundlerTestSuite(t *testing.T) {
