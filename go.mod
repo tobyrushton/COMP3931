@@ -3,7 +3,6 @@ module github.com/tobyrushton/COMP3931
 go 1.26.2
 
 require (
-	github.com/aws/aws-lambda-go v1.53.0
 	github.com/aws/aws-sdk-go-v2 v1.41.5
 	github.com/aws/aws-sdk-go-v2/config v1.32.14
 	github.com/aws/aws-sdk-go-v2/service/ecs v1.77.0
