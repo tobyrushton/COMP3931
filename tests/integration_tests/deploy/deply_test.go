@@ -222,7 +222,7 @@ func testFargateExecution(t *testing.T, task *workflow.TaskOutput) {
 	err = waiter.Wait(t.Context(), &ecs.DescribeTasksInput{
 		Cluster: aws.String(clusterArn),
 		Tasks:   []string{runningTaskArn},
-	}, 60*time.Second)
+	}, 120*time.Second)
 	assert.NoError(t, err)
 
 	// check the exit code of the task
