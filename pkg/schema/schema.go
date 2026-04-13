@@ -56,14 +56,21 @@ const (
 
 type BaseConfig struct {
 	// Required
-	Cloud  string `json:"cloud"`
-	Memory int    `json:"memory"`
+	Cloud  CloudProvider `json:"cloud"`
+	Memory int           `json:"memory"`
 
 	// Optional
 	Successors *[]string    `json:"successors,omitempty"`
 	Scatter    *TaskScatter `json:"scatter,omitempty"`
 	Start      *bool        `json:"start,omitempty"`
 }
+
+type CloudProvider string
+
+const (
+	CloudProviderAWS CloudProvider = "aws"
+	CloudProviderGCP CloudProvider = "gcp"
+)
 
 type TaskScatter struct {
 	TaskId   string `json:"task_id"`

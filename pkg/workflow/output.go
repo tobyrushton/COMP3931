@@ -10,7 +10,7 @@ import (
 
 type TaskOutput struct {
 	Id      string
-	Cloud   string
+	Cloud   schema.CloudProvider
 	Type    schema.TaskType
 	Outputs map[string]any
 }
@@ -22,7 +22,7 @@ func (o *TaskOutput) GetOutput(key string) (any, bool) {
 
 type OutputMap map[string]TaskOutput
 
-func NewTaskOutput(outputmap auto.OutputMap, id, cloud string, taskType schema.TaskType) (*TaskOutput, error) {
+func NewTaskOutput(outputmap auto.OutputMap, id string, cloud schema.CloudProvider, taskType schema.TaskType) (*TaskOutput, error) {
 	outputs := make(map[string]any)
 	for key, val := range outputmap {
 		if strings.Contains(key, id) {
