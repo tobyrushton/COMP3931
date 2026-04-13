@@ -75,6 +75,11 @@ func pythonBundler(src, destDir string) (string, error) {
 		}
 	}
 
+	// ensure the destination directory exists
+	if err := os.MkdirAll(destDir, os.ModePerm); err != nil {
+		return "", fmt.Errorf("failed to create destination directory: %w", err)
+	}
+
 	cpy := exec.Command("cp", "-r", src+"/.", destDir)
 	if err := cpy.Run(); err != nil {
 		return "", fmt.Errorf("failed to copy source files: %w", err)
@@ -99,6 +104,11 @@ func nodeBundler(src, destDir string) (string, error) {
 		if err := npm.Run(); err != nil {
 			return "", fmt.Errorf("failed to install dependencies: %w", err)
 		}
+	}
+
+	// ensure the destination directory exists
+	if err := os.MkdirAll(destDir, os.ModePerm); err != nil {
+		return "", fmt.Errorf("failed to create destination directory: %w", err)
 	}
 
 	cpy := exec.Command("cp", "-r", src+"/.", destDir)
