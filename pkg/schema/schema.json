@@ -114,7 +114,7 @@
         "functionConfig": {
             "allOf": [
                 {
-                    "$ref": "#/$defs/baseconfig"
+                    "$ref": "#/$defs/baseConfig"
                 },
                 {
                     "properties": {

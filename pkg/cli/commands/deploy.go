@@ -1,6 +1,8 @@
 package commands
 
 import (
+	"errors"
+
 	"github.com/spf13/cobra"
 	"github.com/tobyrushton/COMP3931/pkg/cli/app"
 )
@@ -13,6 +15,9 @@ func NewDeployCmd(getApp func() *app.App) *cobra.Command {
 		Short: "Deploy a project to the cloud",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			a := getApp()
+			if a == nil {
+				return errors.New("no app found")
+			}
 
 			ctx := cmd.Context()
 

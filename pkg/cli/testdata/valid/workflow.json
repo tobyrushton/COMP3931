@@ -1,0 +1,19 @@
+{
+    "$schema": "../../../schema/schema.json",
+    "id": "workflow",
+    "config": {
+        "region": "eu-west-2"
+    },
+    "tasks": [{
+        "id": "task1",
+        "type": "function",
+        "config": {
+            "cloud": "aws",
+            "memory": 256,
+            "timeout": 30,
+            "handler": "index.handler",
+            "runtime": "go",
+            "start": true
+        }
+    }]
+}

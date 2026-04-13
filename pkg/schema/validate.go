@@ -83,15 +83,17 @@ func dfs(
 		return errors.New("cycle detected in graph")
 	}
 
-	c[task.Id] = struct{}{}
+	if cfg.Successors != nil {
+		c[task.Id] = struct{}{}
 
-	for _, successor := range *cfg.Successors {
-		if err := dfs(t[successor], t, c, v); err != nil {
-			return err
+		for _, successor := range *cfg.Successors {
+			if err := dfs(t[successor], t, c, v); err != nil {
+				return err
+			}
 		}
-	}
 
-	delete(c, task.Id)
+		delete(c, task.Id)
+	}
 	v[task.Id] = struct{}{}
 
 	return nil
