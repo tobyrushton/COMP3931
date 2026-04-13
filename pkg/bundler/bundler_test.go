@@ -51,7 +51,7 @@ func (s *BundlerTestSuite) TestBundleNodeLambda() {
 	assert.NoError(s.T(), err)
 	defer os.Remove(bundlePath)
 
-	cmd := exec.Command("node", "-e", "require('./index.js').lambda_handler()")
+	cmd := exec.Command("node", "-e", "require('./index.js').quote_handler()")
 	cmd.Dir = bundlePath
 
 	err = cmd.Run()
@@ -93,8 +93,6 @@ func (s *BundlerTestSuite) TestBundlePythonGCP() {
 		"--target",
 		bundlePath,
 	)
-	pip.Stdout = os.Stdout
-	pip.Stderr = os.Stderr
 
 	err = pip.Run()
 	assert.NoError(s.T(), err)
@@ -102,8 +100,29 @@ func (s *BundlerTestSuite) TestBundlePythonGCP() {
 	cmd := exec.Command("python3", "-c", "import handler; handler.quote_handler()")
 	cmd.Dir = bundlePath
 
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
+	err = cmd.Run()
+
+	assert.NoError(s.T(), err)
+}
+
+func (s *BundlerTestSuite) TestBundleNodeGCP() {
+	bundlePath, err := Bundle("./testdata/nodejs", s.dst, "nodejs24", schema.CloudProviderGCP)
+	assert.NoError(s.T(), err)
+	defer os.Remove(bundlePath)
+
+	npm := exec.Command(
+		"npm",
+		"install",
+		"--prefix",
+		bundlePath,
+		"--production",
+	)
+
+	err = npm.Run()
+	assert.NoError(s.T(), err)
+
+	cmd := exec.Command("node", "-e", "require('./index.js').quote_handler()")
+	cmd.Dir = bundlePath
 
 	err = cmd.Run()
 
