@@ -112,7 +112,7 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 	}
 }
 
-func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider string, tasks []schema.Task) error {
+func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider schema.CloudProvider, tasks []schema.Task) error {
 	reg, err := w.registrar(ctx, provider, w.wf.Id, w.stack.Name())
 	if err != nil {
 		return err
@@ -138,7 +138,7 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 		}
 
 		// bundle the function code
-		bundlePath, err := w.bundler(path, filepath.Join(dir, "out", task.Id), cfg.Runtime)
+		bundlePath, err := w.bundler(path, filepath.Join(dir, "out", task.Id), cfg.Runtime, cfg.Cloud)
 		if err != nil {
 			return err
 		}
@@ -162,8 +162,8 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 	}
 }
 
-func groupByProvider(tasks []schema.Task) map[string][]schema.Task {
-	providers := make(map[string][]schema.Task)
+func groupByProvider(tasks []schema.Task) map[schema.CloudProvider][]schema.Task {
+	providers := make(map[schema.CloudProvider][]schema.Task)
 	for _, task := range tasks {
 		cfg := task.Config.GetBaseConfig()
 		providers[cfg.Cloud] = append(providers[cfg.Cloud], task)

@@ -24,7 +24,7 @@ func TestNewAppNilBundler(t *testing.T) {
 	_, err := NewApp(
 		schema.Workflow{},
 		&fakes.FakeIPaths{},
-		func(ctx *pulumi.Context, provider, projectName, stackName string) (registry.Registry, error) {
+		func(ctx *pulumi.Context, provider schema.CloudProvider, projectName, stackName string) (registry.Registry, error) {
 			return nil, nil
 		},
 		nil,
@@ -37,10 +37,10 @@ func TestNewAppNilStack(t *testing.T) {
 	_, err := NewApp(
 		schema.Workflow{},
 		&fakes.FakeIPaths{},
-		func(ctx *pulumi.Context, provider, projectName, stackName string) (registry.Registry, error) {
+		func(ctx *pulumi.Context, provider schema.CloudProvider, projectName, stackName string) (registry.Registry, error) {
 			return nil, nil
 		},
-		func(src, dst, runtime string) (string, error) {
+		func(src, dst, runtime string, cloudProvider schema.CloudProvider) (string, error) {
 			return "", nil
 		},
 		nil,
@@ -52,10 +52,10 @@ func TestNewApp(t *testing.T) {
 	app, err := NewApp(
 		schema.Workflow{},
 		&fakes.FakeIPaths{},
-		func(ctx *pulumi.Context, provider, projectName, stackName string) (registry.Registry, error) {
+		func(ctx *pulumi.Context, provider schema.CloudProvider, projectName, stackName string) (registry.Registry, error) {
 			return nil, nil
 		},
-		func(src, dst, runtime string) (string, error) {
+		func(src, dst, runtime string, cloudProvider schema.CloudProvider) (string, error) {
 			return "", nil
 		},
 		&fakes.FakeIStack{},

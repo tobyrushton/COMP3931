@@ -42,8 +42,10 @@ func (s *WorkflowDeployerTestSuite) TestInitStackOnInitialisation() {
 			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
-		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
-		func(s1, s2, s3 string) (string, error) { return "", nil },
+		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack string) (registry.Registry, error) {
+			return nil, nil
+		},
+		func(s1, s2, s3 string, cloudProvider schema.CloudProvider) (string, error) { return "", nil },
 		&fakes.FakeIPaths{},
 		"test",
 	)
@@ -60,8 +62,10 @@ func (s *WorkflowDeployerTestSuite) TestErrNoStack() {
 			Config: schema.WorkflowConfig{},
 		},
 		nil,
-		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
-		func(s1, s2, s3 string) (string, error) { return "", nil },
+		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack string) (registry.Registry, error) {
+			return nil, nil
+		},
+		func(s1, s2, s3 string, cloudProvider schema.CloudProvider) (string, error) { return "", nil },
 		&fakes.FakeIPaths{},
 		"test",
 	)
@@ -79,7 +83,9 @@ func (s *WorkflowDeployerTestSuite) TestErrNoBundler() {
 			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
-		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
+		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack string) (registry.Registry, error) {
+			return nil, nil
+		},
 		nil,
 		&fakes.FakeIPaths{},
 		"test",
@@ -99,7 +105,7 @@ func (s *WorkflowDeployerTestSuite) TestErrNoRegistrar() {
 		},
 		s.stack,
 		nil,
-		func(s1, s2, s3 string) (string, error) { return "", nil },
+		func(s1, s2, s3 string, cloudProvider schema.CloudProvider) (string, error) { return "", nil },
 		&fakes.FakeIPaths{},
 		"test",
 	)
@@ -117,8 +123,10 @@ func (s *WorkflowDeployerTestSuite) TestErrNoPaths() {
 			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
-		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
-		func(s1, s2, s3 string) (string, error) { return "", nil },
+		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack string) (registry.Registry, error) {
+			return nil, nil
+		},
+		func(s1, s2, s3 string, cloudProvider schema.CloudProvider) (string, error) { return "", nil },
 		nil,
 		"test",
 	)
@@ -139,8 +147,10 @@ func (s *WorkflowDeployerTestSuite) TestErrPulumiDir() {
 			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
-		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
-		func(s1, s2, s3 string) (string, error) { return "", nil },
+		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack string) (registry.Registry, error) {
+			return nil, nil
+		},
+		func(s1, s2, s3 string, cloudProvider schema.CloudProvider) (string, error) { return "", nil },
 		p,
 		"test",
 	)
@@ -160,8 +170,10 @@ func (s *WorkflowDeployerTestSuite) TestErrStackInit() {
 			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
-		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) { return nil, nil },
-		func(s1, s2, s3 string) (string, error) { return "", nil },
+		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack string) (registry.Registry, error) {
+			return nil, nil
+		},
+		func(s1, s2, s3 string, cloudProvider schema.CloudProvider) (string, error) { return "", nil },
 		&fakes.FakeIPaths{},
 		"test",
 	)
@@ -179,16 +191,16 @@ func TestErrNoRegistry(t *testing.T) {
 			Config: schema.WorkflowConfig{},
 		},
 		&fakes.FakeIStack{},
-		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) {
+		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack string) (registry.Registry, error) {
 			return nil, assert.AnError
 		},
-		func(s1, s2, s3 string) (string, error) { return "", nil },
+		func(s1, s2, s3 string, cloudProvider schema.CloudProvider) (string, error) { return "", nil },
 		&fakes.FakeIPaths{},
 		"test",
 	)
 	assert.NoError(t, err)
 
-	err = d.deployToProvider(nil, "aws", []schema.Task{})
+	err = d.deployToProvider(nil, schema.CloudProviderAWS, []schema.Task{})
 
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, assert.AnError)
@@ -247,10 +259,10 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
-		func(ctx *pulumi.Context, provider, id, stack string) (registry.Registry, error) {
+		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack string) (registry.Registry, error) {
 			return s.registry, nil
 		},
-		func(s1, s2, s3 string) (string, error) { return "", nil },
+		func(s1, s2, s3 string, cloudProvider schema.CloudProvider) (string, error) { return "", nil },
 		&fakes.FakeIPaths{},
 		"test",
 	)
