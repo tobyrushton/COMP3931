@@ -138,7 +138,7 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 		}
 
 		// bundle the function code
-		bundlePath, err := w.bundler(path, filepath.Join(dir, "out", task.Id), cfg.Runtime)
+		bundlePath, err := w.bundler(path, filepath.Join(dir, "out", task.Id), cfg.Runtime, cfg.Cloud)
 		if err != nil {
 			return err
 		}

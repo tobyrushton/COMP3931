@@ -6,13 +6,15 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+
+	"github.com/tobyrushton/COMP3931/pkg/schema"
 )
 
 type bundler func(src, destDir string) (string, error)
 
-type Bundler func(src, dst, runtime string) (string, error)
+type Bundler func(src, dst, runtime string, cloudProvider schema.CloudProvider) (string, error)
 
-func Bundle(src, dst, runtime string) (string, error) {
+func Bundle(src, dst, runtime string, cloudProvider schema.CloudProvider) (string, error) {
 	b, err := getBundler(runtime)
 	if err != nil {
 		return "", err
