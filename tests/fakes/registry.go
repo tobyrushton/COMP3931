@@ -10,6 +10,18 @@ import (
 )
 
 type FakeRegistry struct {
+	DeployBucketStub        func(*pulumi.Context, string) error
+	deployBucketMutex       sync.RWMutex
+	deployBucketArgsForCall []struct {
+		arg1 *pulumi.Context
+		arg2 string
+	}
+	deployBucketReturns struct {
+		result1 error
+	}
+	deployBucketReturnsOnCall map[int]struct {
+		result1 error
+	}
 	DeployContainerStub        func(*pulumi.Context, string, *schema.ContainerConfig) error
 	deployContainerMutex       sync.RWMutex
 	deployContainerArgsForCall []struct {
@@ -39,6 +51,68 @@ type FakeRegistry struct {
 	}
 	invocations      map[string][][]interface{}
 	invocationsMutex sync.RWMutex
+}
+
+func (fake *FakeRegistry) DeployBucket(arg1 *pulumi.Context, arg2 string) error {
+	fake.deployBucketMutex.Lock()
+	ret, specificReturn := fake.deployBucketReturnsOnCall[len(fake.deployBucketArgsForCall)]
+	fake.deployBucketArgsForCall = append(fake.deployBucketArgsForCall, struct {
+		arg1 *pulumi.Context
+		arg2 string
+	}{arg1, arg2})
+	stub := fake.DeployBucketStub
+	fakeReturns := fake.deployBucketReturns
+	fake.recordInvocation("DeployBucket", []interface{}{arg1, arg2})
+	fake.deployBucketMutex.Unlock()
+	if stub != nil {
+		return stub(arg1, arg2)
+	}
+	if specificReturn {
+		return ret.result1
+	}
+	return fakeReturns.result1
+}
+
+func (fake *FakeRegistry) DeployBucketCallCount() int {
+	fake.deployBucketMutex.RLock()
+	defer fake.deployBucketMutex.RUnlock()
+	return len(fake.deployBucketArgsForCall)
+}
+
+func (fake *FakeRegistry) DeployBucketCalls(stub func(*pulumi.Context, string) error) {
+	fake.deployBucketMutex.Lock()
+	defer fake.deployBucketMutex.Unlock()
+	fake.DeployBucketStub = stub
+}
+
+func (fake *FakeRegistry) DeployBucketArgsForCall(i int) (*pulumi.Context, string) {
+	fake.deployBucketMutex.RLock()
+	defer fake.deployBucketMutex.RUnlock()
+	argsForCall := fake.deployBucketArgsForCall[i]
+	return argsForCall.arg1, argsForCall.arg2
+}
+
+func (fake *FakeRegistry) DeployBucketReturns(result1 error) {
+	fake.deployBucketMutex.Lock()
+	defer fake.deployBucketMutex.Unlock()
+	fake.DeployBucketStub = nil
+	fake.deployBucketReturns = struct {
+		result1 error
+	}{result1}
+}
+
+func (fake *FakeRegistry) DeployBucketReturnsOnCall(i int, result1 error) {
+	fake.deployBucketMutex.Lock()
+	defer fake.deployBucketMutex.Unlock()
+	fake.DeployBucketStub = nil
+	if fake.deployBucketReturnsOnCall == nil {
+		fake.deployBucketReturnsOnCall = make(map[int]struct {
+			result1 error
+		})
+	}
+	fake.deployBucketReturnsOnCall[i] = struct {
+		result1 error
+	}{result1}
 }
 
 func (fake *FakeRegistry) DeployContainer(arg1 *pulumi.Context, arg2 string, arg3 *schema.ContainerConfig) error {

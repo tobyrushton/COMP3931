@@ -16,6 +16,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/ecs"
 	"github.com/aws/aws-sdk-go-v2/service/ecs/types"
 	"github.com/aws/aws-sdk-go-v2/service/lambda"
+	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
+	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/tobyrushton/COMP3931/pkg/bundler"
@@ -36,6 +39,8 @@ var (
 )
 
 func TestDeploy(t *testing.T) {
+	t.Parallel()
+
 	cwd, err := os.Getwd()
 	require.NoError(t, err)
 
@@ -53,7 +58,6 @@ func TestDeploy(t *testing.T) {
 	defer func() {
 		err := stack.RemoveStack(t.Context())
 		require.NoError(t, err)
-		os.RemoveAll(cwd + "/.workflow")
 	}()
 
 	wd, err := workflow.NewWorkflowDeployer(
@@ -131,6 +135,71 @@ func TestDeploy(t *testing.T) {
 
 	err = wd.Destroy(t.Context())
 	assert.NoError(t, err)
+}
+
+func TestDeployBuckets(t *testing.T) {
+	t.Parallel()
+
+	cwd, err := os.Getwd()
+	require.NoError(t, err)
+
+	oldArgs := os.Args
+	defer func() {
+		os.Args = oldArgs
+	}()
+	os.Args = []string{filepath.Join(cwd, "test.exe")}
+
+	paths, err := paths.New()
+	require.NoError(t, err)
+
+	statePath, err := paths.Pulumi()
+	require.NoError(t, err)
+
+	stack := stack.NewStack()
+
+	err = stack.Init(
+		t.Context(),
+		"buckets",
+		projectName,
+		statePath,
+		func(ctx *pulumi.Context) error {
+			r, err := registry.NewRegistry(
+				ctx,
+				schema.CloudProviderGCP,
+				projectName,
+				"buckets",
+			)
+			if err != nil {
+				return err
+			}
+
+			err = r.DeployBucket(ctx, "test")
+			return nil
+		},
+	)
+	require.NoError(t, err)
+
+	_, err = stack.Up(t.Context(), optup.ProgressStreams(os.Stdout))
+	require.NoError(t, err)
+
+	_, err = stack.Destroy(t.Context(), optdestroy.ProgressStreams(os.Stdout))
+	require.NoError(t, err)
+
+	stack.RemoveStack(t.Context())
+}
+
+func TestMain(t *testing.M) {
+	c := t.Run()
+
+	// clean up the workflow file
+	cwd, err := os.Getwd()
+	if err != nil {
+		fmt.Printf("Failed to get current working directory: %v\n", err)
+		os.Exit(1)
+	}
+
+	os.RemoveAll(cwd + "/.workflow")
+	os.Exit(c)
 }
 
 func testLambdaExecution(t *testing.T, task *workflow.TaskOutput) {
