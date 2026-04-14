@@ -46,7 +46,7 @@ func getBundler(runtime string, provider schema.CloudProvider) (bundler, error) 
 		switch runtime {
 		case "go126", "go125", "go124", "go123", "go122", "go121", "go120":
 			return gcpGoBundler, nil
-		case "python313", "python312", "python311", "python310":
+		case "python314", "python313", "python312", "python311", "python310":
 			return gcpPythonBundler, nil
 		case "nodejs24", "nodejs22", "nodejs20":
 			return gcpNodeBundler, nil

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -121,6 +122,18 @@ func TestDeployWorkflow(t *testing.T) {
 						},
 						Runtime: "go126",
 						Handler: cwd + "/program/gcp/HelloWorld",
+						Timeout: 10,
+					},
+				}, {
+					Id:   "task5",
+					Type: schema.TaskTypeFunction,
+					Config: &schema.FunctionConfig{
+						BaseConfig: schema.BaseConfig{
+							Cloud:  "gcp",
+							Memory: 128,
+						},
+						Runtime: "python314",
+						Handler: cwd + "/program/gcp/hello",
 						Timeout: 10,
 					},
 				},
@@ -362,5 +375,7 @@ func testGCPFunctionExecution(t *testing.T, task *workflow.TaskOutput) {
 	buf := make([]byte, 1024)
 	n, err := res.Body.Read(buf)
 	assert.NoError(t, err)
-	assert.Equal(t, "Hello, World!\n", string(buf[:n]))
+
+	// some handlers will return a \n while others wont, so just check prefix.
+	assert.True(t, strings.HasPrefix(string(buf[:n]), "Hello, World!"))
 }
