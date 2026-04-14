@@ -75,3 +75,10 @@ func (s *Stack) Cancel(ctx context.Context) error {
 	}
 	return s.inner.Cancel(ctx)
 }
+
+func (s *Stack) SetConfig(ctx context.Context, key, value string) error {
+	if s.inner == nil {
+		return errors.New("stack must be initialised")
+	}
+	return s.inner.SetConfig(ctx, key, auto.ConfigValue{Value: value})
+}
