@@ -167,6 +167,7 @@ func TestDeployBuckets(t *testing.T) {
 		func(ctx *pulumi.Context) error {
 			gcpRegistry, err := registry.NewRegistry(
 				ctx,
+				stack,
 				schema.CloudProviderGCP,
 				projectName,
 				"buckets",
@@ -180,6 +181,7 @@ func TestDeployBuckets(t *testing.T) {
 
 			awsRegistry, err := registry.NewRegistry(
 				ctx,
+				stack,
 				schema.CloudProviderAWS,
 				projectName,
 				"buckets",

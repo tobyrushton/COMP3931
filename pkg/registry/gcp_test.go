@@ -9,7 +9,7 @@ import (
 
 func TestGCPBucketCreation(t *testing.T) {
 	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
-		r, err := newGCPRegistry(ctx, "test", "test", "europe-west1")
+		r, err := newGCPRegistry(ctx, nil, "test", "test", "europe-west1")
 		if err != nil {
 			return err
 		}

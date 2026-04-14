@@ -12,7 +12,7 @@ import (
 
 func TestAWSBucketCreation(t *testing.T) {
 	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
-		r, err := newAwsRegistry(ctx, "test", "test", "eu-west-1")
+		r, err := newAwsRegistry(ctx, nil, "test", "test", "eu-west-1")
 		if err != nil {
 			return err
 		}
@@ -30,7 +30,7 @@ func TestAWSBucketCreation(t *testing.T) {
 
 func TestLambdaIAMRoleCreation(t *testing.T) {
 	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
-		r, err := newAwsRegistry(ctx, "test", "test", "eu-west-1")
+		r, err := newAwsRegistry(ctx, nil, "test", "test", "eu-west-1")
 		if err != nil {
 			return err
 		}
@@ -64,7 +64,7 @@ func TestLambdaIAMRoleCreation(t *testing.T) {
 
 func TestLambdaCreation(t *testing.T) {
 	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
-		r, err := newAwsRegistry(ctx, "test", "test", "eu-west-1")
+		r, err := newAwsRegistry(ctx, nil, "test", "test", "eu-west-1")
 		if err != nil {
 			return err
 		}
@@ -96,7 +96,7 @@ func TestLambdaCreation(t *testing.T) {
 
 func TestFargateIAMRoleCreation(t *testing.T) {
 	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
-		r, err := newAwsRegistry(ctx, "test", "test", "eu-west-1")
+		r, err := newAwsRegistry(ctx, nil, "test", "test", "eu-west-1")
 		if err != nil {
 			return err
 		}
@@ -129,7 +129,7 @@ func TestFargateIAMRoleCreation(t *testing.T) {
 
 func TestInitCluster(t *testing.T) {
 	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
-		r, err := newAwsRegistry(ctx, "test", "test", "eu-west-1")
+		r, err := newAwsRegistry(ctx, nil, "test", "test", "eu-west-1")
 		if err != nil {
 			return err
 		}

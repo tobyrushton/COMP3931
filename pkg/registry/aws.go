@@ -15,6 +15,7 @@ import (
 	"github.com/pulumi/pulumi-docker/sdk/v4/go/docker"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 )
 
 type repoCreds struct {
@@ -40,7 +41,7 @@ type AwsRegistry struct {
 	cluster *cluster
 }
 
-func newAwsRegistry(ctx *pulumi.Context, projectName, stackName, region string) (*AwsRegistry, error) {
+func newAwsRegistry(ctx *pulumi.Context, stack stack.IStack, projectName, stackName, region string) (*AwsRegistry, error) {
 	return &AwsRegistry{
 		projectName: projectName,
 		stackName:   stackName,

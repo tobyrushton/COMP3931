@@ -6,6 +6,7 @@ import (
 	"github.com/pulumi/pulumi-gcp/sdk/v7/go/gcp/storage"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 )
 
 type GCPRegistry struct {
@@ -14,7 +15,7 @@ type GCPRegistry struct {
 	region      string
 }
 
-func newGCPRegistry(ctx *pulumi.Context, projectName, stackName, region string) (*GCPRegistry, error) {
+func newGCPRegistry(ctx *pulumi.Context, stack stack.IStack, projectName, stackName, region string) (*GCPRegistry, error) {
 	return &GCPRegistry{
 		projectName: projectName,
 		stackName:   stackName,

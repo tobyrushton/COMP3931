@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/tobyrushton/COMP3931/pkg/registry"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 	"github.com/tobyrushton/COMP3931/tests/fakes"
 )
 
@@ -24,7 +25,7 @@ func TestNewAppNilBundler(t *testing.T) {
 	_, err := NewApp(
 		schema.Workflow{},
 		&fakes.FakeIPaths{},
-		func(ctx *pulumi.Context, provider schema.CloudProvider, projectName, stackName, region string) (registry.Registry, error) {
+		func(ctx *pulumi.Context, stack stack.IStack, provider schema.CloudProvider, projectName, stackName, region string) (registry.Registry, error) {
 			return nil, nil
 		},
 		nil,
@@ -37,7 +38,7 @@ func TestNewAppNilStack(t *testing.T) {
 	_, err := NewApp(
 		schema.Workflow{},
 		&fakes.FakeIPaths{},
-		func(ctx *pulumi.Context, provider schema.CloudProvider, projectName, stackName, region string) (registry.Registry, error) {
+		func(ctx *pulumi.Context, stack stack.IStack, provider schema.CloudProvider, projectName, stackName, region string) (registry.Registry, error) {
 			return nil, nil
 		},
 		func(src, dst, runtime string, cloudProvider schema.CloudProvider) (string, error) {
@@ -52,7 +53,7 @@ func TestNewApp(t *testing.T) {
 	app, err := NewApp(
 		schema.Workflow{},
 		&fakes.FakeIPaths{},
-		func(ctx *pulumi.Context, provider schema.CloudProvider, projectName, stackName, region string) (registry.Registry, error) {
+		func(ctx *pulumi.Context, stack stack.IStack, provider schema.CloudProvider, projectName, stackName, region string) (registry.Registry, error) {
 			return nil, nil
 		},
 		func(src, dst, runtime string, cloudProvider schema.CloudProvider) (string, error) {

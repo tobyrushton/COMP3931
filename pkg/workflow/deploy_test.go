@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/suite"
 	"github.com/tobyrushton/COMP3931/pkg/registry"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 	"github.com/tobyrushton/COMP3931/tests/fakes"
 )
 
@@ -42,7 +43,7 @@ func (s *WorkflowDeployerTestSuite) TestInitStackOnInitialisation() {
 			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
-		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack, region string) (registry.Registry, error) {
+		func(ctx *pulumi.Context, stack stack.IStack, provider schema.CloudProvider, id, stackName, region string) (registry.Registry, error) {
 			return nil, nil
 		},
 		func(s1, s2, s3 string, cloudProvider schema.CloudProvider) (string, error) { return "", nil },
@@ -62,7 +63,7 @@ func (s *WorkflowDeployerTestSuite) TestErrNoStack() {
 			Config: schema.WorkflowConfig{},
 		},
 		nil,
-		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack, region string) (registry.Registry, error) {
+		func(ctx *pulumi.Context, stack stack.IStack, provider schema.CloudProvider, id, stackName, region string) (registry.Registry, error) {
 			return nil, nil
 		},
 		func(s1, s2, s3 string, cloudProvider schema.CloudProvider) (string, error) { return "", nil },
@@ -83,7 +84,7 @@ func (s *WorkflowDeployerTestSuite) TestErrNoBundler() {
 			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
-		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack, region string) (registry.Registry, error) {
+		func(ctx *pulumi.Context, stack stack.IStack, provider schema.CloudProvider, id, stackName, region string) (registry.Registry, error) {
 			return nil, nil
 		},
 		nil,
@@ -123,7 +124,7 @@ func (s *WorkflowDeployerTestSuite) TestErrNoPaths() {
 			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
-		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack, region string) (registry.Registry, error) {
+		func(ctx *pulumi.Context, stack stack.IStack, provider schema.CloudProvider, id, stackName, region string) (registry.Registry, error) {
 			return nil, nil
 		},
 		func(s1, s2, s3 string, cloudProvider schema.CloudProvider) (string, error) { return "", nil },
@@ -147,7 +148,7 @@ func (s *WorkflowDeployerTestSuite) TestErrPulumiDir() {
 			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
-		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack, region string) (registry.Registry, error) {
+		func(ctx *pulumi.Context, stack stack.IStack, provider schema.CloudProvider, id, stackName, region string) (registry.Registry, error) {
 			return nil, nil
 		},
 		func(s1, s2, s3 string, cloudProvider schema.CloudProvider) (string, error) { return "", nil },
@@ -170,7 +171,7 @@ func (s *WorkflowDeployerTestSuite) TestErrStackInit() {
 			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
-		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack, region string) (registry.Registry, error) {
+		func(ctx *pulumi.Context, stack stack.IStack, provider schema.CloudProvider, id, stackName, region string) (registry.Registry, error) {
 			return nil, nil
 		},
 		func(s1, s2, s3 string, cloudProvider schema.CloudProvider) (string, error) { return "", nil },
@@ -191,7 +192,7 @@ func TestErrNoRegistry(t *testing.T) {
 			Config: schema.WorkflowConfig{},
 		},
 		&fakes.FakeIStack{},
-		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack, region string) (registry.Registry, error) {
+		func(ctx *pulumi.Context, stack stack.IStack, provider schema.CloudProvider, id, stackName, region string) (registry.Registry, error) {
 			return nil, assert.AnError
 		},
 		func(s1, s2, s3 string, cloudProvider schema.CloudProvider) (string, error) { return "", nil },
@@ -259,7 +260,7 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 			Config: schema.WorkflowConfig{},
 		},
 		s.stack,
-		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack, region string) (registry.Registry, error) {
+		func(ctx *pulumi.Context, stack stack.IStack, provider schema.CloudProvider, id, stackName, region string) (registry.Registry, error) {
 			return s.registry, nil
 		},
 		func(s1, s2, s3 string, cloudProvider schema.CloudProvider) (string, error) { return "", nil },
