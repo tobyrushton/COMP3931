@@ -35,11 +35,11 @@ type FakeRegistry struct {
 	deployContainerReturnsOnCall map[int]struct {
 		result1 error
 	}
-	DeployFunctionStub        func(*pulumi.Context, pulumi.ArchiveInput, string, *schema.FunctionConfig) error
+	DeployFunctionStub        func(*pulumi.Context, pulumi.Archive, string, *schema.FunctionConfig) error
 	deployFunctionMutex       sync.RWMutex
 	deployFunctionArgsForCall []struct {
 		arg1 *pulumi.Context
-		arg2 pulumi.ArchiveInput
+		arg2 pulumi.Archive
 		arg3 string
 		arg4 *schema.FunctionConfig
 	}
@@ -178,12 +178,12 @@ func (fake *FakeRegistry) DeployContainerReturnsOnCall(i int, result1 error) {
 	}{result1}
 }
 
-func (fake *FakeRegistry) DeployFunction(arg1 *pulumi.Context, arg2 pulumi.ArchiveInput, arg3 string, arg4 *schema.FunctionConfig) error {
+func (fake *FakeRegistry) DeployFunction(arg1 *pulumi.Context, arg2 pulumi.Archive, arg3 string, arg4 *schema.FunctionConfig) error {
 	fake.deployFunctionMutex.Lock()
 	ret, specificReturn := fake.deployFunctionReturnsOnCall[len(fake.deployFunctionArgsForCall)]
 	fake.deployFunctionArgsForCall = append(fake.deployFunctionArgsForCall, struct {
 		arg1 *pulumi.Context
-		arg2 pulumi.ArchiveInput
+		arg2 pulumi.Archive
 		arg3 string
 		arg4 *schema.FunctionConfig
 	}{arg1, arg2, arg3, arg4})
@@ -206,13 +206,13 @@ func (fake *FakeRegistry) DeployFunctionCallCount() int {
 	return len(fake.deployFunctionArgsForCall)
 }
 
-func (fake *FakeRegistry) DeployFunctionCalls(stub func(*pulumi.Context, pulumi.ArchiveInput, string, *schema.FunctionConfig) error) {
+func (fake *FakeRegistry) DeployFunctionCalls(stub func(*pulumi.Context, pulumi.Archive, string, *schema.FunctionConfig) error) {
 	fake.deployFunctionMutex.Lock()
 	defer fake.deployFunctionMutex.Unlock()
 	fake.DeployFunctionStub = stub
 }
 
-func (fake *FakeRegistry) DeployFunctionArgsForCall(i int) (*pulumi.Context, pulumi.ArchiveInput, string, *schema.FunctionConfig) {
+func (fake *FakeRegistry) DeployFunctionArgsForCall(i int) (*pulumi.Context, pulumi.Archive, string, *schema.FunctionConfig) {
 	fake.deployFunctionMutex.RLock()
 	defer fake.deployFunctionMutex.RUnlock()
 	argsForCall := fake.deployFunctionArgsForCall[i]

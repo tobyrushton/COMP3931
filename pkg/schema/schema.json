@@ -169,7 +169,7 @@
                     "then": {
                         "properties": {
                             "runtime": {
-                                "enum": ["nodejs24", "nodejs22", "nodejs20", "python314", "python313", "python312", "python311", "python310", "go126", "go125", "go124", "go123", "go122", "go121", "go120"],
+                                "enum": ["nodejs24", "nodejs22", "nodejs20", "python314", "python314", "python313", "python312", "python311", "python310", "go126", "go125", "go124", "go123", "go122", "go121", "go120"],
                                 "description": "GCP Cloud Functions runtime environment"
                             }
                         }

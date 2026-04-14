@@ -18,7 +18,7 @@ type Registry interface {
 	) error
 	DeployFunction(
 		ctx *pulumi.Context,
-		archive pulumi.ArchiveInput,
+		archive pulumi.Archive,
 		id string,
 		cfg *schema.FunctionConfig,
 	) error

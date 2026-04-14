@@ -144,7 +144,7 @@ func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, id string, cfg *schem
 
 func (r *AwsRegistry) DeployFunction(
 	ctx *pulumi.Context,
-	archive pulumi.ArchiveInput,
+	archive pulumi.Archive,
 	id string,
 	cfg *schema.FunctionConfig,
 ) error {

@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"path/filepath"
 	"strings"
 
 	"github.com/kaptinlin/jsonschema"
@@ -176,7 +177,7 @@ func NewSchema(schemaToParse []byte) (*Workflow, error) {
 }
 
 func (c *FunctionConfig) GetPathAndHandler() (string, string) {
-	if c.Cloud == "aws" {
+	if c.Cloud == CloudProviderAWS {
 		if c.Runtime == "go" {
 			return c.Handler, "bootstrap"
 		} else {
@@ -185,6 +186,9 @@ func (c *FunctionConfig) GetPathAndHandler() (string, string) {
 				return c.Handler[:idx], c.Handler[idx+1:]
 			}
 		}
+	}
+	if c.Cloud == CloudProviderGCP {
+		return filepath.Dir(c.Handler), filepath.Base(c.Handler)
 	}
 	return "", ""
 }

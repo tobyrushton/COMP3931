@@ -6,8 +6,10 @@ package deploy_test
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -38,7 +40,7 @@ var (
 	boolTrue = true
 )
 
-func TestDeploy(t *testing.T) {
+func TestDeployWorkflow(t *testing.T) {
 	t.Parallel()
 
 	cwd, err := os.Getwd()
@@ -67,6 +69,7 @@ func TestDeploy(t *testing.T) {
 			Config: schema.WorkflowConfig{
 				Region: map[schema.CloudProvider]string{
 					schema.CloudProviderAWS: "eu-west-2",
+					schema.CloudProviderGCP: "europe-west2",
 				},
 			},
 			Tasks: []schema.Task{
@@ -109,6 +112,30 @@ func TestDeploy(t *testing.T) {
 						Context: cwd + "/program",
 						CPU:     "256",
 					},
+				}, {
+					Id:   "task4",
+					Type: schema.TaskTypeFunction,
+					Config: &schema.FunctionConfig{
+						BaseConfig: schema.BaseConfig{
+							Cloud:  "gcp",
+							Memory: 128,
+						},
+						Runtime: "go126",
+						Handler: cwd + "/program/gcp/HelloWorld",
+						Timeout: 10,
+					},
+				}, {
+					Id:   "task5",
+					Type: schema.TaskTypeFunction,
+					Config: &schema.FunctionConfig{
+						BaseConfig: schema.BaseConfig{
+							Cloud:  "gcp",
+							Memory: 128,
+						},
+						Runtime: "python314",
+						Handler: cwd + "/program/gcp/hello",
+						Timeout: 10,
+					},
 				},
 			},
 		},
@@ -127,6 +154,8 @@ func TestDeploy(t *testing.T) {
 		if task.Type == "function" {
 			if task.Cloud == "aws" {
 				testLambdaExecution(t, &task)
+			} else if task.Cloud == "gcp" {
+				testGCPFunctionExecution(t, &task)
 			}
 		} else { // testing contaienrs
 			if task.Cloud == "aws" {
@@ -221,6 +250,8 @@ func TestMain(t *testing.M) {
 }
 
 func testLambdaExecution(t *testing.T, task *workflow.TaskOutput) {
+	t.Helper()
+
 	a, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s", projectName, stackName, task.Id))
 	require.True(t, ok)
 
@@ -249,6 +280,8 @@ func testLambdaExecution(t *testing.T, task *workflow.TaskOutput) {
 }
 
 func testFargateExecution(t *testing.T, task *workflow.TaskOutput) {
+	t.Helper()
+
 	ta, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-task-arn", projectName, stackName, task.Id))
 	require.True(t, ok)
 
@@ -324,4 +357,25 @@ func testFargateExecution(t *testing.T, task *workflow.TaskOutput) {
 	assert.Len(t, taskDesc.Containers, 1)
 	container := taskDesc.Containers[0]
 	assert.Equal(t, int32(0), aws.ToInt32(container.ExitCode))
+}
+
+func testGCPFunctionExecution(t *testing.T, task *workflow.TaskOutput) {
+	t.Helper()
+
+	a, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-url", projectName, stackName, task.Id))
+	require.True(t, ok)
+
+	url, ok := a.(string)
+	require.True(t, ok)
+
+	res, err := http.Get(url)
+	assert.NoError(t, err)
+	assert.Equal(t, 200, res.StatusCode)
+
+	buf := make([]byte, 1024)
+	n, err := res.Body.Read(buf)
+	assert.NoError(t, err)
+
+	// some handlers will return a \n while others wont, so just check prefix.
+	assert.True(t, strings.HasPrefix(string(buf[:n]), "Hello, World!"))
 }
