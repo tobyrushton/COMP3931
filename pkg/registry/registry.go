@@ -5,7 +5,6 @@ import (
 
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
-	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 )
 
 //go:generate go tool counterfeiter -generate
@@ -29,14 +28,14 @@ type Registry interface {
 	) error
 }
 
-type RegistryFactory func(ctx *pulumi.Context, stack stack.IStack, provider schema.CloudProvider, projectName, stackName, region string) (Registry, error)
+type RegistryFactory func(ctx *pulumi.Context, provider schema.CloudProvider, projectName, stackName, region string) (Registry, error)
 
-func NewRegistry(ctx *pulumi.Context, stack stack.IStack, provider schema.CloudProvider, projectName, stackName, region string) (Registry, error) {
+func NewRegistry(ctx *pulumi.Context, provider schema.CloudProvider, projectName, stackName, region string) (Registry, error) {
 	switch provider {
 	case schema.CloudProviderAWS:
-		return newAwsRegistry(ctx, stack, projectName, stackName, region)
+		return newAwsRegistry(ctx, projectName, stackName, region)
 	case schema.CloudProviderGCP:
-		return newGCPRegistry(ctx, stack, projectName, stackName, region)
+		return newGCPRegistry(ctx, projectName, stackName, region)
 	default:
 		return nil, errors.New("unsupported provider")
 	}
