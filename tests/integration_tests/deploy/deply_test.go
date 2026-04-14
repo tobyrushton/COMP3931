@@ -163,7 +163,7 @@ func TestDeployBuckets(t *testing.T) {
 		projectName,
 		statePath,
 		func(ctx *pulumi.Context) error {
-			r, err := registry.NewRegistry(
+			gcpRegistry, err := registry.NewRegistry(
 				ctx,
 				schema.CloudProviderGCP,
 				projectName,
@@ -173,8 +173,19 @@ func TestDeployBuckets(t *testing.T) {
 				return err
 			}
 
-			err = r.DeployBucket(ctx, "test")
-			return nil
+			err = gcpRegistry.DeployBucket(ctx, "test")
+
+			awsRegistry, err := registry.NewRegistry(
+				ctx,
+				schema.CloudProviderAWS,
+				projectName,
+				"buckets",
+			)
+			if err != nil {
+				return err
+			}
+
+			return awsRegistry.DeployBucket(ctx, "test")
 		},
 	)
 	require.NoError(t, err)

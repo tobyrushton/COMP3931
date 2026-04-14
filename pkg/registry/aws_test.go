@@ -10,6 +10,24 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 )
 
+func TestAWSBucketCreation(t *testing.T) {
+	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
+		r, err := newAwsRegistry(ctx, "test", "test")
+		if err != nil {
+			return err
+		}
+
+		err = r.DeployBucket(ctx, "my-bucket")
+		if err != nil {
+			return err
+		}
+
+		return nil
+	}, pulumi.WithMocks("tests", "unit_tests", mockResourceMonitor(0)))
+
+	require.NoError(t, err)
+}
+
 func TestLambdaIAMRoleCreation(t *testing.T) {
 	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
 		r, err := newAwsRegistry(ctx, "test", "test")
