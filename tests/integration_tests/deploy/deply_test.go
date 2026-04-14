@@ -170,6 +170,7 @@ func TestDeployBuckets(t *testing.T) {
 				schema.CloudProviderGCP,
 				projectName,
 				"buckets",
+				"europe-west1",
 			)
 			if err != nil {
 				return err
@@ -182,6 +183,7 @@ func TestDeployBuckets(t *testing.T) {
 				schema.CloudProviderAWS,
 				projectName,
 				"buckets",
+				"eu-west-1",
 			)
 			if err != nil {
 				return err

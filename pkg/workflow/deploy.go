@@ -113,7 +113,7 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 }
 
 func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider schema.CloudProvider, tasks []schema.Task) error {
-	reg, err := w.registrar(ctx, provider, w.wf.Id, w.stack.Name())
+	reg, err := w.registrar(ctx, provider, w.wf.Id, w.stack.Name(), w.wf.Config.Region[provider])
 	if err != nil {
 		return err
 	}

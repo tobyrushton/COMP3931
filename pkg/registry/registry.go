@@ -28,14 +28,14 @@ type Registry interface {
 	) error
 }
 
-type RegistryFactory func(ctx *pulumi.Context, provider schema.CloudProvider, projectName, stackName string) (Registry, error)
+type RegistryFactory func(ctx *pulumi.Context, provider schema.CloudProvider, projectName, stackName, region string) (Registry, error)
 
-func NewRegistry(ctx *pulumi.Context, provider schema.CloudProvider, projectName, stackName string) (Registry, error) {
+func NewRegistry(ctx *pulumi.Context, provider schema.CloudProvider, projectName, stackName, region string) (Registry, error) {
 	switch provider {
 	case schema.CloudProviderAWS:
-		return newAwsRegistry(ctx, projectName, stackName)
+		return newAwsRegistry(ctx, projectName, stackName, region)
 	case schema.CloudProviderGCP:
-		return newGCPRegistry(ctx, projectName, stackName)
+		return newGCPRegistry(ctx, projectName, stackName, region)
 	default:
 		return nil, errors.New("unsupported provider")
 	}

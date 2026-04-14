@@ -40,7 +40,7 @@ type AwsRegistry struct {
 	cluster *cluster
 }
 
-func newAwsRegistry(ctx *pulumi.Context, projectName, stackName string) (*AwsRegistry, error) {
+func newAwsRegistry(ctx *pulumi.Context, projectName, stackName, region string) (*AwsRegistry, error) {
 	return &AwsRegistry{
 		projectName: projectName,
 		stackName:   stackName,
