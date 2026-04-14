@@ -65,7 +65,9 @@ func TestDeploy(t *testing.T) {
 		schema.Workflow{
 			Id: projectName,
 			Config: schema.WorkflowConfig{
-				Region: "eu-west-2",
+				Region: map[schema.CloudProvider]string{
+					schema.CloudProviderAWS: "eu-west-1",
+				},
 			},
 			Tasks: []schema.Task{
 				{
