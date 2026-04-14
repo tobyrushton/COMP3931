@@ -1,15 +1,41 @@
 package registry
 
 import (
+	"fmt"
+
+	"github.com/pulumi/pulumi-gcp/sdk/v7/go/gcp/storage"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 )
 
 type GCPRegistry struct {
+	projectName string
+	stackName   string
 }
 
 func newGCPRegistry(ctx *pulumi.Context, projectName, stackName string) (*GCPRegistry, error) {
-	return &GCPRegistry{}, nil
+	return &GCPRegistry{
+		projectName: projectName,
+		stackName:   stackName,
+	}, nil
+}
+
+func (r *GCPRegistry) DeployBucket(ctx *pulumi.Context, id string) error {
+	bucket, err := storage.NewBucket(
+		ctx,
+		r.fmtNameId(id, "bucket"),
+		&storage.BucketArgs{
+			Location:                 pulumi.String("EU"),
+			UniformBucketLevelAccess: pulumi.Bool(true),
+		},
+	)
+	if err != nil {
+		return err
+	}
+
+	ctx.Export(r.fmtNameId(id, "bucket"), bucket.Name)
+
+	return nil
 }
 
 func (r *GCPRegistry) DeployContainer(
@@ -27,4 +53,12 @@ func (r *GCPRegistry) DeployFunction(
 	cfg *schema.FunctionConfig,
 ) error {
 	return nil
+}
+
+func (r *GCPRegistry) fmtNameId(id, name string) string {
+	return fmt.Sprintf("%s-%s-%s-%s", r.projectName, r.stackName, id, name)
+}
+
+func (r *GCPRegistry) fmtName(name string) string {
+	return fmt.Sprintf("%s-%s-%s", r.projectName, r.stackName, name)
 }

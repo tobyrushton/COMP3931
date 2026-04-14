@@ -11,6 +11,7 @@ require (
 	github.com/pulumi/pulumi-aws/sdk/v7 v7.24.0
 	github.com/pulumi/pulumi-awsx/sdk/v2 v2.22.0
 	github.com/pulumi/pulumi-docker/sdk/v4 v4.5.8
+	github.com/pulumi/pulumi-gcp/sdk/v7 v7.38.0
 	github.com/pulumi/pulumi/sdk/v3 v3.226.0
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.11.1
