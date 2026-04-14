@@ -11,12 +11,14 @@ import (
 type GCPRegistry struct {
 	projectName string
 	stackName   string
+	region      string
 }
 
-func newGCPRegistry(ctx *pulumi.Context, projectName, stackName string) (*GCPRegistry, error) {
+func newGCPRegistry(ctx *pulumi.Context, projectName, stackName, region string) (*GCPRegistry, error) {
 	return &GCPRegistry{
 		projectName: projectName,
 		stackName:   stackName,
+		region:      region,
 	}, nil
 }
 
@@ -25,7 +27,7 @@ func (r *GCPRegistry) DeployBucket(ctx *pulumi.Context, id string) error {
 		ctx,
 		r.fmtNameId(id, "bucket"),
 		&storage.BucketArgs{
-			Location:                 pulumi.String("EU"),
+			Location:                 pulumi.String(r.region),
 			UniformBucketLevelAccess: pulumi.Bool(true),
 		},
 	)

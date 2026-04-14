@@ -79,3 +79,38 @@ func TestInvalidDAGWithUnreachableNode(t *testing.T) {
 	assert.NotNil(t, err)
 	assert.Equal(t, "task with no path from start: task3", err.Error())
 }
+
+func TestValidRegions(t *testing.T) {
+	schema := &Workflow{
+		Config: WorkflowConfig{
+			Region: map[CloudProvider]string{
+				CloudProviderAWS: "eu-west-1",
+				CloudProviderGCP: "europe-west1",
+			},
+		},
+		Tasks: []Task{
+			{Id: "task1", Config: &FunctionConfig{BaseConfig: BaseConfig{Cloud: CloudProviderAWS, Memory: 128, Start: &boolTrue}}},
+			{Id: "task2", Config: &ContainerConfig{BaseConfig: BaseConfig{Cloud: CloudProviderGCP, Memory: 512}}},
+		},
+	}
+
+	err := validateRegions(schema)
+	assert.Nil(t, err)
+}
+
+func TestInvalidRegions(t *testing.T) {
+	schema := &Workflow{
+		Config: WorkflowConfig{
+			Region: map[CloudProvider]string{
+				CloudProviderAWS: "eu-west-1",
+			},
+		},
+		Tasks: []Task{
+			{Id: "task1", Config: &FunctionConfig{BaseConfig: BaseConfig{Cloud: CloudProviderAWS, Memory: 128, Start: &boolTrue}}},
+			{Id: "task2", Config: &ContainerConfig{BaseConfig: BaseConfig{Cloud: CloudProviderGCP, Memory: 512}}},
+		},
+	}
+
+	err := validateRegions(schema)
+	assert.Error(t, err)
+}

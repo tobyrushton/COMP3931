@@ -10,7 +10,10 @@ func TestValidSchema(t *testing.T) {
 	schemaJSON := []byte(`{
 		"id": "test_schema",
 		"config": {
-			"region": "eu-west-1"
+			"region": {
+				"aws": "eu-west-1",
+				"gcp": "europe-west1"
+			}
 		},
 		"tasks": [
 			{
@@ -57,7 +60,10 @@ func TestInvalidSchema(t *testing.T) {
 	schemaJSON := []byte(`{
 		"id": "test_schema",
 		"config": {
-			"region": "eu-west-1"
+			"region": {
+				"aws": "eu-west-1",
+				"gcp": "europe-west1"
+			}
 		},
 		"tasks": [
 			{
@@ -97,7 +103,10 @@ func TestInvalidScatter(t *testing.T) {
 	schemaJSON := []byte(`{
 		"id": "test_schema",
 		"config": {
-			"region": "eu-west-1"
+			"region": {
+				"aws": "eu-west-1",
+				"gcp": "europe-west1"
+			}
 		},
 		"tasks": [
 			{
@@ -145,7 +154,10 @@ func TestInvalidStart(t *testing.T) {
 	schemaJSON := []byte(`{
 		"id": "test_schema",
 		"config": {
-			"region": "eu-west-1"
+			"region": {
+				"aws": "eu-west-1",
+				"gcp": "europe-west1"
+			}
 		},
 		"tasks": [
 			{
@@ -188,7 +200,10 @@ func TestMultipleStartTasks(t *testing.T) {
 	schemaJSON := []byte(`{
 		"id": "test_schema",
 		"config": {
-			"region": "eu-west-1"
+			"region": {
+				"aws": "eu-west-1",
+				"gcp": "europe-west1"
+			}
 		},
 		"tasks": [
 			{
@@ -233,7 +248,10 @@ func TestInvalidRuntime(t *testing.T) {
 	schemaJSON := []byte(`{
 		"id": "test_schema",
 		"config": {
-			"region": "eu-west-1"
+			"region": {
+				"aws": "eu-west-1",
+				"gcp": "europe-west1"
+			}
 		},
 		"tasks": [
 			{
@@ -273,7 +291,10 @@ func TestInvalidMemory(t *testing.T) {
 	schemaJSON := []byte(`{
 		"id": "test_schema",
 		"config": {
-			"region": "eu-west-1"
+			"region": {
+				"aws": "eu-west-1",
+				"gcp": "europe-west1"
+			}
 		},
 		"tasks": [
 			{
@@ -317,7 +338,10 @@ func TestInvalidCpu(t *testing.T) {
 	schemaJSON := []byte(`{
 		"id": "test_schema",
 		"config": {
-			"region": "eu-west-1"
+			"region": {
+				"aws": "eu-west-1",
+				"gcp": "europe-west1"
+			}
 		},
 		"tasks": [
 			{
@@ -361,7 +385,10 @@ func TestInvalidTimeout(t *testing.T) {
 	schemaJSON := []byte(`{
 		"id": "test_schema",
 		"config": {
-			"region": "eu-west-1"
+			"region": {
+				"aws": "eu-west-1",
+				"gcp": "europe-west1"
+			}
 		},
 		"tasks": [
 			{

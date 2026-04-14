@@ -2,7 +2,9 @@
     "$schema": "../../../schema/schema.json",
     "id": "workflow",
     "config": {
-        "region": "eu-west-2"
+        "region": {
+            "aws": "eu-west-1"
+        }
     },
     "tasks": [{
         "id": "task1",
