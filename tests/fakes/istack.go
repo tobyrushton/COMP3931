@@ -52,19 +52,6 @@ type FakeIStack struct {
 	nameReturnsOnCall map[int]struct {
 		result1 string
 	}
-	SetConfigStub        func(context.Context, string, string) error
-	setConfigMutex       sync.RWMutex
-	setConfigArgsForCall []struct {
-		arg1 context.Context
-		arg2 string
-		arg3 string
-	}
-	setConfigReturns struct {
-		result1 error
-	}
-	setConfigReturnsOnCall map[int]struct {
-		result1 error
-	}
 	UpStub        func(context.Context, ...optup.Option) (auto.UpResult, error)
 	upMutex       sync.RWMutex
 	upArgsForCall []struct {
@@ -263,69 +250,6 @@ func (fake *FakeIStack) NameReturnsOnCall(i int, result1 string) {
 	}
 	fake.nameReturnsOnCall[i] = struct {
 		result1 string
-	}{result1}
-}
-
-func (fake *FakeIStack) SetConfig(arg1 context.Context, arg2 string, arg3 string) error {
-	fake.setConfigMutex.Lock()
-	ret, specificReturn := fake.setConfigReturnsOnCall[len(fake.setConfigArgsForCall)]
-	fake.setConfigArgsForCall = append(fake.setConfigArgsForCall, struct {
-		arg1 context.Context
-		arg2 string
-		arg3 string
-	}{arg1, arg2, arg3})
-	stub := fake.SetConfigStub
-	fakeReturns := fake.setConfigReturns
-	fake.recordInvocation("SetConfig", []interface{}{arg1, arg2, arg3})
-	fake.setConfigMutex.Unlock()
-	if stub != nil {
-		return stub(arg1, arg2, arg3)
-	}
-	if specificReturn {
-		return ret.result1
-	}
-	return fakeReturns.result1
-}
-
-func (fake *FakeIStack) SetConfigCallCount() int {
-	fake.setConfigMutex.RLock()
-	defer fake.setConfigMutex.RUnlock()
-	return len(fake.setConfigArgsForCall)
-}
-
-func (fake *FakeIStack) SetConfigCalls(stub func(context.Context, string, string) error) {
-	fake.setConfigMutex.Lock()
-	defer fake.setConfigMutex.Unlock()
-	fake.SetConfigStub = stub
-}
-
-func (fake *FakeIStack) SetConfigArgsForCall(i int) (context.Context, string, string) {
-	fake.setConfigMutex.RLock()
-	defer fake.setConfigMutex.RUnlock()
-	argsForCall := fake.setConfigArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3
-}
-
-func (fake *FakeIStack) SetConfigReturns(result1 error) {
-	fake.setConfigMutex.Lock()
-	defer fake.setConfigMutex.Unlock()
-	fake.SetConfigStub = nil
-	fake.setConfigReturns = struct {
-		result1 error
-	}{result1}
-}
-
-func (fake *FakeIStack) SetConfigReturnsOnCall(i int, result1 error) {
-	fake.setConfigMutex.Lock()
-	defer fake.setConfigMutex.Unlock()
-	fake.SetConfigStub = nil
-	if fake.setConfigReturnsOnCall == nil {
-		fake.setConfigReturnsOnCall = make(map[int]struct {
-			result1 error
-		})
-	}
-	fake.setConfigReturnsOnCall[i] = struct {
-		result1 error
 	}{result1}
 }
 
