@@ -9,6 +9,7 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+	"github.com/tobyrushton/COMP3931/pkg/schema"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 )
 
@@ -27,7 +28,7 @@ type FakeIStack struct {
 		result1 auto.DestroyResult
 		result2 error
 	}
-	InitStub        func(context.Context, string, string, string, func(*pulumi.Context) error) error
+	InitStub        func(context.Context, string, string, string, func(*pulumi.Context) error, *schema.Workflow) error
 	initMutex       sync.RWMutex
 	initArgsForCall []struct {
 		arg1 context.Context
@@ -35,6 +36,7 @@ type FakeIStack struct {
 		arg3 string
 		arg4 string
 		arg5 func(*pulumi.Context) error
+		arg6 *schema.Workflow
 	}
 	initReturns struct {
 		result1 error
@@ -135,7 +137,7 @@ func (fake *FakeIStack) DestroyReturnsOnCall(i int, result1 auto.DestroyResult, 
 	}{result1, result2}
 }
 
-func (fake *FakeIStack) Init(arg1 context.Context, arg2 string, arg3 string, arg4 string, arg5 func(*pulumi.Context) error) error {
+func (fake *FakeIStack) Init(arg1 context.Context, arg2 string, arg3 string, arg4 string, arg5 func(*pulumi.Context) error, arg6 *schema.Workflow) error {
 	fake.initMutex.Lock()
 	ret, specificReturn := fake.initReturnsOnCall[len(fake.initArgsForCall)]
 	fake.initArgsForCall = append(fake.initArgsForCall, struct {
@@ -144,13 +146,14 @@ func (fake *FakeIStack) Init(arg1 context.Context, arg2 string, arg3 string, arg
 		arg3 string
 		arg4 string
 		arg5 func(*pulumi.Context) error
-	}{arg1, arg2, arg3, arg4, arg5})
+		arg6 *schema.Workflow
+	}{arg1, arg2, arg3, arg4, arg5, arg6})
 	stub := fake.InitStub
 	fakeReturns := fake.initReturns
-	fake.recordInvocation("Init", []interface{}{arg1, arg2, arg3, arg4, arg5})
+	fake.recordInvocation("Init", []interface{}{arg1, arg2, arg3, arg4, arg5, arg6})
 	fake.initMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2, arg3, arg4, arg5)
+		return stub(arg1, arg2, arg3, arg4, arg5, arg6)
 	}
 	if specificReturn {
 		return ret.result1
@@ -164,17 +167,17 @@ func (fake *FakeIStack) InitCallCount() int {
 	return len(fake.initArgsForCall)
 }
 
-func (fake *FakeIStack) InitCalls(stub func(context.Context, string, string, string, func(*pulumi.Context) error) error) {
+func (fake *FakeIStack) InitCalls(stub func(context.Context, string, string, string, func(*pulumi.Context) error, *schema.Workflow) error) {
 	fake.initMutex.Lock()
 	defer fake.initMutex.Unlock()
 	fake.InitStub = stub
 }
 
-func (fake *FakeIStack) InitArgsForCall(i int) (context.Context, string, string, string, func(*pulumi.Context) error) {
+func (fake *FakeIStack) InitArgsForCall(i int) (context.Context, string, string, string, func(*pulumi.Context) error, *schema.Workflow) {
 	fake.initMutex.RLock()
 	defer fake.initMutex.RUnlock()
 	argsForCall := fake.initArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3, argsForCall.arg4, argsForCall.arg5
+	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3, argsForCall.arg4, argsForCall.arg5, argsForCall.arg6
 }
 
 func (fake *FakeIStack) InitReturns(result1 error) {
