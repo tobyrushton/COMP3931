@@ -7,7 +7,6 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"github.com/tobyrushton/COMP3931/pkg/schema"
 )
 
 //go:generate go tool counterfeiter -generate
@@ -20,7 +19,6 @@ type IStack interface {
 		projectName,
 		statePath string,
 		deployFunc func(*pulumi.Context) error,
-		wf *schema.Workflow,
 	) error
 	Up(ctx context.Context, opts ...optup.Option) (auto.UpResult, error)
 	Destroy(ctx context.Context, opts ...optdestroy.Option) (auto.DestroyResult, error)

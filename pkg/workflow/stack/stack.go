@@ -8,7 +8,6 @@ import (
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
-	"github.com/tobyrushton/COMP3931/pkg/schema"
 )
 
 type Stack struct {
@@ -23,7 +22,6 @@ func (s *Stack) Init(
 	ctx context.Context,
 	stackName, projectName, statePath string,
 	deployFunc func(*pulumi.Context) error,
-	wf *schema.Workflow,
 ) error {
 	stack, err := auto.UpsertStackInlineSource(ctx, stackName, projectName, deployFunc,
 		auto.EnvVars(map[string]string{

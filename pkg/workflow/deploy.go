@@ -66,7 +66,6 @@ func NewWorkflowDeployer(
 		w.wf.Id,
 		pulumiDir,
 		w.deployInfra(),
-		&w.wf,
 	); err != nil {
 		return nil, err
 	}

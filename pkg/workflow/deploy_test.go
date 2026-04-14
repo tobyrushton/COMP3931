@@ -269,7 +269,7 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 
 	assert.NoError(s.T(), err)
 
-	_, _, _, _, infraFunc, _ := s.stack.InitArgsForCall(0)
+	_, _, _, _, infraFunc := s.stack.InitArgsForCall(0)
 
 	err = infraFunc(nil)
 

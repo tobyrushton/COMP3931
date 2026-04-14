@@ -191,14 +191,6 @@ func TestDeployBuckets(t *testing.T) {
 
 			return awsRegistry.DeployBucket(ctx, "test")
 		},
-		&schema.Workflow{
-			Config: schema.WorkflowConfig{
-				Region: map[schema.CloudProvider]string{
-					schema.CloudProviderAWS: "eu-west-1",
-					schema.CloudProviderGCP: "europe-west1",
-				},
-			},
-		},
 	)
 	require.NoError(t, err)
 
