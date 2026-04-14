@@ -5,6 +5,7 @@ import (
 	"os"
 	"strconv"
 
+	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws"
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/ec2"
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/ecr"
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/ecs"
@@ -36,14 +37,26 @@ type cluster struct {
 type AwsRegistry struct {
 	projectName string
 	stackName   string
+	region      string
+
+	provider *aws.Provider
 
 	cluster *cluster
 }
 
 func newAwsRegistry(ctx *pulumi.Context, projectName, stackName, region string) (*AwsRegistry, error) {
+	provider, err := aws.NewProvider(ctx, "aws-provider", &aws.ProviderArgs{
+		Region: pulumi.String(region),
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	return &AwsRegistry{
 		projectName: projectName,
 		stackName:   stackName,
+		provider:    provider,
+		region:      region,
 	}, nil
 }
 
@@ -51,8 +64,9 @@ func (r *AwsRegistry) DeployBucket(ctx *pulumi.Context, id string) error {
 	name := r.fmtNameId(id, "bucket")
 
 	bucket, err := s3.NewBucket(ctx, name, &s3.BucketArgs{
-		Bucket: pulumi.String(name),
-	})
+		Bucket:       pulumi.String(name),
+		ForceDestroy: pulumi.Bool(true),
+	}, pulumi.Provider(r.provider))
 	if err != nil {
 		return err
 	}
@@ -114,7 +128,7 @@ func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, id string, cfg *schem
 		RequiresCompatibilities: pulumi.StringArray{pulumi.String("FARGATE")},
 		ExecutionRoleArn:        role.Arn,
 		ContainerDefinitions:    containerDef,
-	})
+	}, pulumi.Provider(r.provider))
 	if err != nil {
 		return err
 	}
@@ -156,7 +170,7 @@ func (r *AwsRegistry) DeployFunction(
 		Timeout:    pulumi.Int(cfg.Timeout),
 		MemorySize: pulumi.Int(cfg.Memory),
 		Name:       pulumi.String(r.fmtName(id)),
-	})
+	}, pulumi.Provider(r.provider))
 	if err != nil {
 		return err
 	}
@@ -181,7 +195,7 @@ func (r *AwsRegistry) createLambdaRole(ctx *pulumi.Context, id string) (*iam.Rol
                 }]
 		}`),
 		Name: pulumi.String(r.fmtNameId(id, "exec-role")),
-	})
+	}, pulumi.Provider(r.provider))
 	if err != nil {
 		return nil, err
 	}
@@ -191,7 +205,7 @@ func (r *AwsRegistry) createLambdaRole(ctx *pulumi.Context, id string) (*iam.Rol
 	_, err = iam.NewRolePolicyAttachment(ctx, r.fmtNameId(id, "exec-policy"), &iam.RolePolicyAttachmentArgs{
 		Role:      role.Name,
 		PolicyArn: pulumi.String("arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"),
-	})
+	}, pulumi.Provider(r.provider))
 	if err != nil {
 		return nil, err
 	}
@@ -214,7 +228,7 @@ func (r *AwsRegistry) createFargateRole(ctx *pulumi.Context, id string) (*iam.Ro
     		}]
 		}`),
 		Name: pulumi.String(r.fmtNameId(id, "exec-role")),
-	})
+	}, pulumi.Provider(r.provider))
 	if err != nil {
 		return nil, err
 	}
@@ -223,7 +237,7 @@ func (r *AwsRegistry) createFargateRole(ctx *pulumi.Context, id string) (*iam.Ro
 	_, err = iam.NewRolePolicyAttachment(ctx, r.fmtNameId(id, "exec-policy"), &iam.RolePolicyAttachmentArgs{
 		Role:      role.Name,
 		PolicyArn: pulumi.String("arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"),
-	})
+	}, pulumi.Provider(r.provider))
 	if err != nil {
 		return nil, err
 	}
@@ -250,7 +264,7 @@ func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {
 				Type: awsx.SubnetTypePublic,
 			},
 		},
-	})
+	}, pulumi.Provider(r.provider))
 	if err != nil {
 		return err
 	}
@@ -267,7 +281,7 @@ func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {
 			},
 		},
 		Name: pulumi.String(r.fmtName("sg")),
-	})
+	}, pulumi.Provider(r.provider))
 	if err != nil {
 		return err
 	}
@@ -275,7 +289,7 @@ func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {
 	// create the cluster that will run our services
 	c, err := ecs.NewCluster(ctx, r.fmtName("cluster"), &ecs.ClusterArgs{
 		Name: pulumi.String(r.fmtName("cluster")),
-	})
+	}, pulumi.Provider(r.provider))
 	if err != nil {
 		return err
 	}
@@ -284,7 +298,7 @@ func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {
 	repo, err := ecr.NewRepository(ctx, r.fmtName("repo"), &ecr.RepositoryArgs{
 		ForceDelete: pulumi.Bool(true),
 		Name:        pulumi.String(r.fmtName("repo")),
-	})
+	}, pulumi.Provider(r.provider))
 	if err != nil {
 		return err
 	}

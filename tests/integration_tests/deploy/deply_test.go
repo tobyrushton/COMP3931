@@ -66,7 +66,7 @@ func TestDeploy(t *testing.T) {
 			Id: projectName,
 			Config: schema.WorkflowConfig{
 				Region: map[schema.CloudProvider]string{
-					schema.CloudProviderAWS: "eu-west-1",
+					schema.CloudProviderAWS: "eu-west-2",
 				},
 			},
 			Tasks: []schema.Task{
@@ -183,7 +183,7 @@ func TestDeployBuckets(t *testing.T) {
 				schema.CloudProviderAWS,
 				projectName,
 				"buckets",
-				"eu-west-1",
+				"eu-west-2",
 			)
 			if err != nil {
 				return err
@@ -194,13 +194,16 @@ func TestDeployBuckets(t *testing.T) {
 	)
 	require.NoError(t, err)
 
+	err = stack.Cancel(t.Context())
+
 	_, err = stack.Up(t.Context(), optup.ProgressStreams(os.Stdout))
 	require.NoError(t, err)
 
 	_, err = stack.Destroy(t.Context(), optdestroy.ProgressStreams(os.Stdout))
 	require.NoError(t, err)
 
-	stack.RemoveStack(t.Context())
+	err = stack.RemoveStack(t.Context())
+	require.NoError(t, err)
 }
 
 func TestMain(t *testing.M) {
