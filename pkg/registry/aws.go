@@ -10,6 +10,7 @@ import (
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/ecs"
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/iam"
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/lambda"
+	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/s3"
 	awsx "github.com/pulumi/pulumi-awsx/sdk/v2/go/awsx/ec2"
 	"github.com/pulumi/pulumi-docker/sdk/v4/go/docker"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
@@ -47,6 +48,17 @@ func newAwsRegistry(ctx *pulumi.Context, projectName, stackName string) (*AwsReg
 }
 
 func (r *AwsRegistry) DeployBucket(ctx *pulumi.Context, id string) error {
+	name := r.fmtNameId(id, "bucket")
+
+	bucket, err := s3.NewBucket(ctx, name, &s3.BucketArgs{
+		Bucket: pulumi.String(name),
+	})
+	if err != nil {
+		return err
+	}
+
+	ctx.Export(name, bucket.ID())
+
 	return nil
 }
 
