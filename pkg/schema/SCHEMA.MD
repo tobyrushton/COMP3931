@@ -19,12 +19,12 @@ This file is defined in the root of your project and contains the definition for
 ## Workflow Config
 ```json
 {
-    "region": str
+    "region": Map<str, str>
 }
 ```
 
 ### Properties
-- **region**: the region that the workflow should be deployed to.
+- **region**: the region that the workflow should be deployed to for each cloud platform.
 
 ## Task
 ```json
