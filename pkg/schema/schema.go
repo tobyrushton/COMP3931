@@ -16,7 +16,7 @@ type Workflow struct {
 }
 
 type WorkflowConfig struct {
-	Region string `json:"region"`
+	Region map[CloudProvider]string `json:"region"`
 }
 
 type Task struct {
@@ -157,6 +157,9 @@ func NewSchema(schemaToParse []byte) (*Workflow, error) {
 		var s Workflow
 		err := schema.Unmarshal(&s, schemaToParse)
 		if err != nil {
+			return nil, err
+		}
+		if err := validateRegions(&s); err != nil {
 			return nil, err
 		}
 		if err := validateDAG(&s); err != nil {

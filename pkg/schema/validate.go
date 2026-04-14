@@ -98,3 +98,20 @@ func dfs(
 
 	return nil
 }
+
+func validateRegions(schema *Workflow) error {
+	providers := make(map[CloudProvider]struct{})
+
+	for _, task := range schema.Tasks {
+		cfg := task.Config.GetBaseConfig()
+		providers[cfg.Cloud] = struct{}{}
+	}
+
+	for provider := range providers {
+		if _, exists := schema.Config.Region[provider]; !exists {
+			return fmt.Errorf("region for provider %s not specified in config", provider)
+		}
+	}
+
+	return nil
+}

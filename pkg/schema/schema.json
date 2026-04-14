@@ -12,8 +12,16 @@
             "description": "Configuration for the workflow",
             "properties": {
                 "region": {
-                    "type": "string",
-                    "description": "Cloud region to deploy the workflow in"
+                    "type": "object",
+                    "description": "Cloud region to deploy the workflow in",
+                    "properties": {
+                        "aws": {
+                            "type": "string"
+                        },
+                        "gcp": {
+                            "type": "string"
+                        }
+                    }
                 }
             },
             "required": ["region"]
