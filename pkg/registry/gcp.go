@@ -3,8 +3,9 @@ package registry
 import (
 	"fmt"
 
-	"github.com/pulumi/pulumi-gcp/sdk/v7/go/gcp/cloudfunctionsv2"
-	"github.com/pulumi/pulumi-gcp/sdk/v7/go/gcp/storage"
+	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/cloudfunctionsv2"
+	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/cloudrun"
+	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/storage"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 )
@@ -66,6 +67,7 @@ func (r *GCPRegistry) DeployFunction(
 
 	_, handler := cfg.GetPathAndHandler()
 
+	// create the function
 	function, err := cloudfunctionsv2.NewFunction(ctx, r.fmtNameId(id, "function"), &cloudfunctionsv2.FunctionArgs{
 		Location: pulumi.String(r.region),
 		BuildConfig: &cloudfunctionsv2.FunctionBuildConfigArgs{
@@ -79,10 +81,36 @@ func (r *GCPRegistry) DeployFunction(
 			},
 		},
 		ServiceConfig: &cloudfunctionsv2.FunctionServiceConfigArgs{
-			AvailableMemory: pulumi.String(fmt.Sprintf("%dM", cfg.Memory)),
+			AvailableMemory: pulumi.String(fmt.Sprintf("%dMi", cfg.Memory)),
 			TimeoutSeconds:  pulumi.Int(cfg.Timeout),
+			IngressSettings: pulumi.String("ALLOW_ALL"),
 		},
 	})
+
+	// create invoker for function
+	_, err = cloudfunctionsv2.NewFunctionIamMember(ctx, r.fmtNameId(id, "invoker"), &cloudfunctionsv2.FunctionIamMemberArgs{
+		Project:       function.Project,
+		CloudFunction: function.Name,
+		Location:      function.Location,
+		Role:          pulumi.String("roles/cloudfunctions.invoker"),
+		Member:        pulumi.String("allUsers"),
+	})
+
+	if err != nil {
+		return err
+	}
+
+	// create invoker for the cloud run service that is created for the function
+	_, err = cloudrun.NewIamMember(ctx, r.fmtNameId(id, "run-invoker"), &cloudrun.IamMemberArgs{
+		Project:  function.Project,
+		Location: function.Location,
+		Service:  function.Name,
+		Role:     pulumi.String("roles/run.invoker"),
+		Member:   pulumi.String("allUsers"),
+	})
+	if err != nil {
+		return err
+	}
 
 	ctx.Export(r.fmtNameId(id, "url"), function.Url)
 
