@@ -46,6 +46,10 @@ func newAwsRegistry(ctx *pulumi.Context, projectName, stackName string) (*AwsReg
 	}, nil
 }
 
+func (r *AwsRegistry) DeployBucket(ctx *pulumi.Context, id string) error {
+	return nil
+}
+
 func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, id string, cfg *schema.ContainerConfig) error {
 	if err := checkContainerExists(cfg.Context, cfg.Dockerfile); err != nil {
 		return fmt.Errorf("container context or dockerfile does not exist: %w", err)
