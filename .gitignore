@@ -1,0 +1,8 @@
+.vscode
+
+# Test coverage output
+cover.out
+
+node_modules
+
+.env

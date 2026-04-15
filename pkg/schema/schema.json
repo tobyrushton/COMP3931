@@ -1,0 +1,206 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Workflow specification",
+    "type": "object",
+    "properties": {
+        "id": {
+            "type": "string",
+            "description": "Unique identifier for the workflow"
+        },
+        "config": {
+            "type": "object",
+            "description": "Configuration for the workflow",
+            "properties": {
+                "region": {
+                    "type": "object",
+                    "description": "Cloud region to deploy the workflow in",
+                    "properties": {
+                        "aws": {
+                            "type": "string"
+                        },
+                        "gcp": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "required": ["region"]
+        },
+        "tasks": {
+            "type": "array",
+            "description": "Individual step in the workflow",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "Unique identifier for the task"
+                    },
+                    "type": {
+                        "enum": ["function", "container"],
+                        "description": "The type of task to execute"
+                    },
+                    "config": {
+                        "type": "object",
+                        "description": "Configuration for the task",
+                        "oneOf": [
+                            {
+                                "$ref": "#/$defs/functionConfig"
+                            },
+                            {
+                                "$ref": "#/$defs/containerConfig"
+                            }
+                        ]
+                    },
+                    "outputs": {
+                        "type": "array",
+                        "description": "List of output variables produced by the task",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "description": "Identifier used to reference this output in downstream scatter fields"
+                                },
+                                "type": {
+                                    "enum": ["array", "object", "string", "integer", "float", "boolean"],
+                                    "description": "The type of the output value"
+                                }
+                            },
+                            "required": ["id", "type"]
+                        }
+                    }
+                },
+                "required": ["id", "config", "type"]
+            }
+        }
+    },
+    "required": ["id", "tasks", "config"],
+    "$defs": {
+        "baseConfig": {
+            "type": "object",
+            "description": "Configuration for the task",
+            "properties": {
+                "successors": {
+                    "type": "array",
+                    "description": "List of task IDs that should be executed after this task",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "scatter": {
+                    "type": "object",
+                    "description": "Define the output that a scatter should be based on",
+                    "properties": {
+                        "task_id": {
+                            "type": "string",
+                            "description": "ID of the task that produces the output to scatter on"
+                        },
+                        "output_id": {
+                            "type": "string",
+                            "description": "ID of the output variable to scatter on"
+                        }
+                    },
+                    "required": ["task_id", "output_id"]
+                },
+                "start": {
+                    "type": "boolean",
+                    "description": "Whether this task is a starting point in the workflow"
+                },
+                "cloud": {
+                    "enum": ["aws"],
+                    "description": "The cloud provider for the task"
+                }, 
+                "memory": {
+                    "type": "integer",
+                    "description": "Memory allocation for the task in MB",
+                    "minimum": 0
+                }
+            },
+            "required": ["cloud", "memory"]
+        },
+        "functionConfig": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/baseConfig"
+                },
+                {
+                    "properties": {
+                        "timeout": {
+                            "type": "integer",
+                            "description": "Maximum execution time for the function in seconds",
+                            "minimum": 1
+                        },
+                        "handler": {
+                            "type": "string",
+                            "description": "Path to the function handler"
+                        },
+                        "runtime": {
+                            "type": "string",
+                            "description": "The runtime environment for the task"
+                        }
+                    },
+                    "required": ["timeout", "handler", "runtime"] 
+                },
+                {
+                    "if": {
+                        "properties": {
+                            "cloud": {
+                                "const": "aws"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "runtime": {
+                                "enum": ["nodejs24.x", "nodejs22.x", "nodejs20.x", "python3.14", "python3.13", "python3.12", "python3.11", "python3.10", "go"],
+                                "description": "AWS Lambda runtime environment"
+                            }
+                        }
+                    }
+                }, {
+                    "if": {
+                        "properties": {
+                            "cloud": {
+                                "const": "gcp"
+                            }
+                        }
+                    }, 
+                    "then": {
+                        "properties": {
+                            "runtime": {
+                                "enum": ["nodejs24", "nodejs22", "nodejs20", "python314", "python314", "python313", "python312", "python311", "python310", "go126", "go125", "go124", "go123", "go122", "go121", "go120"],
+                                "description": "GCP Cloud Functions runtime environment"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "containerConfig": {
+            "allOf": [
+                {
+                    "$ref": "#/$defs/baseConfig"
+                },
+                {
+                    "properties": {
+                        "cpu": {
+                            "type": "string",
+                            "description": "CPU resources to allocate for the container",
+                            "minLength": 1
+                        },
+                        "context": {
+                            "type": "string",
+                            "description": "Path to the build context for the container image"
+                        },
+                        "dockerfile": {
+                            "type": "string",
+                            "description": "Path to the Dockerfile relative to the context"
+                        }
+                    },
+                    "required": ["cpu", "context"]
+                }
+            ]
+        }
+    }
+}

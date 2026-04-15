@@ -1,0 +1,172 @@
+package workflow
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+
+	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
+	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
+	"github.com/tobyrushton/COMP3931/pkg/bundler"
+	"github.com/tobyrushton/COMP3931/pkg/paths"
+	"github.com/tobyrushton/COMP3931/pkg/registry"
+	"github.com/tobyrushton/COMP3931/pkg/schema"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
+)
+
+type WorkflowDeployer struct {
+	wf schema.Workflow
+
+	registrar registry.RegistryFactory
+	bundler   bundler.Bundler
+	stack     stack.IStack
+	paths     paths.IPaths
+}
+
+func NewWorkflowDeployer(
+	ctx context.Context,
+	wf schema.Workflow,
+	stack stack.IStack,
+	registrar registry.RegistryFactory,
+	bundler bundler.Bundler,
+	paths paths.IPaths,
+	stackName string,
+) (*WorkflowDeployer, error) {
+	if registrar == nil {
+		return nil, errors.New("registrar cannot be nil")
+	}
+	if bundler == nil {
+		return nil, errors.New("bundler cannot be nil")
+	}
+	if stack == nil {
+		return nil, errors.New("stack cannot be nil")
+	}
+	if paths == nil {
+		return nil, errors.New("paths cannot be nil")
+	}
+
+	w := &WorkflowDeployer{
+		wf:        wf,
+		registrar: registrar,
+		bundler:   bundler,
+		paths:     paths,
+		stack:     stack,
+	}
+
+	pulumiDir, err := w.paths.Pulumi()
+	if err != nil {
+		return nil, err
+	}
+
+	if err := w.stack.Init(
+		ctx,
+		stackName,
+		w.wf.Id,
+		pulumiDir,
+		w.deployInfra(),
+	); err != nil {
+		return nil, err
+	}
+
+	return w, nil
+}
+
+func (w *WorkflowDeployer) Deploy(ctx context.Context) (OutputMap, error) {
+	result, err := w.stack.Up(ctx, optup.ProgressStreams(os.Stdout))
+	if err != nil {
+		return nil, err
+	}
+
+	outputs := make(OutputMap)
+
+	for _, task := range w.wf.Tasks {
+		cfg := task.Config.GetBaseConfig()
+		output, err := NewTaskOutput(result.Outputs, task.Id, cfg.Cloud, task.Type)
+		if err != nil {
+			return nil, err
+		}
+		outputs[task.Id] = *output
+	}
+
+	return outputs, nil
+}
+
+func (w *WorkflowDeployer) Destroy(ctx context.Context) error {
+	_, err := w.stack.Destroy(ctx, optdestroy.ProgressStreams(os.Stdout))
+	return err
+}
+
+func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
+	return func(ctx *pulumi.Context) error {
+		grouped := groupByProvider(w.wf.Tasks)
+
+		for provider, tasks := range grouped {
+			if err := w.deployToProvider(ctx, provider, tasks); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	}
+}
+
+func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider schema.CloudProvider, tasks []schema.Task) error {
+	reg, err := w.registrar(ctx, provider, w.wf.Id, w.stack.Name(), w.wf.Config.Region[provider])
+	if err != nil {
+		return err
+	}
+
+	for _, task := range tasks {
+		if err := w.deployTask(ctx, reg, task); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry, task schema.Task) error {
+	switch cfg := task.Config.(type) {
+	case *schema.FunctionConfig:
+		path, _ := cfg.GetPathAndHandler()
+
+		dir, err := w.paths.Stack(w.stack.Name())
+		if err != nil {
+			return err
+		}
+
+		// bundle the function code
+		bundlePath, err := w.bundler(path, filepath.Join(dir, "out", task.Id), cfg.Runtime, cfg.Cloud)
+		if err != nil {
+			return err
+		}
+
+		inp := pulumi.NewFileArchive(bundlePath)
+		// register the function with the provider's registry
+		return reg.DeployFunction(
+			ctx,
+			inp,
+			task.Id,
+			cfg,
+		)
+	case *schema.ContainerConfig:
+		return reg.DeployContainer(
+			ctx,
+			task.Id,
+			cfg,
+		)
+	default:
+		return errors.New("unsupported task config type")
+	}
+}
+
+func groupByProvider(tasks []schema.Task) map[schema.CloudProvider][]schema.Task {
+	providers := make(map[schema.CloudProvider][]schema.Task)
+	for _, task := range tasks {
+		cfg := task.Config.GetBaseConfig()
+		providers[cfg.Cloud] = append(providers[cfg.Cloud], task)
+	}
+	return providers
+}
