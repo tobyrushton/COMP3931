@@ -52,6 +52,9 @@ func (s *Stack) Destroy(ctx context.Context, opts ...optdestroy.Option) (auto.De
 }
 
 func (s *Stack) RemoveStack(ctx context.Context) error {
+	if s.inner == nil {
+		return errors.New("stack must be initialised")
+	}
 	return s.inner.Workspace().RemoveStack(ctx, s.inner.Name())
 }
 
