@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	publishing "cloud.google.com/go/eventarc/publishing/apiv1"
+	"cloud.google.com/go/eventarc/publishing/apiv1/publishingpb"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ecs"
@@ -29,11 +31,13 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 	"github.com/tobyrushton/COMP3931/pkg/workflow"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
+	"google.golang.org/api/run/v2"
 )
 
 const (
 	stackName   = "deploy"
 	projectName = "integration-test"
+	gcpRegion   = "europe-west1"
 )
 
 var (
@@ -69,7 +73,7 @@ func TestDeployWorkflow(t *testing.T) {
 			Config: schema.WorkflowConfig{
 				Region: map[schema.CloudProvider]string{
 					schema.CloudProviderAWS: "eu-west-2",
-					schema.CloudProviderGCP: "europe-west2",
+					schema.CloudProviderGCP: gcpRegion,
 				},
 			},
 			Tasks: []schema.Task{
@@ -137,6 +141,18 @@ func TestDeployWorkflow(t *testing.T) {
 						Timeout: 10,
 					},
 				},
+				{
+					Id:   "task6",
+					Type: schema.TaskTypeContainer,
+					Config: &schema.ContainerConfig{
+						BaseConfig: schema.BaseConfig{
+							Cloud:  "gcp",
+							Memory: 512,
+						},
+						Context: cwd + "/program",
+						CPU:     "256",
+					},
+				},
 			},
 		},
 		stack,
@@ -160,6 +176,8 @@ func TestDeployWorkflow(t *testing.T) {
 		} else { // testing contaienrs
 			if task.Cloud == "aws" {
 				testFargateExecution(t, &task)
+			} else if task.Cloud == "gcp" {
+				testGCPJobExecution(t, &task)
 			}
 		}
 	}
@@ -378,4 +396,63 @@ func testGCPFunctionExecution(t *testing.T, task *workflow.TaskOutput) {
 
 	// some handlers will return a \n while others wont, so just check prefix.
 	assert.True(t, strings.HasPrefix(string(buf[:n]), "Hello, World!"))
+}
+
+func testGCPJobExecution(t *testing.T, task *workflow.TaskOutput) {
+	t.Helper()
+
+	bID, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-bus-id", projectName, stackName, task.Id))
+	require.True(t, ok)
+
+	busId, ok := bID.(string)
+	require.True(t, ok)
+
+	jName, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-job", projectName, stackName, task.Id))
+	require.True(t, ok)
+
+	jobName, ok := jName.(string)
+	require.True(t, ok)
+
+	pubClient, err := publishing.NewPublisherClient(t.Context())
+	require.NoError(t, err)
+	defer pubClient.Close()
+
+	ce := map[string]any{
+		"id":          fmt.Sprintf("it-%d", time.Now().UnixNano()),
+		"source":      "integration-test",
+		"specversion": "1.0",
+		"type":        "google.cloud.pubsub.topic.v1.messagePublished",
+		"data": map[string]any{
+			"task": task.Id,
+		},
+	}
+
+	ceJSON, err := json.Marshal(ce)
+	require.NoError(t, err)
+
+	_, err = pubClient.Publish(t.Context(), &publishingpb.PublishRequest{
+		MessageBus: busId,
+		Format: &publishingpb.PublishRequest_JsonMessage{
+			JsonMessage: string(ceJSON),
+		},
+	})
+	require.NoError(t, err)
+
+	runSvc, err := run.NewService(t.Context())
+	require.NoError(t, err)
+
+	require.Eventually(t, func() bool {
+		job, err := runSvc.Projects.Locations.Jobs.Get(jobName).Do()
+		if err != nil {
+			return false
+		}
+
+		if job.LatestCreatedExecution == nil {
+			return false
+		}
+
+		terminalStatus := job.LatestCreatedExecution.CompletionStatus
+
+		return terminalStatus == "EXECUTION_SUCCEEDED"
+	}, 2*time.Minute, 5*time.Second, "job did not execute after publish")
 }
