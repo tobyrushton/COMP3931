@@ -150,7 +150,7 @@ func TestDeployWorkflow(t *testing.T) {
 							Memory: 512,
 						},
 						Context: cwd + "/program",
-						CPU:     "256",
+						CPU:     "1",
 					},
 				},
 			},

@@ -1,7 +1,9 @@
 package registry
 
 import (
+	"errors"
 	"fmt"
+	"os"
 
 	"github.com/pulumi/pulumi-command/sdk/go/command/local"
 	"github.com/pulumi/pulumi-docker/sdk/v4/go/docker"
@@ -60,7 +62,14 @@ func (r *GCPRegistry) DeployContainer(
 		return err
 	}
 
-	registryUrl := pulumi.Sprintf("%s-docker.pkg.dev/%s/%s", r.region, *project.ProjectId, r.repo.RepositoryId)
+	projectId := ""
+	if project.ProjectId != nil {
+		projectId = *project.ProjectId
+	} else if os.Getenv("GO_UNIT_TEST") == "" { // for testing we can just ignore this
+		return errors.New("google project id not found")
+	}
+
+	registryUrl := pulumi.Sprintf("%s-docker.pkg.dev/%s/%s", r.region, projectId, r.repo.RepositoryId)
 	registryHost := pulumi.Sprintf("%s-docker.pkg.dev", r.region)
 
 	// get access token
@@ -103,6 +112,12 @@ func (r *GCPRegistry) DeployContainer(
 				Containers: cloudrunv2.JobTemplateTemplateContainerArray{
 					&cloudrunv2.JobTemplateTemplateContainerArgs{
 						Image: img.ImageName,
+						Resources: &cloudrunv2.JobTemplateTemplateContainerResourcesArgs{
+							Limits: pulumi.ToStringMap(map[string]string{
+								"memory": fmt.Sprintf("%dMi", cfg.Memory),
+								"cpu":    cfg.CPU,
+							}),
+						},
 					},
 				},
 			},
@@ -122,7 +137,7 @@ func (r *GCPRegistry) DeployContainer(
 	}
 
 	_, err = cloudrunv2.NewJobIamMember(ctx, r.fmtNameId(id, "invoker"), &cloudrunv2.JobIamMemberArgs{
-		Project:  pulumi.String(*project.ProjectId),
+		Project:  pulumi.String(projectId),
 		Location: pulumi.String(r.region),
 		Role:     pulumi.String("roles/run.invoker"),
 		Name:     job.Name,
@@ -133,7 +148,7 @@ func (r *GCPRegistry) DeployContainer(
 	}
 
 	_, err = projects.NewIAMMember(ctx, r.fmtNameId(id, "token-creator"), &projects.IAMMemberArgs{
-		Project: pulumi.String(*project.ProjectId),
+		Project: pulumi.String(projectId),
 		Role:    pulumi.String("roles/iam.serviceAccountTokenCreator"),
 		Member:  pulumi.Sprintf("serviceAccount:service-%s@gcp-sa-eventarc.iam.gserviceaccount.com", project.Number),
 	})
@@ -150,7 +165,7 @@ func (r *GCPRegistry) DeployContainer(
 
 	// create the eventarc resources to trigger the job on pubsub events
 	bus, err := eventarc.NewMessageBus(ctx, r.fmtNameId(id, "bus"), &eventarc.MessageBusArgs{
-		Project:      pulumi.String(*project.ProjectId),
+		Project:      pulumi.String(projectId),
 		Location:     pulumi.String(r.region),
 		MessageBusId: pulumi.String(r.fmtNameId(id, "bus")),
 	})
@@ -159,7 +174,7 @@ func (r *GCPRegistry) DeployContainer(
 	}
 
 	pipeline, err := eventarc.NewPipeline(ctx, r.fmtNameId(id, "pipeline"), &eventarc.PipelineArgs{
-		Project:    pulumi.String(*project.ProjectId),
+		Project:    pulumi.String(projectId),
 		Location:   pulumi.String(r.region),
 		PipelineId: pulumi.String(r.fmtNameId(id, "pipeline")),
 		Destinations: eventarc.PipelineDestinationArray{
@@ -185,7 +200,7 @@ func (r *GCPRegistry) DeployContainer(
 	}
 
 	_, err = eventarc.NewEnrollment(ctx, r.fmtNameId(id, "enrollment"), &eventarc.EnrollmentArgs{
-		Project:      pulumi.String(*project.ProjectId),
+		Project:      pulumi.String(projectId),
 		Location:     pulumi.String(r.region),
 		EnrollmentId: pulumi.String(r.fmtNameId(id, "enrollment")),
 		MessageBus:   bus.Name,
