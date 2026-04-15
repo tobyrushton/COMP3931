@@ -21,6 +21,11 @@ func TestGCPBucketCreation(t *testing.T) {
 			return err
 		}
 
+		ep := ctx.GetCurrentExportMap()
+
+		_, exists := ep["test-test-test1-bucket"]
+		assert.True(t, exists)
+
 		return nil
 	}, pulumi.WithMocks("tests", "unit_tests", mockResourceMonitor(0)))
 
@@ -76,6 +81,11 @@ func TestGCPFunctionCreation(t *testing.T) {
 		if err != nil {
 			return err
 		}
+
+		ep := ctx.GetCurrentExportMap()
+
+		_, exists := ep["test-test-test1-url"]
+		assert.True(t, exists)
 
 		return nil
 	}, pulumi.WithMocks("tests", "unit_tests", mockResourceMonitor(0)))
@@ -136,6 +146,14 @@ func TestDeployContainer(t *testing.T) {
 		if err != nil {
 			return err
 		}
+
+		ep := ctx.GetCurrentExportMap()
+
+		_, exists := ep["test-test-test1-bus-id"]
+		assert.True(t, exists)
+
+		_, exists = ep["test-test-test1-job"]
+		assert.True(t, exists)
 
 		return nil
 	}, pulumi.WithMocks("tests", "unit_tests", mockResourceMonitor(0)))
