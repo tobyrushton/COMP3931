@@ -13,7 +13,8 @@ func TestValidSchema(t *testing.T) {
 			"region": {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
-			}
+			},
+			"bucket": "aws"
 		},
 		"tasks": [
 			{
@@ -63,7 +64,8 @@ func TestInvalidSchema(t *testing.T) {
 			"region": {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
-			}
+			},
+			"bucket": "aws"
 		},
 		"tasks": [
 			{
@@ -106,7 +108,8 @@ func TestInvalidScatter(t *testing.T) {
 			"region": {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
-			}
+			},
+			"bucket": "aws"
 		},
 		"tasks": [
 			{
@@ -157,7 +160,8 @@ func TestInvalidStart(t *testing.T) {
 			"region": {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
-			}
+			},
+			"bucket": "aws"
 		},
 		"tasks": [
 			{
@@ -203,7 +207,8 @@ func TestMultipleStartTasks(t *testing.T) {
 			"region": {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
-			}
+			},
+			"bucket": "aws"
 		},
 		"tasks": [
 			{
@@ -251,7 +256,8 @@ func TestInvalidRuntime(t *testing.T) {
 			"region": {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
-			}
+			},
+			"bucket": "aws"
 		},
 		"tasks": [
 			{
@@ -294,7 +300,8 @@ func TestInvalidMemory(t *testing.T) {
 			"region": {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
-			}
+			},
+			"bucket": "aws"
 		},
 		"tasks": [
 			{
@@ -341,7 +348,8 @@ func TestInvalidCpu(t *testing.T) {
 			"region": {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
-			}
+			},
+			"bucket": "aws"
 		},
 		"tasks": [
 			{
@@ -388,7 +396,8 @@ func TestInvalidTimeout(t *testing.T) {
 			"region": {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
-			}
+			},
+			"bucket": "aws"
 		},
 		"tasks": [
 			{
@@ -426,6 +435,54 @@ func TestInvalidTimeout(t *testing.T) {
 	assert.Nil(t, schema)
 	assert.NotNil(t, err)
 	assert.Contains(t, err.Error(), "Property 'tasks' does not match the schema")
+}
+
+func TestInvalidBucket(t *testing.T) {
+	schemaJSON := []byte(`{
+		"id": "test_schema",
+		"config": {
+			"region": {
+				"aws": "eu-west-1",
+				"gcp": "europe-west1"
+			},
+			"bucket": "invalid_bucket"
+		},
+		"tasks": [
+			{
+				"id": "task1",
+				"type": "function",
+				"config": {
+					"handler": "/path/to/resource",
+					"successors": ["task2"],
+					"start": true,
+					"cloud": "aws",
+					"runtime": "go",
+					"memory": 128,
+					"timeout": 10
+				},
+				"outputs": [{
+					"id": "output1",
+					"type": "array"
+				}]
+			},
+			{
+				"id": "task2",
+				"type": "container",
+				"config": {
+					"context": "/path/to/another/resource",
+					"successors": [],
+					"cloud": "aws",
+					"memory": 512,
+					"cpu": "256"
+				}
+			}
+		]
+	}`)
+
+	schema, err := NewSchema(schemaJSON)
+	assert.Nil(t, schema)
+	assert.NotNil(t, err)
+	assert.Contains(t, err.Error(), "Property 'config' does not match the schema")
 }
 
 func TestGetCorrectPathAndHandler(t *testing.T) {

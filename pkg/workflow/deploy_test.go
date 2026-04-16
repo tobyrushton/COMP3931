@@ -200,7 +200,7 @@ func TestErrNoRegistry(t *testing.T) {
 	)
 	assert.NoError(t, err)
 
-	err = d.deployToProvider(nil, schema.CloudProviderAWS, []schema.Task{})
+	err = d.deployToProvider(nil, schema.CloudProviderAWS, []schema.Task{}, false)
 
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, assert.AnError)
@@ -256,7 +256,9 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 					Type:   schema.TaskTypeContainer,
 				},
 			},
-			Config: schema.WorkflowConfig{},
+			Config: schema.WorkflowConfig{
+				Bucket: schema.CloudProviderAWS,
+			},
 		},
 		s.stack,
 		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack, region string) (registry.Registry, error) {
@@ -277,6 +279,7 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 
 	assert.Equal(s.T(), s.registry.DeployFunctionCallCount(), 2)
 	assert.Equal(s.T(), s.registry.DeployContainerCallCount(), 1)
+	assert.Equal(s.T(), 1, s.registry.DeployBucketCallCount())
 
 	_, _, id, cfg := s.registry.DeployFunctionArgsForCall(0)
 	assert.Equal(s.T(), "task1", id)
@@ -289,6 +292,9 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 	_, id, cCfg := s.registry.DeployContainerArgsForCall(0)
 	assert.Equal(s.T(), "task3", id)
 	assert.Equal(s.T(), task3config, cCfg)
+
+	_, bucketName := s.registry.DeployBucketArgsForCall(0)
+	assert.Equal(s.T(), "workflow", bucketName)
 }
 
 func TestWorkflowDepoyerTestSuite(t *testing.T) {
