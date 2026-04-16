@@ -413,6 +413,9 @@ func testGCPJobExecution(t *testing.T, task *task.TaskOutput) {
 	jobName, ok := jName.(string)
 	assert.True(t, ok)
 
+	// leave time for pipeline to start
+	time.Sleep(1 * time.Minute)
+
 	pubClient, err := publishing.NewPublisherClient(t.Context())
 	assert.NoError(t, err)
 	defer pubClient.Close()
