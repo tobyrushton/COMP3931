@@ -22,13 +22,9 @@
                             "type": "string"
                         }
                     }
-                },
-                "bucket": {
-                    "description": "The cloud provider to deploy the workflow bucket in",
-                    "enum": ["aws","gcp"]
                 }
             },
-            "required": ["region", "bucket"]
+            "required": ["region"]
         },
         "tasks": {
             "type": "array",
