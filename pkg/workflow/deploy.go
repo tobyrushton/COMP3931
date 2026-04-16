@@ -104,7 +104,9 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 		grouped := groupByProvider(w.wf.Tasks)
 
 		for provider, tasks := range grouped {
-			if err := w.deployToProvider(ctx, provider, tasks); err != nil {
+			deployBucket := w.wf.Config.Bucket == provider
+
+			if err := w.deployToProvider(ctx, provider, tasks, deployBucket); err != nil {
 				return err
 			}
 		}
@@ -113,7 +115,7 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 	}
 }
 
-func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider schema.CloudProvider, tasks []schema.Task) error {
+func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider schema.CloudProvider, tasks []schema.Task, deployBucket bool) error {
 	reg, err := w.registrar(ctx, provider, w.wf.Id, w.stack.Name(), w.wf.Config.Region[provider])
 	if err != nil {
 		return err
@@ -121,6 +123,12 @@ func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider schema
 
 	for _, task := range tasks {
 		if err := w.deployTask(ctx, reg, task); err != nil {
+			return err
+		}
+	}
+
+	if deployBucket {
+		if err := reg.DeployBucket(ctx, "workflow"); err != nil {
 			return err
 		}
 	}
