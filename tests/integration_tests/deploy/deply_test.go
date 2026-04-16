@@ -30,6 +30,7 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 	"github.com/tobyrushton/COMP3931/pkg/workflow"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/task"
 	"google.golang.org/api/run/v2"
 )
 
@@ -266,7 +267,7 @@ func TestMain(t *testing.M) {
 	os.Exit(c)
 }
 
-func testLambdaExecution(t *testing.T, task *workflow.TaskOutput) {
+func testLambdaExecution(t *testing.T, task *task.TaskOutput) {
 	t.Helper()
 
 	a, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s", projectName, stackName, task.Id))
@@ -296,7 +297,7 @@ func testLambdaExecution(t *testing.T, task *workflow.TaskOutput) {
 	assert.Equal(t, "Hello, World!", resPayload)
 }
 
-func testFargateExecution(t *testing.T, task *workflow.TaskOutput) {
+func testFargateExecution(t *testing.T, task *task.TaskOutput) {
 	t.Helper()
 
 	ta, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-task-arn", projectName, stackName, task.Id))
@@ -376,7 +377,7 @@ func testFargateExecution(t *testing.T, task *workflow.TaskOutput) {
 	assert.Equal(t, int32(0), aws.ToInt32(container.ExitCode))
 }
 
-func testGCPFunctionExecution(t *testing.T, task *workflow.TaskOutput) {
+func testGCPFunctionExecution(t *testing.T, task *task.TaskOutput) {
 	t.Helper()
 
 	a, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-url", projectName, stackName, task.Id))
@@ -397,7 +398,7 @@ func testGCPFunctionExecution(t *testing.T, task *workflow.TaskOutput) {
 	assert.True(t, strings.HasPrefix(string(buf[:n]), "Hello, World!"))
 }
 
-func testGCPJobExecution(t *testing.T, task *workflow.TaskOutput) {
+func testGCPJobExecution(t *testing.T, task *task.TaskOutput) {
 	t.Helper()
 
 	bID, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-bus-id", projectName, stackName, task.Id))
