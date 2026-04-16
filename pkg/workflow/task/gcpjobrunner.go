@@ -29,7 +29,7 @@ func NewGCPJobRunner(task *TaskOutput, projectName, stackName string) (*GCPJobRu
 	}, nil
 }
 
-func (r *GCPJobRunner) Run(ctx context.Context) (map[string]any, error) {
+func (r *GCPJobRunner) Run(ctx context.Context, inputs map[string]any) (map[string]any, error) {
 	runSvc, err := run.NewService(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create Cloud Run service: %w", err)

@@ -402,6 +402,6 @@ func testGCPJobExecution(t *testing.T, tk *task.TaskOutput) {
 	runner, err := task.NewGCPJobRunner(tk, "integration-test", "deploy")
 	assert.NoError(t, err)
 
-	_, err = runner.Run(t.Context())
+	_, err = runner.Run(t.Context(), nil)
 	assert.NoError(t, err)
 }

@@ -75,7 +75,7 @@ func NewFargateRunner(task *TaskOutput, projectName, stackName string) (*Fargate
 	}, nil
 }
 
-func (r *FargateRunner) Run(ctx context.Context) (map[string]any, error) {
+func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[string]any, error) {
 	cfg, err := config.LoadDefaultConfig(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load AWS config: %w", err)

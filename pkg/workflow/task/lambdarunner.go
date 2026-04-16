@@ -25,7 +25,7 @@ func NewLambdaRunner(task *TaskOutput, projectName, stackName string) (*LambdaRu
 	return &LambdaRunner{arn: arnStr}, nil
 }
 
-func (r *LambdaRunner) Run(ctx context.Context) (map[string]any, error) {
+func (r *LambdaRunner) Run(ctx context.Context, inputs map[string]any) (map[string]any, error) {
 	cfg, err := config.LoadDefaultConfig(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load AWS config: %w", err)

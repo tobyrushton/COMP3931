@@ -25,7 +25,7 @@ func NewGCPFunctionRunner(task *TaskOutput, projectName, stackName string) (*GCP
 	return &GCPFunctionRunner{url: url}, nil
 }
 
-func (r *GCPFunctionRunner) Run(ctx context.Context) (map[string]any, error) {
+func (r *GCPFunctionRunner) Run(ctx context.Context, inputs map[string]any) (map[string]any, error) {
 	res, err := http.Get(r.url)
 	if err != nil {
 		return nil, fmt.Errorf("failed to invoke GCP function: %w", err)
