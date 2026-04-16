@@ -10,21 +10,10 @@ import (
 )
 
 type GCPJobRunner struct {
-	busId   string
 	jobName string
 }
 
 func NewGCPJobRunner(task *TaskOutput, projectName, stackName string) (*GCPJobRunner, error) {
-	bID, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-bus-id", projectName, stackName, task.Id))
-	if !ok {
-		return nil, fmt.Errorf("output not found for task %s", task.Id)
-	}
-
-	busId, ok := bID.(string)
-	if !ok {
-		return nil, fmt.Errorf("output for task %s is not a string", task.Id)
-	}
-
 	jName, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-job", projectName, stackName, task.Id))
 	if !ok {
 		return nil, fmt.Errorf("output not found for task %s", task.Id)
@@ -36,7 +25,6 @@ func NewGCPJobRunner(task *TaskOutput, projectName, stackName string) (*GCPJobRu
 	}
 
 	return &GCPJobRunner{
-		busId:   busId,
 		jobName: jobName,
 	}, nil
 }

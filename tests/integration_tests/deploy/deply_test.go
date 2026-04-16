@@ -13,8 +13,6 @@ import (
 	"testing"
 	"time"
 
-	publishing "cloud.google.com/go/eventarc/publishing/apiv1"
-	"cloud.google.com/go/eventarc/publishing/apiv1/publishingpb"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ecs"
@@ -31,7 +29,6 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/workflow"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/task"
-	"google.golang.org/api/run/v2"
 )
 
 const (
@@ -398,65 +395,12 @@ func testGCPFunctionExecution(t *testing.T, task *task.TaskOutput) {
 	assert.True(t, strings.HasPrefix(string(buf[:n]), "Hello, World!"))
 }
 
-func testGCPJobExecution(t *testing.T, task *task.TaskOutput) {
+func testGCPJobExecution(t *testing.T, tk *task.TaskOutput) {
 	t.Helper()
 
-	bID, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-bus-id", projectName, stackName, task.Id))
-	assert.True(t, ok)
-
-	busId, ok := bID.(string)
-	assert.True(t, ok)
-
-	jName, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-job", projectName, stackName, task.Id))
-	assert.True(t, ok)
-
-	jobName, ok := jName.(string)
-	assert.True(t, ok)
-
-	// leave time for pipeline to start
-	time.Sleep(1 * time.Minute)
-
-	pubClient, err := publishing.NewPublisherClient(t.Context())
-	assert.NoError(t, err)
-	defer pubClient.Close()
-
-	ce := map[string]any{
-		"id":          fmt.Sprintf("it-%d", time.Now().UnixNano()),
-		"source":      "integration-test",
-		"specversion": "1.0",
-		"type":        "google.cloud.pubsub.topic.v1.messagePublished",
-		"data": map[string]any{
-			"task": task.Id,
-		},
-	}
-
-	ceJSON, err := json.Marshal(ce)
+	runner, err := task.NewGCPJobRunner(tk, "integration-test", "deploy")
 	assert.NoError(t, err)
 
-	publishRes, err := pubClient.Publish(t.Context(), &publishingpb.PublishRequest{
-		MessageBus: busId,
-		Format: &publishingpb.PublishRequest_JsonMessage{
-			JsonMessage: string(ceJSON),
-		},
-	})
+	_, err = runner.Run(t.Context())
 	assert.NoError(t, err)
-	t.Logf("Publish response: %v", publishRes)
-
-	runSvc, err := run.NewService(t.Context())
-	assert.NoError(t, err)
-
-	assert.Eventually(t, func() bool {
-		job, err := runSvc.Projects.Locations.Jobs.Get(jobName).Do()
-		if err != nil {
-			return false
-		}
-
-		if job.LatestCreatedExecution == nil {
-			return false
-		}
-
-		terminalStatus := job.LatestCreatedExecution.CompletionStatus
-
-		return terminalStatus == "EXECUTION_SUCCEEDED"
-	}, 4*time.Minute, 5*time.Second, "job did not execute after publish")
 }
