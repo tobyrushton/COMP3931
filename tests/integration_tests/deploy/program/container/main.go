@@ -1,7 +1,53 @@
 package main
 
-import "fmt"
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"os"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+)
+
+type Inputs struct {
+	Message      string `json:"message"`
+	BucketRegion string `json:"bucketRegion"`
+	BucketName   string `json:"bucketName"`
+	BucketKey    string `json:"bucketKey"`
+	BucketType   string `json:"bucketType"`
+}
 
 func main() {
-	fmt.Println("Hello, World!")
+	rawInputs := os.Getenv("INPUTS")
+	if rawInputs == "" {
+		os.Exit(0)
+	}
+
+	var i Inputs
+	err := json.Unmarshal([]byte(rawInputs), &i)
+	if err != nil {
+		panic(err)
+	}
+
+	if i.BucketType == "aws" {
+		cfg, err := config.LoadDefaultConfig(context.Background(), config.WithRegion(i.BucketRegion))
+		if err != nil {
+			panic(err)
+		}
+
+		jsonBytes, err := json.Marshal(map[string]string{"message": i.Message})
+
+		client := s3.NewFromConfig(cfg)
+		_, err = client.PutObject(context.Background(), &s3.PutObjectInput{
+			Bucket:      aws.String(i.BucketName),
+			Key:         aws.String(i.BucketKey),
+			Body:        bytes.NewReader(jsonBytes),
+			ContentType: aws.String("application/json"),
+		})
+		if err != nil {
+			panic(err)
+		}
+	}
 }

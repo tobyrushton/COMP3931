@@ -18,6 +18,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/ecs"
 	"github.com/aws/aws-sdk-go-v2/service/ecs/types"
 	"github.com/aws/aws-sdk-go-v2/service/lambda"
+	"github.com/google/uuid"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
@@ -308,6 +309,18 @@ func TestReceiveInputsOutputs(t *testing.T) {
 						Timeout: 10,
 					},
 				},
+				{
+					Id:   "task3",
+					Type: schema.TaskTypeContainer,
+					Config: &schema.ContainerConfig{
+						BaseConfig: schema.BaseConfig{
+							Cloud:  "aws",
+							Memory: 512,
+						},
+						Context: cwd + "/program",
+						CPU:     "256",
+					},
+				},
 			},
 		},
 		stack,
@@ -322,12 +335,20 @@ func TestReceiveInputsOutputs(t *testing.T) {
 	assert.NoError(t, err)
 
 	for _, tsk := range outputs {
+		inputs := map[string]any{
+			"message": "Hello, Workflow!",
+		}
+		if tsk.Type == schema.TaskTypeContainer {
+			inputs["bucketRegion"] = "eu-west-2"
+			inputs["bucketType"] = "aws"
+			inputs["bucketKey"] = uuid.New().String() + ".json"
+			inputs["bucketName"] = "integration-test-inputs-outputs-workflow-bucket"
+		}
+
 		r, err := task.NewRunner(&tsk, "integration-test", "inputs-outputs")
 		assert.NoError(t, err)
 
-		o, err := r.Run(t.Context(), map[string]any{
-			"message": "Hello, Workflow!",
-		})
+		o, err := r.Run(t.Context(), inputs)
 		assert.NoError(t, err)
 
 		message, exists := o["message"]

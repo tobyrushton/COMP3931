@@ -2,6 +2,7 @@ package task
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -9,6 +10,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ecs"
 	"github.com/aws/aws-sdk-go-v2/service/ecs/types"
+	"github.com/tobyrushton/COMP3931/pkg/schema"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/bucket"
 )
 
 type FargateRunner struct {
@@ -83,7 +86,7 @@ func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[str
 
 	client := ecs.NewFromConfig(cfg)
 
-	output, err := client.RunTask(ctx, &ecs.RunTaskInput{
+	input := &ecs.RunTaskInput{
 		Cluster:        aws.String(r.clusterArn),
 		TaskDefinition: aws.String(r.taskArn),
 		LaunchType:     types.LaunchTypeFargate,
@@ -94,7 +97,29 @@ func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[str
 				AssignPublicIp: types.AssignPublicIpEnabled,
 			},
 		},
-	})
+	}
+
+	if inputs != nil {
+		inputsJson, err := json.Marshal(inputs)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal inputs: %w", err)
+		}
+		input.Overrides = &types.TaskOverride{
+			ContainerOverrides: []types.ContainerOverride{
+				{
+					Name: aws.String("my-app"),
+					Environment: []types.KeyValuePair{
+						{
+							Name:  aws.String("INPUTS"),
+							Value: aws.String(string(inputsJson)),
+						},
+					},
+				},
+			},
+		}
+	}
+
+	output, err := client.RunTask(ctx, input)
 	if err != nil {
 		return nil, fmt.Errorf("failed to run Fargate task: %w", err)
 	}
@@ -145,6 +170,18 @@ func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[str
 		return nil, fmt.Errorf("task failed with exit code %d", aws.ToInt32(container.ExitCode))
 	}
 
-	// TODO: manage outputs for containers
-	return nil, nil
+	bucketName := inputs["bucketName"].(string)
+	bucketKey := inputs["bucketKey"].(string)
+	bucketType := inputs["bucketType"].(string)
+	if bucketName == "" || bucketKey == "" || bucketType == "" {
+		return nil, nil
+	}
+
+	bucket, err := bucket.NewBucket(ctx, schema.CloudProvider(bucketType), bucketName)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open bucket: %w", err)
+	}
+	defer bucket.Close()
+
+	return bucket.GetOutput(ctx, bucketKey)
 }
