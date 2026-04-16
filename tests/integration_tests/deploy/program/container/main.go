@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 
+	"cloud.google.com/go/storage"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -31,7 +32,8 @@ func main() {
 		panic(err)
 	}
 
-	if i.BucketType == "aws" {
+	switch i.BucketType {
+	case "aws":
 		cfg, err := config.LoadDefaultConfig(context.Background(), config.WithRegion(i.BucketRegion))
 		if err != nil {
 			panic(err)
@@ -47,6 +49,23 @@ func main() {
 			ContentType: aws.String("application/json"),
 		})
 		if err != nil {
+			panic(err)
+		}
+	case "gcp":
+		client, err := storage.NewClient(context.Background())
+		if err != nil {
+			panic(err)
+		}
+		defer client.Close()
+
+		writer := client.Bucket(i.BucketName).Object(i.BucketKey).NewWriter(context.Background())
+		writer.ContentType = "application/json"
+
+		if err := json.NewEncoder(writer).Encode(map[string]string{"message": i.Message}); err != nil {
+			panic(err)
+		}
+
+		if err := writer.Close(); err != nil {
 			panic(err)
 		}
 	}
