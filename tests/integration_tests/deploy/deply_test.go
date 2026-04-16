@@ -251,6 +251,97 @@ func TestDeployBuckets(t *testing.T) {
 	assert.NoError(t, err)
 }
 
+func TestReceiveInputsOutputs(t *testing.T) {
+	t.Parallel()
+
+	cwd, err := os.Getwd()
+	assert.NoError(t, err)
+
+	oldArgs := os.Args
+	defer func() {
+		os.Args = oldArgs
+	}()
+	os.Args = []string{filepath.Join(cwd, "test.exe")}
+
+	paths, err := paths.New()
+	assert.NoError(t, err)
+
+	stack := stack.NewStack()
+
+	wd, err := workflow.NewWorkflowDeployer(
+		t.Context(),
+		schema.Workflow{
+			Id: projectName,
+			Config: schema.WorkflowConfig{
+				Region: map[schema.CloudProvider]string{
+					schema.CloudProviderAWS: "eu-west-2",
+					schema.CloudProviderGCP: "europe-west2",
+				},
+				Bucket: schema.CloudProviderAWS,
+			},
+			Tasks: []schema.Task{
+				{
+					Id:   "task1",
+					Type: schema.TaskTypeFunction,
+					Config: &schema.FunctionConfig{
+						BaseConfig: schema.BaseConfig{
+							Cloud:      "aws",
+							Memory:     128,
+							Successors: &[]string{"task2"},
+							Start:      &boolTrue,
+						},
+						Runtime: "go",
+						Handler: cwd + "/program",
+						Timeout: 10,
+					},
+				},
+				{
+					Id:   "task2",
+					Type: schema.TaskTypeFunction,
+					Config: &schema.FunctionConfig{
+						BaseConfig: schema.BaseConfig{
+							Cloud:  "gcp",
+							Memory: 128,
+						},
+						Runtime: "go126",
+						Handler: cwd + "/program/gcp/HelloWorld",
+						Timeout: 10,
+					},
+				},
+			},
+		},
+		stack,
+		registry.NewRegistry,
+		bundler.Bundle,
+		paths,
+		"inputs-outputs",
+	)
+	assert.NoError(t, err)
+
+	outputs, err := wd.Deploy(t.Context())
+	assert.NoError(t, err)
+
+	for _, tsk := range outputs {
+		r, err := task.NewRunner(&tsk, "integration-test", "inputs-outputs")
+		assert.NoError(t, err)
+
+		o, err := r.Run(t.Context(), map[string]any{
+			"message": "Hello, Workflow!",
+		})
+		assert.NoError(t, err)
+
+		message, exists := o["message"]
+		assert.True(t, exists)
+		assert.Equal(t, "Hello, Workflow!", message)
+	}
+
+	err = wd.Destroy(t.Context())
+	assert.NoError(t, err)
+
+	err = stack.RemoveStack(t.Context())
+	assert.NoError(t, err)
+}
+
 func TestMain(t *testing.M) {
 	c := t.Run()
 

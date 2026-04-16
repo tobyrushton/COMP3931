@@ -34,10 +34,10 @@ func (r *GCPFunctionRunner) Run(ctx context.Context, inputs map[string]any) (map
 		if err != nil {
 			return nil, fmt.Errorf("failed to marshal input: %w", err)
 		}
-		inputBody = io.NopCloser(bytes.NewReader(payload))
+		inputBody = bytes.NewReader(payload)
 	}
 
-	req, err := http.NewRequest(http.MethodGet, r.url, inputBody)
+	req, err := http.NewRequest(http.MethodPost, r.url, inputBody)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create HTTP request: %w", err)
 	}
