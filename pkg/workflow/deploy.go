@@ -14,6 +14,7 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/registry"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/task"
 )
 
 type WorkflowDeployer struct {
@@ -73,21 +74,21 @@ func NewWorkflowDeployer(
 	return w, nil
 }
 
-func (w *WorkflowDeployer) Deploy(ctx context.Context) (OutputMap, error) {
+func (w *WorkflowDeployer) Deploy(ctx context.Context) (task.OutputMap, error) {
 	result, err := w.stack.Up(ctx, optup.ProgressStreams(os.Stdout))
 	if err != nil {
 		return nil, err
 	}
 
-	outputs := make(OutputMap)
+	outputs := make(task.OutputMap)
 
-	for _, task := range w.wf.Tasks {
-		cfg := task.Config.GetBaseConfig()
-		output, err := NewTaskOutput(result.Outputs, task.Id, cfg.Cloud, task.Type)
+	for _, t := range w.wf.Tasks {
+		cfg := t.Config.GetBaseConfig()
+		output, err := task.NewTaskOutput(result.Outputs, t.Id, cfg.Cloud, t.Type)
 		if err != nil {
 			return nil, err
 		}
-		outputs[task.Id] = *output
+		outputs[t.Id] = *output
 	}
 
 	return outputs, nil
@@ -103,7 +104,9 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 		grouped := groupByProvider(w.wf.Tasks)
 
 		for provider, tasks := range grouped {
-			if err := w.deployToProvider(ctx, provider, tasks); err != nil {
+			deployBucket := w.wf.Config.Bucket == provider
+
+			if err := w.deployToProvider(ctx, provider, tasks, deployBucket); err != nil {
 				return err
 			}
 		}
@@ -112,7 +115,7 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 	}
 }
 
-func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider schema.CloudProvider, tasks []schema.Task) error {
+func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider schema.CloudProvider, tasks []schema.Task, deployBucket bool) error {
 	reg, err := w.registrar(ctx, provider, w.wf.Id, w.stack.Name(), w.wf.Config.Region[provider])
 	if err != nil {
 		return err
@@ -120,6 +123,12 @@ func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider schema
 
 	for _, task := range tasks {
 		if err := w.deployTask(ctx, reg, task); err != nil {
+			return err
+		}
+	}
+
+	if deployBucket {
+		if err := reg.DeployBucket(ctx, "workflow"); err != nil {
 			return err
 		}
 	}

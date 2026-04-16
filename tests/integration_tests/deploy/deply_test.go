@@ -13,8 +13,6 @@ import (
 	"testing"
 	"time"
 
-	publishing "cloud.google.com/go/eventarc/publishing/apiv1"
-	"cloud.google.com/go/eventarc/publishing/apiv1/publishingpb"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ecs"
@@ -30,7 +28,7 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 	"github.com/tobyrushton/COMP3931/pkg/workflow"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
-	"google.golang.org/api/run/v2"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/task"
 )
 
 const (
@@ -74,6 +72,7 @@ func TestDeployWorkflow(t *testing.T) {
 					schema.CloudProviderAWS: "eu-west-2",
 					schema.CloudProviderGCP: gcpRegion,
 				},
+				Bucket: schema.CloudProviderAWS,
 			},
 			Tasks: []schema.Task{
 				{
@@ -266,7 +265,7 @@ func TestMain(t *testing.M) {
 	os.Exit(c)
 }
 
-func testLambdaExecution(t *testing.T, task *workflow.TaskOutput) {
+func testLambdaExecution(t *testing.T, task *task.TaskOutput) {
 	t.Helper()
 
 	a, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s", projectName, stackName, task.Id))
@@ -296,7 +295,7 @@ func testLambdaExecution(t *testing.T, task *workflow.TaskOutput) {
 	assert.Equal(t, "Hello, World!", resPayload)
 }
 
-func testFargateExecution(t *testing.T, task *workflow.TaskOutput) {
+func testFargateExecution(t *testing.T, task *task.TaskOutput) {
 	t.Helper()
 
 	ta, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-task-arn", projectName, stackName, task.Id))
@@ -376,7 +375,7 @@ func testFargateExecution(t *testing.T, task *workflow.TaskOutput) {
 	assert.Equal(t, int32(0), aws.ToInt32(container.ExitCode))
 }
 
-func testGCPFunctionExecution(t *testing.T, task *workflow.TaskOutput) {
+func testGCPFunctionExecution(t *testing.T, task *task.TaskOutput) {
 	t.Helper()
 
 	a, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-url", projectName, stackName, task.Id))
@@ -397,62 +396,12 @@ func testGCPFunctionExecution(t *testing.T, task *workflow.TaskOutput) {
 	assert.True(t, strings.HasPrefix(string(buf[:n]), "Hello, World!"))
 }
 
-func testGCPJobExecution(t *testing.T, task *workflow.TaskOutput) {
+func testGCPJobExecution(t *testing.T, tk *task.TaskOutput) {
 	t.Helper()
 
-	bID, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-bus-id", projectName, stackName, task.Id))
-	assert.True(t, ok)
-
-	busId, ok := bID.(string)
-	assert.True(t, ok)
-
-	jName, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-job", projectName, stackName, task.Id))
-	assert.True(t, ok)
-
-	jobName, ok := jName.(string)
-	assert.True(t, ok)
-
-	pubClient, err := publishing.NewPublisherClient(t.Context())
-	assert.NoError(t, err)
-	defer pubClient.Close()
-
-	ce := map[string]any{
-		"id":          fmt.Sprintf("it-%d", time.Now().UnixNano()),
-		"source":      "integration-test",
-		"specversion": "1.0",
-		"type":        "google.cloud.pubsub.topic.v1.messagePublished",
-		"data": map[string]any{
-			"task": task.Id,
-		},
-	}
-
-	ceJSON, err := json.Marshal(ce)
+	runner, err := task.NewGCPJobRunner(tk, "integration-test", "deploy")
 	assert.NoError(t, err)
 
-	publishRes, err := pubClient.Publish(t.Context(), &publishingpb.PublishRequest{
-		MessageBus: busId,
-		Format: &publishingpb.PublishRequest_JsonMessage{
-			JsonMessage: string(ceJSON),
-		},
-	})
+	_, err = runner.Run(t.Context())
 	assert.NoError(t, err)
-	t.Logf("Publish response: %v", publishRes)
-
-	runSvc, err := run.NewService(t.Context())
-	assert.NoError(t, err)
-
-	assert.Eventually(t, func() bool {
-		job, err := runSvc.Projects.Locations.Jobs.Get(jobName).Do()
-		if err != nil {
-			return false
-		}
-
-		if job.LatestCreatedExecution == nil {
-			return false
-		}
-
-		terminalStatus := job.LatestCreatedExecution.CompletionStatus
-
-		return terminalStatus == "EXECUTION_SUCCEEDED"
-	}, 4*time.Minute, 5*time.Second, "job did not execute after publish")
 }
