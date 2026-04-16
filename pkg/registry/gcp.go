@@ -11,10 +11,7 @@ import (
 	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/cloudfunctionsv2"
 	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/cloudrun"
 	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/cloudrunv2"
-	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/eventarc"
 	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/organizations"
-	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/projects"
-	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/serviceaccount"
 	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/storage"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
@@ -127,92 +124,7 @@ func (r *GCPRegistry) DeployContainer(
 		return err
 	}
 
-	// create service account for job execution and grant necessary permissions
-	execSa, err := serviceaccount.NewAccount(ctx, r.fmtNameId(id, "exec-sa"), &serviceaccount.AccountArgs{
-		AccountId:   pulumi.String(fmt.Sprintf("%s-%s-exec-sa", r.stackName, id)),
-		DisplayName: pulumi.String(r.fmtNameId(id, "exec-sa")),
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = cloudrunv2.NewJobIamMember(ctx, r.fmtNameId(id, "invoker"), &cloudrunv2.JobIamMemberArgs{
-		Project:  pulumi.String(projectId),
-		Location: pulumi.String(r.region),
-		Role:     pulumi.String("roles/run.invoker"),
-		Name:     job.Name,
-		Member:   pulumi.Sprintf("serviceAccount:%s", execSa.Email),
-	})
-	if err != nil {
-		return err
-	}
-
-	_, err = projects.NewIAMMember(ctx, r.fmtNameId(id, "token-creator"), &projects.IAMMemberArgs{
-		Project: pulumi.String(projectId),
-		Role:    pulumi.String("roles/iam.serviceAccountTokenCreator"),
-		Member:  pulumi.Sprintf("serviceAccount:service-%s@gcp-sa-eventarc.iam.gserviceaccount.com", project.Number),
-	})
-	if err != nil {
-		return err
-	}
-
-	jobRunURI := pulumi.Sprintf(
-		"https://%s-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/%s/jobs/%s:run",
-		r.region,
-		project.Number,
-		job.Name,
-	)
-
-	// create the eventarc resources to trigger the job on pubsub events
-	bus, err := eventarc.NewMessageBus(ctx, r.fmtNameId(id, "bus"), &eventarc.MessageBusArgs{
-		Project:      pulumi.String(projectId),
-		Location:     pulumi.String(r.region),
-		MessageBusId: pulumi.String(r.fmtNameId(id, "bus")),
-	})
-	if err != nil {
-		return err
-	}
-
-	pipeline, err := eventarc.NewPipeline(ctx, r.fmtNameId(id, "pipeline"), &eventarc.PipelineArgs{
-		Project:    pulumi.String(projectId),
-		Location:   pulumi.String(r.region),
-		PipelineId: pulumi.String(r.fmtNameId(id, "pipeline")),
-		Destinations: eventarc.PipelineDestinationArray{
-			&eventarc.PipelineDestinationArgs{
-				HttpEndpoint: &eventarc.PipelineDestinationHttpEndpointArgs{
-					Uri:                    jobRunURI,
-					MessageBindingTemplate: pulumi.String(`{"body": ""}`),
-				},
-				AuthenticationConfig: &eventarc.PipelineDestinationAuthenticationConfigArgs{
-					OauthToken: &eventarc.PipelineDestinationAuthenticationConfigOauthTokenArgs{
-						ServiceAccount: execSa.Email,
-						Scope:          pulumi.String("https://www.googleapis.com/auth/cloud-platform"),
-					},
-				},
-			},
-		},
-		InputPayloadFormat: &eventarc.PipelineInputPayloadFormatArgs{
-			Json: &eventarc.PipelineInputPayloadFormatJsonArgs{},
-		},
-	}, pulumi.DependsOn([]pulumi.Resource{bus, job}))
-	if err != nil {
-		return err
-	}
-
-	_, err = eventarc.NewEnrollment(ctx, r.fmtNameId(id, "enrollment"), &eventarc.EnrollmentArgs{
-		Project:      pulumi.String(projectId),
-		Location:     pulumi.String(r.region),
-		EnrollmentId: pulumi.String(r.fmtNameId(id, "enrollment")),
-		MessageBus:   bus.Name,
-		Destination:  pipeline.Name,
-		CelMatch:     pulumi.String("message.type == 'google.cloud.pubsub.topic.v1.messagePublished'"),
-	}, pulumi.DependsOn([]pulumi.Resource{pipeline}))
-	if err != nil {
-		return err
-	}
-
 	// export what's required to trigger the job
-	ctx.Export(r.fmtNameId(id, "bus-id"), bus.ID())
 	ctx.Export(r.fmtNameId(id, "job"), job.ID())
 
 	return nil
