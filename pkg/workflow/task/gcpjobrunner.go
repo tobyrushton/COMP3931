@@ -14,7 +14,7 @@ type GCPJobRunner struct {
 	jobName string
 }
 
-func NewGCPJobRunner(task *TaskOutput, projectName, stackName string) (Runner, error) {
+func NewGCPJobRunner(task *TaskOutput, projectName, stackName string) (*GCPJobRunner, error) {
 	bID, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-bus-id", projectName, stackName, task.Id))
 	if !ok {
 		return nil, fmt.Errorf("output not found for task %s", task.Id)

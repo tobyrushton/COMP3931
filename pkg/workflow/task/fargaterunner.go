@@ -18,7 +18,7 @@ type FargateRunner struct {
 	sgId       string
 }
 
-func NewFargateRunner(task *TaskOutput, projectName, stackName string) (Runner, error) {
+func NewFargateRunner(task *TaskOutput, projectName, stackName string) (*FargateRunner, error) {
 	ta, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-task-arn", projectName, stackName, task.Id))
 	if !ok {
 		return nil, fmt.Errorf("output not found for task %s", task.Id)
