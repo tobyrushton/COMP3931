@@ -1,9 +1,11 @@
 package task
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 )
 
@@ -26,7 +28,21 @@ func NewGCPFunctionRunner(task *TaskOutput, projectName, stackName string) (*GCP
 }
 
 func (r *GCPFunctionRunner) Run(ctx context.Context, inputs map[string]any) (map[string]any, error) {
-	res, err := http.Get(r.url)
+	var inputBody io.Reader
+	if inputs != nil {
+		payload, err := json.Marshal(inputs)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal input: %w", err)
+		}
+		inputBody = io.NopCloser(bytes.NewReader(payload))
+	}
+
+	req, err := http.NewRequest(http.MethodGet, r.url, inputBody)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create HTTP request: %w", err)
+	}
+
+	res, err := http.DefaultClient.Do(req.WithContext(ctx))
 	if err != nil {
 		return nil, fmt.Errorf("failed to invoke GCP function: %w", err)
 	}
