@@ -170,6 +170,9 @@ func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[str
 		return nil, fmt.Errorf("task failed with exit code %d", aws.ToInt32(container.ExitCode))
 	}
 
+	if inputs == nil {
+		return nil, nil
+	}
 	bucketName := inputs["bucketName"].(string)
 	bucketKey := inputs["bucketKey"].(string)
 	bucketType := inputs["bucketType"].(string)

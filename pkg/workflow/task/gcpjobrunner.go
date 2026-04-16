@@ -77,6 +77,9 @@ func (r *GCPJobRunner) Run(ctx context.Context, inputs map[string]any) (map[stri
 		return nil, fmt.Errorf("job execution failed: %w", err)
 	}
 
+	if inputs == nil {
+		return nil, nil
+	}
 	bucketName := inputs["bucketName"].(string)
 	bucketKey := inputs["bucketKey"].(string)
 	bucketType := inputs["bucketType"].(string)
