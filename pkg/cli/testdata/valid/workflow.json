@@ -4,8 +4,7 @@
     "config": {
         "region": {
             "aws": "eu-west-1"
-        },
-        "bucket": "aws"
+        }
     },
     "tasks": [{
         "id": "task1",

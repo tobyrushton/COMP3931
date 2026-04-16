@@ -20,13 +20,11 @@ This file is defined in the root of your project and contains the definition for
 ```json
 {
     "region": Map<str, str>
-    "bucket": "aws" |"gcp"
 }
 ```
 
 ### Properties
 - **region**: the region that the workflow should be deployed to for each cloud platform.
-- **bucket**: an enum representing the cloud platform that the bucket associated with the workflow should be deployed to.
 
 ## Task
 ```json

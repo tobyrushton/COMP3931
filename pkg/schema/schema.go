@@ -18,7 +18,6 @@ type Workflow struct {
 
 type WorkflowConfig struct {
 	Region map[CloudProvider]string `json:"region"`
-	Bucket CloudProvider            `json:"bucket"`
 }
 
 type Task struct {

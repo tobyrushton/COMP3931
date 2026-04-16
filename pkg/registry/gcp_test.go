@@ -149,7 +149,10 @@ func TestDeployContainer(t *testing.T) {
 
 		ep := ctx.GetCurrentExportMap()
 
-		_, exists := ep["test-test-test1-job"]
+		_, exists := ep["test-test-test1-bus-id"]
+		assert.True(t, exists)
+
+		_, exists = ep["test-test-test1-job"]
 		assert.True(t, exists)
 
 		return nil
