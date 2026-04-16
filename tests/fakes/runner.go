@@ -9,22 +9,24 @@ import (
 )
 
 type FakeRunner struct {
-	RunStub        func(context.Context) error
+	RunStub        func(context.Context) (map[string]any, error)
 	runMutex       sync.RWMutex
 	runArgsForCall []struct {
 		arg1 context.Context
 	}
 	runReturns struct {
-		result1 error
+		result1 map[string]any
+		result2 error
 	}
 	runReturnsOnCall map[int]struct {
-		result1 error
+		result1 map[string]any
+		result2 error
 	}
 	invocations      map[string][][]interface{}
 	invocationsMutex sync.RWMutex
 }
 
-func (fake *FakeRunner) Run(arg1 context.Context) error {
+func (fake *FakeRunner) Run(arg1 context.Context) (map[string]any, error) {
 	fake.runMutex.Lock()
 	ret, specificReturn := fake.runReturnsOnCall[len(fake.runArgsForCall)]
 	fake.runArgsForCall = append(fake.runArgsForCall, struct {
@@ -38,9 +40,9 @@ func (fake *FakeRunner) Run(arg1 context.Context) error {
 		return stub(arg1)
 	}
 	if specificReturn {
-		return ret.result1
+		return ret.result1, ret.result2
 	}
-	return fakeReturns.result1
+	return fakeReturns.result1, fakeReturns.result2
 }
 
 func (fake *FakeRunner) RunCallCount() int {
@@ -49,7 +51,7 @@ func (fake *FakeRunner) RunCallCount() int {
 	return len(fake.runArgsForCall)
 }
 
-func (fake *FakeRunner) RunCalls(stub func(context.Context) error) {
+func (fake *FakeRunner) RunCalls(stub func(context.Context) (map[string]any, error)) {
 	fake.runMutex.Lock()
 	defer fake.runMutex.Unlock()
 	fake.RunStub = stub
@@ -62,27 +64,30 @@ func (fake *FakeRunner) RunArgsForCall(i int) context.Context {
 	return argsForCall.arg1
 }
 
-func (fake *FakeRunner) RunReturns(result1 error) {
+func (fake *FakeRunner) RunReturns(result1 map[string]any, result2 error) {
 	fake.runMutex.Lock()
 	defer fake.runMutex.Unlock()
 	fake.RunStub = nil
 	fake.runReturns = struct {
-		result1 error
-	}{result1}
+		result1 map[string]any
+		result2 error
+	}{result1, result2}
 }
 
-func (fake *FakeRunner) RunReturnsOnCall(i int, result1 error) {
+func (fake *FakeRunner) RunReturnsOnCall(i int, result1 map[string]any, result2 error) {
 	fake.runMutex.Lock()
 	defer fake.runMutex.Unlock()
 	fake.RunStub = nil
 	if fake.runReturnsOnCall == nil {
 		fake.runReturnsOnCall = make(map[int]struct {
-			result1 error
+			result1 map[string]any
+			result2 error
 		})
 	}
 	fake.runReturnsOnCall[i] = struct {
-		result1 error
-	}{result1}
+		result1 map[string]any
+		result2 error
+	}{result1, result2}
 }
 
 func (fake *FakeRunner) Invocations() map[string][][]interface{} {
