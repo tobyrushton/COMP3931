@@ -314,11 +314,11 @@ func TestReceiveInputsOutputs(t *testing.T) {
 					Type: schema.TaskTypeContainer,
 					Config: &schema.ContainerConfig{
 						BaseConfig: schema.BaseConfig{
-							Cloud:  "aws",
+							Cloud:  "gcp",
 							Memory: 512,
 						},
 						Context: cwd + "/program",
-						CPU:     "256",
+						CPU:     "1",
 					},
 				},
 			},

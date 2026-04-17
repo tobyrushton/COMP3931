@@ -3,6 +3,7 @@ package workflow
 import (
 	"context"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 
@@ -102,11 +103,20 @@ func (w *WorkflowDeployer) Destroy(ctx context.Context) error {
 func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 	return func(ctx *pulumi.Context) error {
 		grouped := groupByProvider(w.wf.Tasks)
+		registries, err := w.getRegistries(ctx, grouped)
+		if err != nil {
+			return err
+		}
+
+		creds, err := w.getCredentials(ctx, registries)
+		if err != nil {
+			return err
+		}
 
 		for provider, tasks := range grouped {
 			deployBucket := w.wf.Config.Bucket == provider
 
-			if err := w.deployToProvider(ctx, provider, tasks, deployBucket); err != nil {
+			if err := w.deployToRegistry(ctx, registries[provider], tasks, deployBucket, creds); err != nil {
 				return err
 			}
 		}
@@ -115,20 +125,15 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 	}
 }
 
-func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider schema.CloudProvider, tasks []schema.Task, deployBucket bool) error {
-	reg, err := w.registrar(ctx, provider, w.wf.Id, w.stack.Name(), w.wf.Config.Region[provider])
-	if err != nil {
-		return err
-	}
-
+func (w *WorkflowDeployer) deployToRegistry(ctx *pulumi.Context, registry registry.Registry, tasks []schema.Task, deployBucket bool, creds map[string]pulumi.StringOutput) error {
 	for _, task := range tasks {
-		if err := w.deployTask(ctx, reg, task); err != nil {
+		if err := w.deployTask(ctx, registry, task, creds); err != nil {
 			return err
 		}
 	}
 
 	if deployBucket {
-		if err := reg.DeployBucket(ctx, "workflow"); err != nil {
+		if err := registry.DeployBucket(ctx, "workflow"); err != nil {
 			return err
 		}
 	}
@@ -136,7 +141,7 @@ func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider schema
 	return nil
 }
 
-func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry, task schema.Task) error {
+func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry, task schema.Task, creds map[string]pulumi.StringOutput) error {
 	switch cfg := task.Config.(type) {
 	case *schema.FunctionConfig:
 		path, _ := cfg.GetPathAndHandler()
@@ -159,16 +164,42 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 			inp,
 			task.Id,
 			cfg,
+			creds,
 		)
 	case *schema.ContainerConfig:
 		return reg.DeployContainer(
 			ctx,
 			task.Id,
 			cfg,
+			creds,
 		)
 	default:
 		return errors.New("unsupported task config type")
 	}
+}
+
+func (w *WorkflowDeployer) getRegistries(ctx *pulumi.Context, providerMap map[schema.CloudProvider][]schema.Task) (map[schema.CloudProvider]registry.Registry, error) {
+	registries := make(map[schema.CloudProvider]registry.Registry)
+	for provider := range providerMap {
+		reg, err := w.registrar(ctx, provider, w.wf.Id, w.stack.Name(), w.wf.Config.Region[provider])
+		if err != nil {
+			return nil, err
+		}
+		registries[provider] = reg
+	}
+	return registries, nil
+}
+
+func (w *WorkflowDeployer) getCredentials(ctx *pulumi.Context, registries map[schema.CloudProvider]registry.Registry) (map[string]pulumi.StringOutput, error) {
+	creds := make(map[string]pulumi.StringOutput)
+	for _, reg := range registries {
+		c, err := reg.GetCredentials(ctx)
+		if err != nil {
+			return nil, err
+		}
+		maps.Copy(creds, c)
+	}
+	return creds, nil
 }
 
 func groupByProvider(tasks []schema.Task) map[schema.CloudProvider][]schema.Task {

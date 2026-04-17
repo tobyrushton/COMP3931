@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/pulumi/pulumi-command/sdk/go/command/local"
 	"github.com/pulumi/pulumi-docker/sdk/v4/go/docker"
@@ -12,9 +13,12 @@ import (
 	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/cloudrun"
 	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/cloudrunv2"
 	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/organizations"
+	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/projects"
+	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/serviceaccount"
 	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/storage"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
+	"github.com/tobyrushton/COMP3931/pkg/utils"
 )
 
 type GCPRegistry struct {
@@ -49,6 +53,7 @@ func (r *GCPRegistry) DeployContainer(
 	ctx *pulumi.Context,
 	id string,
 	cfg *schema.ContainerConfig,
+	creds map[string]pulumi.StringOutput,
 ) error {
 	if err := r.initArtifcatRegistry(ctx); err != nil {
 		return err
@@ -99,6 +104,27 @@ func (r *GCPRegistry) DeployContainer(
 		return err
 	}
 
+	jobContainer := &cloudrunv2.JobTemplateTemplateContainerArgs{
+		Image: img.ImageName,
+		Resources: &cloudrunv2.JobTemplateTemplateContainerResourcesArgs{
+			Limits: pulumi.ToStringMap(map[string]string{
+				"memory": fmt.Sprintf("%dMi", cfg.Memory),
+				"cpu":    cfg.CPU,
+			}),
+		},
+	}
+
+	if creds != nil {
+		envArray := cloudrunv2.JobTemplateTemplateContainerEnvArray{}
+		for k, v := range creds {
+			envArray = append(envArray, &cloudrunv2.JobTemplateTemplateContainerEnvArgs{
+				Name:  pulumi.String(k),
+				Value: v,
+			})
+		}
+		jobContainer.Envs = envArray
+	}
+
 	// create job definition
 	job, err := cloudrunv2.NewJob(ctx, r.fmtNameId(id, "job"), &cloudrunv2.JobArgs{
 		Location:           pulumi.String(r.region),
@@ -107,15 +133,7 @@ func (r *GCPRegistry) DeployContainer(
 		Template: &cloudrunv2.JobTemplateArgs{
 			Template: cloudrunv2.JobTemplateTemplateArgs{
 				Containers: cloudrunv2.JobTemplateTemplateContainerArray{
-					&cloudrunv2.JobTemplateTemplateContainerArgs{
-						Image: img.ImageName,
-						Resources: &cloudrunv2.JobTemplateTemplateContainerResourcesArgs{
-							Limits: pulumi.ToStringMap(map[string]string{
-								"memory": fmt.Sprintf("%dMi", cfg.Memory),
-								"cpu":    cfg.CPU,
-							}),
-						},
-					},
+					jobContainer,
 				},
 			},
 		},
@@ -135,6 +153,7 @@ func (r *GCPRegistry) DeployFunction(
 	archive pulumi.Archive,
 	id string,
 	cfg *schema.FunctionConfig,
+	creds map[string]pulumi.StringOutput,
 ) error {
 	if err := r.initFunctionBucket(ctx); err != nil {
 		return err
@@ -166,11 +185,15 @@ func (r *GCPRegistry) DeployFunction(
 			},
 		},
 		ServiceConfig: &cloudfunctionsv2.FunctionServiceConfigArgs{
-			AvailableMemory: pulumi.String(fmt.Sprintf("%dMi", cfg.Memory)),
-			TimeoutSeconds:  pulumi.Int(cfg.Timeout),
-			IngressSettings: pulumi.String("ALLOW_ALL"),
+			AvailableMemory:      pulumi.String(fmt.Sprintf("%dMi", cfg.Memory)),
+			TimeoutSeconds:       pulumi.Int(cfg.Timeout),
+			IngressSettings:      pulumi.String("ALLOW_ALL"),
+			EnvironmentVariables: credsToStringMapInput(creds, false),
 		},
 	})
+	if err != nil {
+		return err
+	}
 
 	// create invoker for function
 	_, err = cloudfunctionsv2.NewFunctionIamMember(ctx, r.fmtNameId(id, "invoker"), &cloudfunctionsv2.FunctionIamMemberArgs{
@@ -202,6 +225,43 @@ func (r *GCPRegistry) DeployFunction(
 	return nil
 }
 
+func (r *GCPRegistry) GetCredentials(ctx *pulumi.Context) (map[string]pulumi.StringOutput, error) {
+	sa, err := serviceaccount.NewAccount(ctx, r.fmtName("sa"), &serviceaccount.AccountArgs{
+		AccountId:   pulumi.String(utils.TruncateString(r.fmtName("sa"), 30)), // account id has a max length of 30 chars
+		DisplayName: pulumi.String(r.fmtName("sa")),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	roles := []string{
+		"roles/storage.objectAdmin", // allows bucket access
+		"roles/run.invoker",         // allows invoking cloud run jobs
+	}
+
+	for _, role := range roles {
+		_, err := projects.NewIAMMember(ctx, r.fmtName(role), &projects.IAMMemberArgs{
+			Project: sa.Project,
+			Role:    pulumi.String(role),
+			Member:  pulumi.Sprintf("serviceAccount:%s", sa.Email),
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	key, err := serviceaccount.NewKey(ctx, r.fmtName("sa-key"), &serviceaccount.KeyArgs{
+		ServiceAccountId: sa.Name,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]pulumi.StringOutput{
+		"GOOGLE_CREDENTIALS": key.PrivateKey,
+	}, nil
+}
+
 func (r *GCPRegistry) deployBucket(ctx *pulumi.Context, name string) (*storage.Bucket, error) {
 	return storage.NewBucket(
 		ctx,
@@ -209,6 +269,7 @@ func (r *GCPRegistry) deployBucket(ctx *pulumi.Context, name string) (*storage.B
 		&storage.BucketArgs{
 			Location:                 pulumi.String(r.region),
 			UniformBucketLevelAccess: pulumi.Bool(true),
+			ForceDestroy:             pulumi.Bool(true),
 		},
 	)
 }
@@ -252,4 +313,33 @@ func (r *GCPRegistry) fmtNameId(id, name string) string {
 
 func (r *GCPRegistry) fmtName(name string) string {
 	return fmt.Sprintf("%s-%s-%s", r.projectName, r.stackName, name)
+}
+
+// convert map[string]pulumi.StringOutput to pulumi.StringMapInput
+func credsToStringMapInput(creds map[string]pulumi.StringOutput, lambda bool) pulumi.StringMapInput {
+	keys := make([]string, 0, len(creds))
+	vals := make([]any, 0, len(creds))
+	for k, v := range creds {
+		if lambda && strings.HasPrefix(k, "AWS") {
+			continue
+		}
+		keys = append(keys, k)
+		vals = append(vals, v)
+	}
+
+	return pulumi.All(vals...).ApplyT(func(resolved []any) map[string]string {
+		env := map[string]string{}
+		for i, val := range resolved {
+			var value string
+			switch v := val.(type) {
+			case string:
+				value = v
+			case pulumi.ID:
+				value = string(v)
+			}
+
+			env[keys[i]] = value
+		}
+		return env
+	}).(pulumi.StringMapOutput)
 }
