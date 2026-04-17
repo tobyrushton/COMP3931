@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/tobyrushton/COMP3931/pkg/schema"
-	"github.com/tobyrushton/COMP3931/pkg/workflow/bucket"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/deploy"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/bucket"
 	"google.golang.org/api/run/v2"
 )
 
