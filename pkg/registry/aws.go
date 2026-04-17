@@ -181,6 +181,10 @@ func (r *AwsRegistry) DeployFunction(
 	return nil
 }
 
+func (r *AwsRegistry) GetCredentials(ctx *pulumi.Context) (map[string]pulumi.Output, error) {
+	return nil, nil
+}
+
 func (r *AwsRegistry) createLambdaRole(ctx *pulumi.Context, id string) (*iam.Role, error) {
 	// we need to initialise the role that will be used to execute the lambda function.
 	// https://www.pulumi.com/registry/packages/aws/api-docs/iam/role/

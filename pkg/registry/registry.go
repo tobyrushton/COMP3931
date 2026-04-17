@@ -26,6 +26,7 @@ type Registry interface {
 		ctx *pulumi.Context,
 		id string,
 	) error
+	GetCredentials(ctx *pulumi.Context) (map[string]pulumi.Output, error)
 }
 
 type RegistryFactory func(ctx *pulumi.Context, provider schema.CloudProvider, projectName, stackName, region string) (Registry, error)

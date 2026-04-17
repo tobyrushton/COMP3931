@@ -49,6 +49,19 @@ type FakeRegistry struct {
 	deployFunctionReturnsOnCall map[int]struct {
 		result1 error
 	}
+	GetCredentialsStub        func(*pulumi.Context) (map[string]pulumi.Output, error)
+	getCredentialsMutex       sync.RWMutex
+	getCredentialsArgsForCall []struct {
+		arg1 *pulumi.Context
+	}
+	getCredentialsReturns struct {
+		result1 map[string]pulumi.Output
+		result2 error
+	}
+	getCredentialsReturnsOnCall map[int]struct {
+		result1 map[string]pulumi.Output
+		result2 error
+	}
 	invocations      map[string][][]interface{}
 	invocationsMutex sync.RWMutex
 }
@@ -240,6 +253,70 @@ func (fake *FakeRegistry) DeployFunctionReturnsOnCall(i int, result1 error) {
 	fake.deployFunctionReturnsOnCall[i] = struct {
 		result1 error
 	}{result1}
+}
+
+func (fake *FakeRegistry) GetCredentials(arg1 *pulumi.Context) (map[string]pulumi.Output, error) {
+	fake.getCredentialsMutex.Lock()
+	ret, specificReturn := fake.getCredentialsReturnsOnCall[len(fake.getCredentialsArgsForCall)]
+	fake.getCredentialsArgsForCall = append(fake.getCredentialsArgsForCall, struct {
+		arg1 *pulumi.Context
+	}{arg1})
+	stub := fake.GetCredentialsStub
+	fakeReturns := fake.getCredentialsReturns
+	fake.recordInvocation("GetCredentials", []interface{}{arg1})
+	fake.getCredentialsMutex.Unlock()
+	if stub != nil {
+		return stub(arg1)
+	}
+	if specificReturn {
+		return ret.result1, ret.result2
+	}
+	return fakeReturns.result1, fakeReturns.result2
+}
+
+func (fake *FakeRegistry) GetCredentialsCallCount() int {
+	fake.getCredentialsMutex.RLock()
+	defer fake.getCredentialsMutex.RUnlock()
+	return len(fake.getCredentialsArgsForCall)
+}
+
+func (fake *FakeRegistry) GetCredentialsCalls(stub func(*pulumi.Context) (map[string]pulumi.Output, error)) {
+	fake.getCredentialsMutex.Lock()
+	defer fake.getCredentialsMutex.Unlock()
+	fake.GetCredentialsStub = stub
+}
+
+func (fake *FakeRegistry) GetCredentialsArgsForCall(i int) *pulumi.Context {
+	fake.getCredentialsMutex.RLock()
+	defer fake.getCredentialsMutex.RUnlock()
+	argsForCall := fake.getCredentialsArgsForCall[i]
+	return argsForCall.arg1
+}
+
+func (fake *FakeRegistry) GetCredentialsReturns(result1 map[string]pulumi.Output, result2 error) {
+	fake.getCredentialsMutex.Lock()
+	defer fake.getCredentialsMutex.Unlock()
+	fake.GetCredentialsStub = nil
+	fake.getCredentialsReturns = struct {
+		result1 map[string]pulumi.Output
+		result2 error
+	}{result1, result2}
+}
+
+func (fake *FakeRegistry) GetCredentialsReturnsOnCall(i int, result1 map[string]pulumi.Output, result2 error) {
+	fake.getCredentialsMutex.Lock()
+	defer fake.getCredentialsMutex.Unlock()
+	fake.GetCredentialsStub = nil
+	if fake.getCredentialsReturnsOnCall == nil {
+		fake.getCredentialsReturnsOnCall = make(map[int]struct {
+			result1 map[string]pulumi.Output
+			result2 error
+		})
+	}
+	fake.getCredentialsReturnsOnCall[i] = struct {
+		result1 map[string]pulumi.Output
+		result2 error
+	}{result1, result2}
 }
 
 func (fake *FakeRegistry) Invocations() map[string][][]interface{} {

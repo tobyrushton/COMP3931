@@ -202,6 +202,10 @@ func (r *GCPRegistry) DeployFunction(
 	return nil
 }
 
+func (r *GCPRegistry) GetCredentials(ctx *pulumi.Context) (map[string]pulumi.Output, error) {
+	return nil, nil
+}
+
 func (r *GCPRegistry) deployBucket(ctx *pulumi.Context, name string) (*storage.Bucket, error) {
 	return storage.NewBucket(
 		ctx,
