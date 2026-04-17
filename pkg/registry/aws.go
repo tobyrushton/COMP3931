@@ -174,15 +174,21 @@ func (r *AwsRegistry) DeployFunction(
 
 	_, handler := cfg.GetPathAndHandler()
 
+	var envVars lambda.FunctionEnvironmentArgs
+	if creds != nil {
+		envVars.Variables = credsToStringMapInput(creds, true)
+	}
+
 	// deploy our function to aws
 	function, err := lambda.NewFunction(ctx, r.fmtName(id), &lambda.FunctionArgs{
-		Runtime:    pulumi.String(runtime),
-		Handler:    pulumi.String(handler),
-		Code:       archive,
-		Role:       role.Arn,
-		Timeout:    pulumi.Int(cfg.Timeout),
-		MemorySize: pulumi.Int(cfg.Memory),
-		Name:       pulumi.String(r.fmtName(id)),
+		Runtime:     pulumi.String(runtime),
+		Handler:     pulumi.String(handler),
+		Code:        archive,
+		Role:        role.Arn,
+		Timeout:     pulumi.Int(cfg.Timeout),
+		MemorySize:  pulumi.Int(cfg.Memory),
+		Name:        pulumi.String(r.fmtName(id)),
+		Environment: envVars,
 	}, pulumi.Provider(r.provider))
 	if err != nil {
 		return err
@@ -286,6 +292,27 @@ func (r *AwsRegistry) createLambdaRole(ctx *pulumi.Context, id string) (*iam.Rol
 	_, err = iam.NewRolePolicyAttachment(ctx, r.fmtNameId(id, "exec-policy"), &iam.RolePolicyAttachmentArgs{
 		Role:      role.Name,
 		PolicyArn: pulumi.String("arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"),
+	}, pulumi.Provider(r.provider))
+	if err != nil {
+		return nil, err
+	}
+
+	// s3 access
+	_, err = iam.NewRolePolicy(ctx, r.fmtNameId(id, "s3-policy"), &iam.RolePolicyArgs{
+		Role: role.Name,
+		Policy: pulumi.String(`{
+            "Version": "2012-10-17",
+            "Statement": [{
+                "Effect": "Allow",
+                "Action": [
+                    "s3:GetObject",
+                    "s3:PutObject",
+                    "s3:DeleteObject",
+                    "s3:ListBucket"
+                ],
+                "Resource": ["arn:aws:s3:::*", "arn:aws:s3:::*/*"]
+            }]
+        }`),
 	}, pulumi.Provider(r.provider))
 	if err != nil {
 		return nil, err

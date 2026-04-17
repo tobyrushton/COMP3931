@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/pulumi/pulumi-command/sdk/go/command/local"
 	"github.com/pulumi/pulumi-docker/sdk/v4/go/docker"
@@ -187,7 +188,7 @@ func (r *GCPRegistry) DeployFunction(
 			AvailableMemory:      pulumi.String(fmt.Sprintf("%dMi", cfg.Memory)),
 			TimeoutSeconds:       pulumi.Int(cfg.Timeout),
 			IngressSettings:      pulumi.String("ALLOW_ALL"),
-			EnvironmentVariables: credsToStringMapInput(creds),
+			EnvironmentVariables: credsToStringMapInput(creds, false),
 		},
 	})
 	if err != nil {
@@ -315,10 +316,13 @@ func (r *GCPRegistry) fmtName(name string) string {
 }
 
 // convert map[string]pulumi.StringOutput to pulumi.StringMapInput
-func credsToStringMapInput(creds map[string]pulumi.StringOutput) pulumi.StringMapInput {
+func credsToStringMapInput(creds map[string]pulumi.StringOutput, lambda bool) pulumi.StringMapInput {
 	keys := make([]string, 0, len(creds))
 	vals := make([]any, 0, len(creds))
 	for k, v := range creds {
+		if lambda && strings.HasPrefix(k, "AWS") {
+			continue
+		}
 		keys = append(keys, k)
 		vals = append(vals, v)
 	}
