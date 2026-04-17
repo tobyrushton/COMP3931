@@ -8,6 +8,7 @@ import (
 
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/bucket"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/deploy"
 	"google.golang.org/api/run/v2"
 )
 
@@ -15,7 +16,7 @@ type GCPJobRunner struct {
 	jobName string
 }
 
-func NewGCPJobRunner(task *TaskOutput, projectName, stackName string) (*GCPJobRunner, error) {
+func NewGCPJobRunner(task *deploy.TaskOutput, projectName, stackName string) (*GCPJobRunner, error) {
 	jName, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-job", projectName, stackName, task.Id))
 	if !ok {
 		return nil, fmt.Errorf("output not found for task %s", task.Id)

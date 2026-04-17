@@ -7,13 +7,14 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/lambda"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/deploy"
 )
 
 type LambdaRunner struct {
 	arn string
 }
 
-func NewLambdaRunner(task *TaskOutput, projectName, stackName string) (*LambdaRunner, error) {
+func NewLambdaRunner(task *deploy.TaskOutput, projectName, stackName string) (*LambdaRunner, error) {
 	arn, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s", projectName, stackName, task.Id))
 	if !ok {
 		return nil, fmt.Errorf("output not found for task %s", task.Id)

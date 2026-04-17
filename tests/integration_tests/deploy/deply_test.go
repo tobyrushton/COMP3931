@@ -377,7 +377,7 @@ func TestMain(t *testing.M) {
 	os.Exit(c)
 }
 
-func testLambdaExecution(t *testing.T, task *task.TaskOutput) {
+func testLambdaExecution(t *testing.T, task *deploy.TaskOutput) {
 	t.Helper()
 
 	a, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s", projectName, stackName, task.Id))
@@ -407,7 +407,7 @@ func testLambdaExecution(t *testing.T, task *task.TaskOutput) {
 	assert.Equal(t, "Hello, World!", resPayload)
 }
 
-func testFargateExecution(t *testing.T, task *task.TaskOutput) {
+func testFargateExecution(t *testing.T, task *deploy.TaskOutput) {
 	t.Helper()
 
 	ta, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-task-arn", projectName, stackName, task.Id))
@@ -487,7 +487,7 @@ func testFargateExecution(t *testing.T, task *task.TaskOutput) {
 	assert.Equal(t, int32(0), aws.ToInt32(container.ExitCode))
 }
 
-func testGCPFunctionExecution(t *testing.T, task *task.TaskOutput) {
+func testGCPFunctionExecution(t *testing.T, task *deploy.TaskOutput) {
 	t.Helper()
 
 	a, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-url", projectName, stackName, task.Id))
@@ -508,7 +508,7 @@ func testGCPFunctionExecution(t *testing.T, task *task.TaskOutput) {
 	assert.True(t, strings.HasPrefix(string(buf[:n]), "Hello, World!"))
 }
 
-func testGCPJobExecution(t *testing.T, tk *task.TaskOutput) {
+func testGCPJobExecution(t *testing.T, tk *deploy.TaskOutput) {
 	t.Helper()
 
 	runner, err := task.NewGCPJobRunner(tk, "integration-test", "deploy")
