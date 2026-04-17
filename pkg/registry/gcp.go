@@ -103,6 +103,27 @@ func (r *GCPRegistry) DeployContainer(
 		return err
 	}
 
+	jobContainer := &cloudrunv2.JobTemplateTemplateContainerArgs{
+		Image: img.ImageName,
+		Resources: &cloudrunv2.JobTemplateTemplateContainerResourcesArgs{
+			Limits: pulumi.ToStringMap(map[string]string{
+				"memory": fmt.Sprintf("%dMi", cfg.Memory),
+				"cpu":    cfg.CPU,
+			}),
+		},
+	}
+
+	if creds != nil {
+		envArray := cloudrunv2.JobTemplateTemplateContainerEnvArray{}
+		for k, v := range creds {
+			envArray = append(envArray, &cloudrunv2.JobTemplateTemplateContainerEnvArgs{
+				Name:  pulumi.String(k),
+				Value: v,
+			})
+		}
+		jobContainer.Envs = envArray
+	}
+
 	// create job definition
 	job, err := cloudrunv2.NewJob(ctx, r.fmtNameId(id, "job"), &cloudrunv2.JobArgs{
 		Location:           pulumi.String(r.region),
@@ -111,15 +132,7 @@ func (r *GCPRegistry) DeployContainer(
 		Template: &cloudrunv2.JobTemplateArgs{
 			Template: cloudrunv2.JobTemplateTemplateArgs{
 				Containers: cloudrunv2.JobTemplateTemplateContainerArray{
-					&cloudrunv2.JobTemplateTemplateContainerArgs{
-						Image: img.ImageName,
-						Resources: &cloudrunv2.JobTemplateTemplateContainerResourcesArgs{
-							Limits: pulumi.ToStringMap(map[string]string{
-								"memory": fmt.Sprintf("%dMi", cfg.Memory),
-								"cpu":    cfg.CPU,
-							}),
-						},
-					},
+					jobContainer,
 				},
 			},
 		},
