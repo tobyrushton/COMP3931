@@ -12,6 +12,8 @@ import (
 	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/cloudrun"
 	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/cloudrunv2"
 	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/organizations"
+	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/projects"
+	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/serviceaccount"
 	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/storage"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
@@ -205,7 +207,40 @@ func (r *GCPRegistry) DeployFunction(
 }
 
 func (r *GCPRegistry) GetCredentials(ctx *pulumi.Context) (map[string]pulumi.StringOutput, error) {
-	return nil, nil
+	sa, err := serviceaccount.NewAccount(ctx, r.fmtName("sa"), &serviceaccount.AccountArgs{
+		AccountId:   pulumi.String(r.fmtName("sa")),
+		DisplayName: pulumi.String("Workflow Service Account"),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	roles := []string{
+		"roles/storage.objectAdmin", // allows bucket access
+		"roles/run.invoker",         // allows invoking cloud run jobs
+	}
+
+	for _, role := range roles {
+		_, err := projects.NewIAMMember(ctx, r.fmtName(role), &projects.IAMMemberArgs{
+			Project: sa.Project,
+			Role:    pulumi.String(role),
+			Member:  pulumi.Sprintf("serviceAccount:%s", sa.Email),
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	key, err := serviceaccount.NewKey(ctx, r.fmtName("sa-key"), &serviceaccount.KeyArgs{
+		ServiceAccountId: sa.Name,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]pulumi.StringOutput{
+		"GOOGLE_CREDENTIALS": key.PrivateKey,
+	}, nil
 }
 
 func (r *GCPRegistry) deployBucket(ctx *pulumi.Context, name string) (*storage.Bucket, error) {
