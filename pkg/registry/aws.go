@@ -188,7 +188,71 @@ func (r *AwsRegistry) DeployFunction(
 }
 
 func (r *AwsRegistry) GetCredentials(ctx *pulumi.Context) (map[string]pulumi.StringOutput, error) {
-	return nil, nil
+	user, err := iam.NewUser(ctx, r.fmtName("user"), &iam.UserArgs{
+		Name: pulumi.String(r.fmtName("user")),
+	}, pulumi.Provider(r.provider))
+	if err != nil {
+		return nil, err
+	}
+
+	// add new policy that allows for s3 access, lambda invocation and ecs task execution.
+	_, err = iam.NewUserPolicy(ctx, r.fmtName("user-policy"), &iam.UserPolicyArgs{
+		User: user.Name,
+		Policy: pulumi.String(`{
+   			"Version": "2012-10-17",
+    		"Statement": [
+        		{
+            		"Effect": "Allow",
+            		"Action": [
+                		"s3:GetObject",
+                		"s3:PutObject",
+                		"s3:DeleteObject",
+                		"s3:ListBucket"
+            		],
+            		"Resource": ["arn:aws:s3:::*", "arn:aws:s3:::*/*"]
+        		},
+        		{
+            		"Effect": "Allow",
+            		"Action": [
+                		"lambda:InvokeFunction"
+            		],
+            		"Resource": "arn:aws:lambda:*:*:function:*"
+        		},
+        		{
+          			"Effect": "Allow",
+            		"Action": [
+                		"ecs:RunTask",
+                		"ecs:DescribeTasks",
+                		"ecs:StopTask"
+            		],
+            		"Resource": "*"
+        		},
+        		{
+            		"Effect": "Allow",
+            		"Action": [
+                		"iam:PassRole"
+            		],
+            		"Resource": "*"
+        		}
+    		]
+		}`),
+	}, pulumi.Provider(r.provider))
+	if err != nil {
+		return nil, err
+	}
+
+	accessKey, err := iam.NewAccessKey(ctx, r.fmtName("sa-key"), &iam.AccessKeyArgs{
+		User: user.Name,
+	}, pulumi.Provider(r.provider))
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]pulumi.StringOutput{
+		"AWS_ACCESS_KEY_ID":     pulumi.StringOutput(accessKey.ID()),
+		"AWS_SECRET_ACCESS_KEY": accessKey.Secret,
+		"AWS_REGION":            pulumi.String(r.region).ToStringOutput(),
+	}, nil
 }
 
 func (r *AwsRegistry) createLambdaRole(ctx *pulumi.Context, id string) (*iam.Role, error) {
