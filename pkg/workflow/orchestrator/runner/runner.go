@@ -1,4 +1,4 @@
-package task
+package runner
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 
 //go:generate go tool counterfeiter -generate
 
-//counterfeiter:generate -o ../../../tests/fakes/runner.go . Runner
+//counterfeiter:generate -o ../../../../tests/fakes/runner.go . Runner
 type Runner interface {
 	Run(context.Context, map[string]any) (map[string]any, error)
 }

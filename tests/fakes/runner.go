@@ -5,7 +5,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/tobyrushton/COMP3931/pkg/workflow/task"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/runner"
 )
 
 type FakeRunner struct {
@@ -114,4 +114,4 @@ func (fake *FakeRunner) recordInvocation(key string, args []interface{}) {
 	fake.invocations[key] = append(fake.invocations[key], args)
 }
 
-var _ task.Runner = new(FakeRunner)
+var _ runner.Runner = new(FakeRunner)
