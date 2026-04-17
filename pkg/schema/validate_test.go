@@ -114,3 +114,44 @@ func TestInvalidRegions(t *testing.T) {
 	err := validateRegions(schema)
 	assert.Error(t, err)
 }
+
+func TestValidFollow(t *testing.T) {
+	schema := &Workflow{
+		Tasks: []Task{
+			{Id: "task1", Config: &FunctionConfig{BaseConfig: BaseConfig{Start: &boolTrue, Successors: &[]string{"task2"}}}, Outputs: []TaskOutput{{Id: "buckets", Type: OutputTypeArray}}},
+			{Id: "task2", Config: &FunctionConfig{BaseConfig: BaseConfig{Scatter: &TaskScatter{TaskId: "task1", OutputId: "buckets"}, Successors: &[]string{"task3"}}}},
+			{Id: "task3", Config: &FunctionConfig{BaseConfig: BaseConfig{Follow: new("task2")}}},
+		},
+	}
+
+	err := validateDAG(schema)
+	assert.Nil(t, err)
+}
+
+func TestInvalidFollowNotExist(t *testing.T) {
+	schema := &Workflow{
+		Tasks: []Task{
+			{Id: "task1", Config: &FunctionConfig{BaseConfig: BaseConfig{Start: &boolTrue, Successors: &[]string{"task2"}}}, Outputs: []TaskOutput{{Id: "buckets", Type: OutputTypeArray}}},
+			{Id: "task2", Config: &FunctionConfig{BaseConfig: BaseConfig{Scatter: &TaskScatter{TaskId: "task1", OutputId: "buckets"}, Successors: &[]string{"task3"}}}},
+			{Id: "task3", Config: &FunctionConfig{BaseConfig: BaseConfig{Follow: new("task4")}}},
+		},
+	}
+
+	err := validateDAG(schema)
+	assert.NotNil(t, err)
+	assert.Equal(t, "follow task does not exist: task4", err.Error())
+}
+
+func TestInvalidFollowNotScatter(t *testing.T) {
+	schema := &Workflow{
+		Tasks: []Task{
+			{Id: "task1", Config: &FunctionConfig{BaseConfig: BaseConfig{Start: &boolTrue, Successors: &[]string{"task2"}}}, Outputs: []TaskOutput{{Id: "buckets", Type: OutputTypeArray}}},
+			{Id: "task2", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{"task3"}}}},
+			{Id: "task3", Config: &FunctionConfig{BaseConfig: BaseConfig{Follow: new("task2")}}},
+		},
+	}
+
+	err := validateDAG(schema)
+	assert.NotNil(t, err)
+	assert.Equal(t, "follow task must be a scatter: task2", err.Error())
+}

@@ -107,6 +107,10 @@
                     },
                     "required": ["task_id", "output_id"]
                 },
+                "follow": {
+                    "type": "string",
+                    "description": "If the task should follow on from a previous scatter operation"
+                },
                 "start": {
                     "type": "boolean",
                     "description": "Whether this task is a starting point in the workflow"

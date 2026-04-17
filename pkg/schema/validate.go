@@ -76,6 +76,18 @@ func dfs(
 
 	}
 
+	// validate that if a follow is set, that the task it follows exists and is also a scatter
+	if cfg.Follow != nil {
+		if pred, exist := t[*cfg.Follow]; exist {
+			predCfg := pred.Config.GetBaseConfig()
+			if predCfg.Scatter == nil {
+				return fmt.Errorf("follow task must be a scatter: %s", *cfg.Follow)
+			}
+		} else {
+			return fmt.Errorf("follow task does not exist: %s", *cfg.Follow)
+		}
+	}
+
 	if _, visited := v[task.Id]; visited {
 		return nil
 	}
@@ -87,6 +99,10 @@ func dfs(
 		c[task.Id] = struct{}{}
 
 		for _, successor := range *cfg.Successors {
+			if _, exists := t[successor]; !exists {
+				return fmt.Errorf("successor task does not exist: %s", successor)
+			}
+
 			if err := dfs(t[successor], t, c, v); err != nil {
 				return err
 			}

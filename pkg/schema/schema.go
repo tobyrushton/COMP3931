@@ -65,6 +65,7 @@ type BaseConfig struct {
 	Successors *[]string    `json:"successors,omitempty"`
 	Scatter    *TaskScatter `json:"scatter,omitempty"`
 	Start      *bool        `json:"start,omitempty"`
+	Follow     *string      `json:"follow,omitempty"`
 }
 
 type CloudProvider string
