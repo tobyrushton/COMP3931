@@ -102,11 +102,15 @@ func (w *WorkflowDeployer) Destroy(ctx context.Context) error {
 func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 	return func(ctx *pulumi.Context) error {
 		grouped := groupByProvider(w.wf.Tasks)
+		registries, err := w.getRegistries(ctx, grouped)
+		if err != nil {
+			return err
+		}
 
 		for provider, tasks := range grouped {
 			deployBucket := w.wf.Config.Bucket == provider
 
-			if err := w.deployToProvider(ctx, provider, tasks, deployBucket); err != nil {
+			if err := w.deployToRegistry(ctx, registries[provider], tasks, deployBucket); err != nil {
 				return err
 			}
 		}
@@ -115,20 +119,15 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 	}
 }
 
-func (w *WorkflowDeployer) deployToProvider(ctx *pulumi.Context, provider schema.CloudProvider, tasks []schema.Task, deployBucket bool) error {
-	reg, err := w.registrar(ctx, provider, w.wf.Id, w.stack.Name(), w.wf.Config.Region[provider])
-	if err != nil {
-		return err
-	}
-
+func (w *WorkflowDeployer) deployToRegistry(ctx *pulumi.Context, registry registry.Registry, tasks []schema.Task, deployBucket bool) error {
 	for _, task := range tasks {
-		if err := w.deployTask(ctx, reg, task); err != nil {
+		if err := w.deployTask(ctx, registry, task); err != nil {
 			return err
 		}
 	}
 
 	if deployBucket {
-		if err := reg.DeployBucket(ctx, "workflow"); err != nil {
+		if err := registry.DeployBucket(ctx, "workflow"); err != nil {
 			return err
 		}
 	}
@@ -169,6 +168,18 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 	default:
 		return errors.New("unsupported task config type")
 	}
+}
+
+func (w *WorkflowDeployer) getRegistries(ctx *pulumi.Context, providerMap map[schema.CloudProvider][]schema.Task) (map[schema.CloudProvider]registry.Registry, error) {
+	registries := make(map[schema.CloudProvider]registry.Registry)
+	for provider := range providerMap {
+		reg, err := w.registrar(ctx, provider, w.wf.Id, w.stack.Name(), w.wf.Config.Region[provider])
+		if err != nil {
+			return nil, err
+		}
+		registries[provider] = reg
+	}
+	return registries, nil
 }
 
 func groupByProvider(tasks []schema.Task) map[schema.CloudProvider][]schema.Task {

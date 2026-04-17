@@ -200,7 +200,9 @@ func TestErrNoRegistry(t *testing.T) {
 	)
 	assert.NoError(t, err)
 
-	err = d.deployToProvider(nil, schema.CloudProviderAWS, []schema.Task{}, false)
+	_, err = d.getRegistries(nil, map[schema.CloudProvider][]schema.Task{
+		"aws": []schema.Task{},
+	})
 
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, assert.AnError)
