@@ -80,7 +80,7 @@ func (r *AwsRegistry) DeployContainer(
 	ctx *pulumi.Context,
 	id string,
 	cfg *schema.ContainerConfig,
-	env map[string]any,
+	creds map[string]pulumi.StringOutput,
 ) error {
 	if err := checkContainerExists(cfg.Context, cfg.Dockerfile); err != nil {
 		return fmt.Errorf("container context or dockerfile does not exist: %w", err)
@@ -153,7 +153,7 @@ func (r *AwsRegistry) DeployFunction(
 	archive pulumi.Archive,
 	id string,
 	cfg *schema.FunctionConfig,
-	env map[string]any,
+	creds map[string]pulumi.StringOutput,
 ) error {
 	role, err := r.createLambdaRole(ctx, id)
 	if err != nil {
@@ -187,7 +187,7 @@ func (r *AwsRegistry) DeployFunction(
 	return nil
 }
 
-func (r *AwsRegistry) GetCredentials(ctx *pulumi.Context) (map[string]pulumi.Output, error) {
+func (r *AwsRegistry) GetCredentials(ctx *pulumi.Context) (map[string]pulumi.StringOutput, error) {
 	return nil, nil
 }
 

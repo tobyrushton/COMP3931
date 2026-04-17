@@ -3,6 +3,7 @@ package workflow
 import (
 	"context"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 
@@ -107,10 +108,15 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 			return err
 		}
 
+		creds, err := w.getCredentials(ctx, registries)
+		if err != nil {
+			return err
+		}
+
 		for provider, tasks := range grouped {
 			deployBucket := w.wf.Config.Bucket == provider
 
-			if err := w.deployToRegistry(ctx, registries[provider], tasks, deployBucket); err != nil {
+			if err := w.deployToRegistry(ctx, registries[provider], tasks, deployBucket, creds); err != nil {
 				return err
 			}
 		}
@@ -119,9 +125,9 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 	}
 }
 
-func (w *WorkflowDeployer) deployToRegistry(ctx *pulumi.Context, registry registry.Registry, tasks []schema.Task, deployBucket bool) error {
+func (w *WorkflowDeployer) deployToRegistry(ctx *pulumi.Context, registry registry.Registry, tasks []schema.Task, deployBucket bool, creds map[string]pulumi.StringOutput) error {
 	for _, task := range tasks {
-		if err := w.deployTask(ctx, registry, task); err != nil {
+		if err := w.deployTask(ctx, registry, task, creds); err != nil {
 			return err
 		}
 	}
@@ -135,7 +141,7 @@ func (w *WorkflowDeployer) deployToRegistry(ctx *pulumi.Context, registry regist
 	return nil
 }
 
-func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry, task schema.Task) error {
+func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry, task schema.Task, creds map[string]pulumi.StringOutput) error {
 	switch cfg := task.Config.(type) {
 	case *schema.FunctionConfig:
 		path, _ := cfg.GetPathAndHandler()
@@ -158,14 +164,14 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 			inp,
 			task.Id,
 			cfg,
-			nil,
+			creds,
 		)
 	case *schema.ContainerConfig:
 		return reg.DeployContainer(
 			ctx,
 			task.Id,
 			cfg,
-			nil,
+			creds,
 		)
 	default:
 		return errors.New("unsupported task config type")
@@ -182,6 +188,18 @@ func (w *WorkflowDeployer) getRegistries(ctx *pulumi.Context, providerMap map[sc
 		registries[provider] = reg
 	}
 	return registries, nil
+}
+
+func (w *WorkflowDeployer) getCredentials(ctx *pulumi.Context, registries map[schema.CloudProvider]registry.Registry) (map[string]pulumi.StringOutput, error) {
+	creds := make(map[string]pulumi.StringOutput)
+	for _, reg := range registries {
+		c, err := reg.GetCredentials(ctx)
+		if err != nil {
+			return nil, err
+		}
+		maps.Copy(creds, c)
+	}
+	return creds, nil
 }
 
 func groupByProvider(tasks []schema.Task) map[schema.CloudProvider][]schema.Task {

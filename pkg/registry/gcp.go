@@ -49,7 +49,7 @@ func (r *GCPRegistry) DeployContainer(
 	ctx *pulumi.Context,
 	id string,
 	cfg *schema.ContainerConfig,
-	env map[string]any,
+	creds map[string]pulumi.StringOutput,
 ) error {
 	if err := r.initArtifcatRegistry(ctx); err != nil {
 		return err
@@ -136,7 +136,7 @@ func (r *GCPRegistry) DeployFunction(
 	archive pulumi.Archive,
 	id string,
 	cfg *schema.FunctionConfig,
-	env map[string]any,
+	creds map[string]pulumi.StringOutput,
 ) error {
 	if err := r.initFunctionBucket(ctx); err != nil {
 		return err
@@ -204,7 +204,7 @@ func (r *GCPRegistry) DeployFunction(
 	return nil
 }
 
-func (r *GCPRegistry) GetCredentials(ctx *pulumi.Context) (map[string]pulumi.Output, error) {
+func (r *GCPRegistry) GetCredentials(ctx *pulumi.Context) (map[string]pulumi.StringOutput, error) {
 	return nil, nil
 }
 
