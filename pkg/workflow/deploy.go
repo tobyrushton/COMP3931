@@ -158,12 +158,14 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 			inp,
 			task.Id,
 			cfg,
+			nil,
 		)
 	case *schema.ContainerConfig:
 		return reg.DeployContainer(
 			ctx,
 			task.Id,
 			cfg,
+			nil,
 		)
 	default:
 		return errors.New("unsupported task config type")

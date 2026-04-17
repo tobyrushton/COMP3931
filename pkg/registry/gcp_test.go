@@ -77,7 +77,9 @@ func TestGCPFunctionCreation(t *testing.T) {
 					Memory: 128,
 				},
 				Timeout: 60,
-			})
+			},
+			nil,
+		)
 		if err != nil {
 			return err
 		}
@@ -142,6 +144,7 @@ func TestDeployContainer(t *testing.T) {
 				CPU:     "1",
 				Context: "./",
 			},
+			nil,
 		)
 		if err != nil {
 			return err

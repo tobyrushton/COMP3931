@@ -15,12 +15,14 @@ type Registry interface {
 		ctx *pulumi.Context,
 		id string,
 		cfg *schema.ContainerConfig,
+		env map[string]any,
 	) error
 	DeployFunction(
 		ctx *pulumi.Context,
 		archive pulumi.Archive,
 		id string,
 		cfg *schema.FunctionConfig,
+		env map[string]any,
 	) error
 	DeployBucket(
 		ctx *pulumi.Context,

@@ -76,7 +76,12 @@ func (r *AwsRegistry) DeployBucket(ctx *pulumi.Context, id string) error {
 	return nil
 }
 
-func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, id string, cfg *schema.ContainerConfig) error {
+func (r *AwsRegistry) DeployContainer(
+	ctx *pulumi.Context,
+	id string,
+	cfg *schema.ContainerConfig,
+	env map[string]any,
+) error {
 	if err := checkContainerExists(cfg.Context, cfg.Dockerfile); err != nil {
 		return fmt.Errorf("container context or dockerfile does not exist: %w", err)
 	}
@@ -148,6 +153,7 @@ func (r *AwsRegistry) DeployFunction(
 	archive pulumi.Archive,
 	id string,
 	cfg *schema.FunctionConfig,
+	env map[string]any,
 ) error {
 	role, err := r.createLambdaRole(ctx, id)
 	if err != nil {

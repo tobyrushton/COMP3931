@@ -82,6 +82,7 @@ func TestLambdaCreation(t *testing.T) {
 				Handler: "main",
 				Timeout: 15,
 			},
+			nil,
 		)
 
 		if err != nil {
