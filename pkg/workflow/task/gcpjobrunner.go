@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/tobyrushton/COMP3931/pkg/schema"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/bucket"
 	"google.golang.org/api/run/v2"
 )
 
@@ -29,13 +31,33 @@ func NewGCPJobRunner(task *TaskOutput, projectName, stackName string) (*GCPJobRu
 	}, nil
 }
 
-func (r *GCPJobRunner) Run(ctx context.Context) (map[string]any, error) {
+func (r *GCPJobRunner) Run(ctx context.Context, inputs map[string]any) (map[string]any, error) {
 	runSvc, err := run.NewService(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create Cloud Run service: %w", err)
 	}
 
-	res, err := runSvc.Projects.Locations.Jobs.Run(r.jobName, &run.GoogleCloudRunV2RunJobRequest{}).Do()
+	var opts run.GoogleCloudRunV2RunJobRequest
+	if inputs != nil {
+		inputsJson, err := json.Marshal(inputs)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal inputs: %w", err)
+		}
+
+		opts = run.GoogleCloudRunV2RunJobRequest{
+			Overrides: &run.GoogleCloudRunV2Overrides{
+				ContainerOverrides: []*run.GoogleCloudRunV2ContainerOverride{
+					{
+						Env: []*run.GoogleCloudRunV2EnvVar{
+							{Name: "INPUTS", Value: string(inputsJson)},
+						},
+					},
+				},
+			},
+		}
+	}
+
+	res, err := runSvc.Projects.Locations.Jobs.Run(r.jobName, &opts).Do()
 	if err != nil {
 		return nil, fmt.Errorf("failed to run GCP job: %w", err)
 	}
@@ -55,8 +77,23 @@ func (r *GCPJobRunner) Run(ctx context.Context) (map[string]any, error) {
 		return nil, fmt.Errorf("job execution failed: %w", err)
 	}
 
-	// TODO: manage outputs for containers
-	return nil, nil
+	if inputs == nil {
+		return nil, nil
+	}
+	bucketName := inputs["bucketName"].(string)
+	bucketKey := inputs["bucketKey"].(string)
+	bucketType := inputs["bucketType"].(string)
+	if bucketName == "" || bucketKey == "" || bucketType == "" {
+		return nil, nil
+	}
+
+	bucket, err := bucket.NewBucket(ctx, schema.CloudProvider(bucketType), bucketName)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open bucket: %w", err)
+	}
+	defer bucket.Close()
+
+	return bucket.GetOutput(ctx, bucketKey)
 }
 
 // we need to poll for the job completion, so this helper polls it every minute until it completes.

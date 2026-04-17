@@ -101,7 +101,7 @@ func TestFargateIAMRoleCreation(t *testing.T) {
 			return err
 		}
 
-		role, err := r.createFargateRole(ctx, "test1")
+		role, _, err := r.createFargateRoles(ctx, "test1")
 		if err != nil {
 			return err
 		}

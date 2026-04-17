@@ -85,7 +85,7 @@ func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, id string, cfg *schem
 		return err
 	}
 
-	role, err := r.createFargateRole(ctx, id)
+	execRole, taskRole, err := r.createFargateRoles(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -126,7 +126,8 @@ func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, id string, cfg *schem
 		Memory:                  pulumi.String(strconv.Itoa(cfg.Memory)),
 		NetworkMode:             pulumi.String("awsvpc"),
 		RequiresCompatibilities: pulumi.StringArray{pulumi.String("FARGATE")},
-		ExecutionRoleArn:        role.Arn,
+		ExecutionRoleArn:        execRole.Arn,
+		TaskRoleArn:             taskRole.Arn,
 		ContainerDefinitions:    containerDef,
 	}, pulumi.Provider(r.provider))
 	if err != nil {
@@ -213,9 +214,9 @@ func (r *AwsRegistry) createLambdaRole(ctx *pulumi.Context, id string) (*iam.Rol
 	return role, nil
 }
 
-func (r *AwsRegistry) createFargateRole(ctx *pulumi.Context, id string) (*iam.Role, error) {
+func (r *AwsRegistry) createFargateRoles(ctx *pulumi.Context, id string) (*iam.Role, *iam.Role, error) {
 	// We need to create a role that allows for the task to be executed.
-	role, err := iam.NewRole(ctx, r.fmtNameId(id, "exec-role"), &iam.RoleArgs{
+	execRole, err := iam.NewRole(ctx, r.fmtNameId(id, "exec-role"), &iam.RoleArgs{
 		AssumeRolePolicy: pulumi.String(`{
    			"Version": "2008-10-17",
     		"Statement": [{
@@ -230,18 +231,63 @@ func (r *AwsRegistry) createFargateRole(ctx *pulumi.Context, id string) (*iam.Ro
 		Name: pulumi.String(r.fmtNameId(id, "exec-role")),
 	}, pulumi.Provider(r.provider))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	// attach the execution policy to the role.
 	_, err = iam.NewRolePolicyAttachment(ctx, r.fmtNameId(id, "exec-policy"), &iam.RolePolicyAttachmentArgs{
-		Role:      role.Name,
+		Role:      execRole.Name,
 		PolicyArn: pulumi.String("arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"),
 	}, pulumi.Provider(r.provider))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return role, nil
+
+	// create the role that will be assumed by the task. This is important for accessing s3 resources.
+	taskRole, err := iam.NewRole(ctx, r.fmtNameId(id, "task-role"), &iam.RoleArgs{
+		AssumeRolePolicy: pulumi.String(`{
+            "Version": "2012-10-17",
+            "Statement": [{
+                "Effect": "Allow",
+                "Principal": { 
+					"Service": [
+						"ecs-tasks.amazonaws.com",
+						"ecs.amazonaws.com"
+					]
+				},
+                "Action": "sts:AssumeRole"
+            }]
+        }`),
+	}, pulumi.Provider(r.provider))
+	if err != nil {
+		return nil, nil, err
+	}
+
+	// attach policy to allow access to s3
+	_, err = iam.NewRolePolicy(ctx, r.fmtNameId(id, "task-role-s3-policy"), &iam.RolePolicyArgs{
+		Role: taskRole.Name,
+		Policy: pulumi.String(`{
+            "Version": "2012-10-17",
+            "Statement": [{
+                "Effect": "Allow",
+                "Action": [
+                    "s3:GetObject",
+                    "s3:PutObject",
+                    "s3:DeleteObject",
+                    "s3:ListBucket"
+                ],
+                "Resource": [
+					"arn:aws:s3:::*",
+					"arn:aws:s3:::*/*"
+                ]
+            }]
+        }`),
+	}, pulumi.Provider(r.provider))
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return execRole, taskRole, nil
 }
 
 func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {

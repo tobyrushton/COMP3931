@@ -9,10 +9,11 @@ import (
 )
 
 type FakeRunner struct {
-	RunStub        func(context.Context) (map[string]any, error)
+	RunStub        func(context.Context, map[string]any) (map[string]any, error)
 	runMutex       sync.RWMutex
 	runArgsForCall []struct {
 		arg1 context.Context
+		arg2 map[string]any
 	}
 	runReturns struct {
 		result1 map[string]any
@@ -26,18 +27,19 @@ type FakeRunner struct {
 	invocationsMutex sync.RWMutex
 }
 
-func (fake *FakeRunner) Run(arg1 context.Context) (map[string]any, error) {
+func (fake *FakeRunner) Run(arg1 context.Context, arg2 map[string]any) (map[string]any, error) {
 	fake.runMutex.Lock()
 	ret, specificReturn := fake.runReturnsOnCall[len(fake.runArgsForCall)]
 	fake.runArgsForCall = append(fake.runArgsForCall, struct {
 		arg1 context.Context
-	}{arg1})
+		arg2 map[string]any
+	}{arg1, arg2})
 	stub := fake.RunStub
 	fakeReturns := fake.runReturns
-	fake.recordInvocation("Run", []interface{}{arg1})
+	fake.recordInvocation("Run", []interface{}{arg1, arg2})
 	fake.runMutex.Unlock()
 	if stub != nil {
-		return stub(arg1)
+		return stub(arg1, arg2)
 	}
 	if specificReturn {
 		return ret.result1, ret.result2
@@ -51,17 +53,17 @@ func (fake *FakeRunner) RunCallCount() int {
 	return len(fake.runArgsForCall)
 }
 
-func (fake *FakeRunner) RunCalls(stub func(context.Context) (map[string]any, error)) {
+func (fake *FakeRunner) RunCalls(stub func(context.Context, map[string]any) (map[string]any, error)) {
 	fake.runMutex.Lock()
 	defer fake.runMutex.Unlock()
 	fake.RunStub = stub
 }
 
-func (fake *FakeRunner) RunArgsForCall(i int) context.Context {
+func (fake *FakeRunner) RunArgsForCall(i int) (context.Context, map[string]any) {
 	fake.runMutex.RLock()
 	defer fake.runMutex.RUnlock()
 	argsForCall := fake.runArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.arg1, argsForCall.arg2
 }
 
 func (fake *FakeRunner) RunReturns(result1 map[string]any, result2 error) {

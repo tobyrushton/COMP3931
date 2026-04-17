@@ -18,6 +18,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/ecs"
 	"github.com/aws/aws-sdk-go-v2/service/ecs/types"
 	"github.com/aws/aws-sdk-go-v2/service/lambda"
+	"github.com/google/uuid"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
@@ -251,6 +252,117 @@ func TestDeployBuckets(t *testing.T) {
 	assert.NoError(t, err)
 }
 
+func TestReceiveInputsOutputs(t *testing.T) {
+	t.Parallel()
+
+	cwd, err := os.Getwd()
+	assert.NoError(t, err)
+
+	oldArgs := os.Args
+	defer func() {
+		os.Args = oldArgs
+	}()
+	os.Args = []string{filepath.Join(cwd, "test.exe")}
+
+	paths, err := paths.New()
+	assert.NoError(t, err)
+
+	stack := stack.NewStack()
+
+	wd, err := workflow.NewWorkflowDeployer(
+		t.Context(),
+		schema.Workflow{
+			Id: projectName,
+			Config: schema.WorkflowConfig{
+				Region: map[schema.CloudProvider]string{
+					schema.CloudProviderAWS: "eu-west-2",
+					schema.CloudProviderGCP: "europe-west2",
+				},
+				Bucket: schema.CloudProviderAWS,
+			},
+			Tasks: []schema.Task{
+				{
+					Id:   "task1",
+					Type: schema.TaskTypeFunction,
+					Config: &schema.FunctionConfig{
+						BaseConfig: schema.BaseConfig{
+							Cloud:      "aws",
+							Memory:     128,
+							Successors: &[]string{"task2"},
+							Start:      &boolTrue,
+						},
+						Runtime: "go",
+						Handler: cwd + "/program",
+						Timeout: 10,
+					},
+				},
+				{
+					Id:   "task2",
+					Type: schema.TaskTypeFunction,
+					Config: &schema.FunctionConfig{
+						BaseConfig: schema.BaseConfig{
+							Cloud:  "gcp",
+							Memory: 128,
+						},
+						Runtime: "go126",
+						Handler: cwd + "/program/gcp/HelloWorld",
+						Timeout: 10,
+					},
+				},
+				{
+					Id:   "task3",
+					Type: schema.TaskTypeContainer,
+					Config: &schema.ContainerConfig{
+						BaseConfig: schema.BaseConfig{
+							Cloud:  "aws",
+							Memory: 512,
+						},
+						Context: cwd + "/program",
+						CPU:     "256",
+					},
+				},
+			},
+		},
+		stack,
+		registry.NewRegistry,
+		bundler.Bundle,
+		paths,
+		"inputs-outputs",
+	)
+	assert.NoError(t, err)
+
+	outputs, err := wd.Deploy(t.Context())
+	assert.NoError(t, err)
+
+	for _, tsk := range outputs {
+		inputs := map[string]any{
+			"message": "Hello, Workflow!",
+		}
+		if tsk.Type == schema.TaskTypeContainer {
+			inputs["bucketRegion"] = "eu-west-2"
+			inputs["bucketType"] = "aws"
+			inputs["bucketKey"] = uuid.New().String() + ".json"
+			inputs["bucketName"] = "integration-test-inputs-outputs-workflow-bucket"
+		}
+
+		r, err := task.NewRunner(&tsk, "integration-test", "inputs-outputs")
+		assert.NoError(t, err)
+
+		o, err := r.Run(t.Context(), inputs)
+		assert.NoError(t, err)
+
+		message, exists := o["message"]
+		assert.True(t, exists)
+		assert.Equal(t, "Hello, Workflow!", message)
+	}
+
+	err = wd.Destroy(t.Context())
+	assert.NoError(t, err)
+
+	err = stack.RemoveStack(t.Context())
+	assert.NoError(t, err)
+}
+
 func TestMain(t *testing.M) {
 	c := t.Run()
 
@@ -402,6 +514,6 @@ func testGCPJobExecution(t *testing.T, tk *task.TaskOutput) {
 	runner, err := task.NewGCPJobRunner(tk, "integration-test", "deploy")
 	assert.NoError(t, err)
 
-	_, err = runner.Run(t.Context())
+	_, err = runner.Run(t.Context(), nil)
 	assert.NoError(t, err)
 }

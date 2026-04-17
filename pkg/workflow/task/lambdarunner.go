@@ -25,7 +25,7 @@ func NewLambdaRunner(task *TaskOutput, projectName, stackName string) (*LambdaRu
 	return &LambdaRunner{arn: arnStr}, nil
 }
 
-func (r *LambdaRunner) Run(ctx context.Context) (map[string]any, error) {
+func (r *LambdaRunner) Run(ctx context.Context, inputs map[string]any) (map[string]any, error) {
 	cfg, err := config.LoadDefaultConfig(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load AWS config: %w", err)
@@ -33,12 +33,18 @@ func (r *LambdaRunner) Run(ctx context.Context) (map[string]any, error) {
 
 	client := lambda.NewFromConfig(cfg)
 
-	res, err := client.Invoke(
-		ctx,
-		&lambda.InvokeInput{
-			FunctionName: &r.arn,
-		},
-	)
+	input := &lambda.InvokeInput{
+		FunctionName: &r.arn,
+	}
+
+	if inputs != nil {
+		payload, err := json.Marshal(inputs)
+		if err != nil {
+			return nil, fmt.Errorf("failed to marshal input: %w", err)
+		}
+		input.Payload = payload
+	}
+	res, err := client.Invoke(ctx, input)
 	if err != nil {
 		return nil, fmt.Errorf("failed to invoke Lambda function: %w", err)
 	}
