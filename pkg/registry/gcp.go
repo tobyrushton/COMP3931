@@ -184,11 +184,15 @@ func (r *GCPRegistry) DeployFunction(
 			},
 		},
 		ServiceConfig: &cloudfunctionsv2.FunctionServiceConfigArgs{
-			AvailableMemory: pulumi.String(fmt.Sprintf("%dMi", cfg.Memory)),
-			TimeoutSeconds:  pulumi.Int(cfg.Timeout),
-			IngressSettings: pulumi.String("ALLOW_ALL"),
+			AvailableMemory:      pulumi.String(fmt.Sprintf("%dMi", cfg.Memory)),
+			TimeoutSeconds:       pulumi.Int(cfg.Timeout),
+			IngressSettings:      pulumi.String("ALLOW_ALL"),
+			EnvironmentVariables: credsToStringMapInput(creds),
 		},
 	})
+	if err != nil {
+		return err
+	}
 
 	// create invoker for function
 	_, err = cloudfunctionsv2.NewFunctionIamMember(ctx, r.fmtNameId(id, "invoker"), &cloudfunctionsv2.FunctionIamMemberArgs{
@@ -308,4 +312,30 @@ func (r *GCPRegistry) fmtNameId(id, name string) string {
 
 func (r *GCPRegistry) fmtName(name string) string {
 	return fmt.Sprintf("%s-%s-%s", r.projectName, r.stackName, name)
+}
+
+// convert map[string]pulumi.StringOutput to pulumi.StringMapInput
+func credsToStringMapInput(creds map[string]pulumi.StringOutput) pulumi.StringMapInput {
+	keys := make([]string, 0, len(creds))
+	vals := make([]any, 0, len(creds))
+	for k, v := range creds {
+		keys = append(keys, k)
+		vals = append(vals, v)
+	}
+
+	return pulumi.All(vals...).ApplyT(func(resolved []any) map[string]string {
+		env := map[string]string{}
+		for i, val := range resolved {
+			var value string
+			switch v := val.(type) {
+			case string:
+				value = v
+			case pulumi.ID:
+				value = string(v)
+			}
+
+			env[keys[i]] = value
+		}
+		return env
+	}).(pulumi.StringMapOutput)
 }
