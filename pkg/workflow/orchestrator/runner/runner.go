@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/tobyrushton/COMP3931/pkg/schema"
-	"github.com/tobyrushton/COMP3931/pkg/workflow/deploy"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
 )
 
 //go:generate go tool counterfeiter -generate
@@ -15,9 +15,9 @@ type Runner interface {
 	Run(context.Context, map[string]any) (map[string]any, error)
 }
 
-type RunnerFactory func(task *deploy.TaskOutput, projectName, stackName string) (Runner, error)
+type RunnerFactory func(task *task.Task, projectName, stackName string) (Runner, error)
 
-func NewRunner(task *deploy.TaskOutput, projectName, stackName string) (Runner, error) {
+func NewRunner(task *task.Task, projectName, stackName string) (Runner, error) {
 	switch task.Cloud {
 	case schema.CloudProviderAWS:
 		switch task.Type {

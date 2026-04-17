@@ -4,11 +4,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/tobyrushton/COMP3931/pkg/workflow/deploy"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
 )
 
 func TestNewGCPFunctionRunner(t *testing.T) {
-	task := &deploy.TaskOutput{
+	task := &task.Task{
 		Id: "test-task",
 		Outputs: map[string]any{
 			"test-project-test-stack-test-task-url": "https://example.com/function",
@@ -21,7 +21,7 @@ func TestNewGCPFunctionRunner(t *testing.T) {
 }
 
 func TestNewGCPFunctionRunnerMissingURL(t *testing.T) {
-	task := &deploy.TaskOutput{
+	task := &task.Task{
 		Id:      "test-task",
 		Outputs: map[string]any{},
 	}
@@ -31,7 +31,7 @@ func TestNewGCPFunctionRunnerMissingURL(t *testing.T) {
 }
 
 func TestNewGCPFunctionRunnerInvalidURLType(t *testing.T) {
-	task := &deploy.TaskOutput{
+	task := &task.Task{
 		Id: "test-task",
 		Outputs: map[string]any{
 			"test-project-test-stack-test-task-url": 123,

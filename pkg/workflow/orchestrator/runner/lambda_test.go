@@ -4,11 +4,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/tobyrushton/COMP3931/pkg/workflow/deploy"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
 )
 
 func TestNewLambdaRunner(t *testing.T) {
-	task := &deploy.TaskOutput{
+	task := &task.Task{
 		Id: "test-task",
 		Outputs: map[string]any{
 			"test-project-test-stack-test-task": "task-arn",
@@ -21,7 +21,7 @@ func TestNewLambdaRunner(t *testing.T) {
 }
 
 func TestNewLambdaRunnerNoARN(t *testing.T) {
-	task := &deploy.TaskOutput{
+	task := &task.Task{
 		Id:      "test-task",
 		Outputs: map[string]any{},
 	}
@@ -31,7 +31,7 @@ func TestNewLambdaRunnerNoARN(t *testing.T) {
 }
 
 func TestNewLambdaRunnerInvalidARNType(t *testing.T) {
-	task := &deploy.TaskOutput{
+	task := &task.Task{
 		Id: "test-task",
 		Outputs: map[string]any{
 			"test-project-test-stack-test-task": 123,

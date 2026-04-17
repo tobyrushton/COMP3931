@@ -4,11 +4,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/tobyrushton/COMP3931/pkg/workflow/deploy"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
 )
 
 func TestNewGCPJobRunner(t *testing.T) {
-	task := &deploy.TaskOutput{
+	task := &task.Task{
 		Id: "test-task",
 		Outputs: map[string]any{
 			"test-project-test-stack-test-task-job": "test-job-name",
@@ -21,7 +21,7 @@ func TestNewGCPJobRunner(t *testing.T) {
 }
 
 func TestNewGCPJobRunnerMissingJobName(t *testing.T) {
-	task := &deploy.TaskOutput{
+	task := &task.Task{
 		Id: "test-task",
 		Outputs: map[string]any{
 			"test-project-test-stack-test-task-bus-id": "test-bus-id",
@@ -33,7 +33,7 @@ func TestNewGCPJobRunnerMissingJobName(t *testing.T) {
 }
 
 func TestNewGCPJobRunnerInvalidJobNameType(t *testing.T) {
-	task := &deploy.TaskOutput{
+	task := &task.Task{
 		Id: "test-task",
 		Outputs: map[string]any{
 			"test-project-test-stack-test-task-job": 123,

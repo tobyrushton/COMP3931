@@ -29,6 +29,7 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/deploy"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/runner"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 )
 
@@ -345,7 +346,12 @@ func TestReceiveInputsOutputs(t *testing.T) {
 			inputs["bucketName"] = "integration-test-inputs-outputs-workflow-bucket"
 		}
 
-		r, err := runner.NewRunner(&tsk, "integration-test", "inputs-outputs")
+		r, err := runner.NewRunner(&task.Task{
+			Id:      tsk.Id,
+			Type:    tsk.Type,
+			Cloud:   tsk.Cloud,
+			Outputs: tsk.Outputs,
+		}, "integration-test", "inputs-outputs")
 		assert.NoError(t, err)
 
 		o, err := r.Run(t.Context(), inputs)
@@ -511,7 +517,12 @@ func testGCPFunctionExecution(t *testing.T, task *deploy.TaskOutput) {
 func testGCPJobExecution(t *testing.T, tk *deploy.TaskOutput) {
 	t.Helper()
 
-	runner, err := runner.NewGCPJobRunner(tk, "integration-test", "deploy")
+	runner, err := runner.NewGCPJobRunner(&task.Task{
+		Id:      tk.Id,
+		Type:    tk.Type,
+		Cloud:   tk.Cloud,
+		Outputs: tk.Outputs,
+	}, "integration-test", "deploy")
 	assert.NoError(t, err)
 
 	_, err = runner.Run(t.Context(), nil)
