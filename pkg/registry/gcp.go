@@ -17,6 +17,7 @@ import (
 	"github.com/pulumi/pulumi-gcp/sdk/v9/go/gcp/storage"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
+	"github.com/tobyrushton/COMP3931/pkg/utils"
 )
 
 type GCPRegistry struct {
@@ -208,8 +209,8 @@ func (r *GCPRegistry) DeployFunction(
 
 func (r *GCPRegistry) GetCredentials(ctx *pulumi.Context) (map[string]pulumi.StringOutput, error) {
 	sa, err := serviceaccount.NewAccount(ctx, r.fmtName("sa"), &serviceaccount.AccountArgs{
-		AccountId:   pulumi.String(r.fmtName("sa")),
-		DisplayName: pulumi.String("Workflow Service Account"),
+		AccountId:   pulumi.String(utils.TruncateString(r.fmtName("sa"), 30)), // account id has a max length of 30 chars
+		DisplayName: pulumi.String(r.fmtName("sa")),
 	})
 	if err != nil {
 		return nil, err
@@ -250,6 +251,7 @@ func (r *GCPRegistry) deployBucket(ctx *pulumi.Context, name string) (*storage.B
 		&storage.BucketArgs{
 			Location:                 pulumi.String(r.region),
 			UniformBucketLevelAccess: pulumi.Bool(true),
+			ForceDestroy:             pulumi.Bool(true),
 		},
 	)
 }

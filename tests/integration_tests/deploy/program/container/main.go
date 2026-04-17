@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"os"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"google.golang.org/api/option"
 )
 
 type Inputs struct {
@@ -52,7 +54,12 @@ func main() {
 			panic(err)
 		}
 	case "gcp":
-		client, err := storage.NewClient(context.Background())
+		keyJson, err := base64.StdEncoding.DecodeString(os.Getenv("GOOGLE_CREDENTIALS"))
+		if err != nil {
+			panic(err)
+		}
+
+		client, err := storage.NewClient(context.Background(), option.WithAuthCredentialsJSON(option.ServiceAccount, keyJson))
 		if err != nil {
 			panic(err)
 		}

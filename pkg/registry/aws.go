@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"strconv"
@@ -115,13 +116,18 @@ func (r *AwsRegistry) DeployContainer(
 		return err
 	}
 
+	envJson := marshalContainerEnvVars(creds)
+
 	// create the container definition for the task
-	containerDef := image.ImageName.ApplyT(func(name string) (string, error) {
+	containerDef := pulumi.All(image.ImageName, envJson).ApplyT(func(args []interface{}) (string, error) {
+		name := args[0].(string)
+		env := args[1].(string)
 		fmtstr := `[{
 				"name": "my-app",
-				"image": %q
+				"image": %q,
+				"environment": %s
 			}]`
-		return fmt.Sprintf(fmtstr, name), nil
+		return fmt.Sprintf(fmtstr, name, env), nil
 	}).(pulumi.StringOutput)
 
 	// create the task definition for the service, this will define how the container should be run.
@@ -481,6 +487,44 @@ func getRepoCreds(ctx *pulumi.Context, rid pulumi.StringInput) pulumi.Output {
 			Password: creds.Password,
 		}, nil
 	})
+}
+
+// helper function that marshals env vars into a json string array
+func marshalContainerEnvVars(creds map[string]pulumi.StringOutput) pulumi.StringOutput {
+	var envVars []interface{}
+	for k, v := range creds {
+		envVars = append(envVars, pulumi.String(k), v)
+	}
+
+	return pulumi.All(envVars...).ApplyT(func(args []interface{}) (string, error) {
+		envMap := make([]map[string]string, 0)
+
+		for i := 0; i < len(args); i += 2 {
+			key := args[i].(string)
+
+			var value string
+			switch v := args[i+1].(type) {
+			case string:
+				value = v
+			case pulumi.ID:
+				value = string(v)
+			default:
+				return "", fmt.Errorf("unexpected env var type %T", v)
+			}
+
+			envMap = append(envMap, map[string]string{
+				"name":  key,
+				"value": value,
+			})
+		}
+
+		envBytes, err := json.Marshal(envMap)
+		if err != nil {
+			return "", err
+		}
+
+		return string(envBytes), nil
+	}).(pulumi.StringOutput)
 }
 
 var _ Registry = &AwsRegistry{}
