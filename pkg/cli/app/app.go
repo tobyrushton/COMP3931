@@ -8,7 +8,7 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/paths"
 	"github.com/tobyrushton/COMP3931/pkg/registry"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
-	"github.com/tobyrushton/COMP3931/pkg/workflow"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/deploy"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 )
 
@@ -49,8 +49,8 @@ func NewApp(
 	}, nil
 }
 
-func (a *App) NewWorkflowDeployer(ctx context.Context, stackName string) (*workflow.WorkflowDeployer, error) {
-	return workflow.NewWorkflowDeployer(
+func (a *App) NewWorkflowDeployer(ctx context.Context, stackName string) (*deploy.WorkflowDeployer, error) {
+	return deploy.NewWorkflowDeployer(
 		ctx,
 		a.wf,
 		a.stack,

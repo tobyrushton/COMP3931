@@ -27,7 +27,7 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/paths"
 	"github.com/tobyrushton/COMP3931/pkg/registry"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
-	"github.com/tobyrushton/COMP3931/pkg/workflow"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/deploy"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/task"
 )
@@ -64,7 +64,7 @@ func TestDeployWorkflow(t *testing.T) {
 		assert.NoError(t, err)
 	}()
 
-	wd, err := workflow.NewWorkflowDeployer(
+	wd, err := deploy.NewWorkflowDeployer(
 		t.Context(),
 		schema.Workflow{
 			Id: projectName,
@@ -269,7 +269,7 @@ func TestReceiveInputsOutputs(t *testing.T) {
 
 	stack := stack.NewStack()
 
-	wd, err := workflow.NewWorkflowDeployer(
+	wd, err := deploy.NewWorkflowDeployer(
 		t.Context(),
 		schema.Workflow{
 			Id: projectName,

@@ -1,4 +1,4 @@
-package workflow
+package deploy
 
 import (
 	"context"
