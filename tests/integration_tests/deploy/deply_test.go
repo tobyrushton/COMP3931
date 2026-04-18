@@ -27,9 +27,10 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/paths"
 	"github.com/tobyrushton/COMP3931/pkg/registry"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
-	"github.com/tobyrushton/COMP3931/pkg/workflow"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/deploy"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/runner"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
-	"github.com/tobyrushton/COMP3931/pkg/workflow/task"
 )
 
 const (
@@ -64,7 +65,7 @@ func TestDeployWorkflow(t *testing.T) {
 		assert.NoError(t, err)
 	}()
 
-	wd, err := workflow.NewWorkflowDeployer(
+	wd, err := deploy.NewWorkflowDeployer(
 		t.Context(),
 		schema.Workflow{
 			Id: projectName,
@@ -269,7 +270,7 @@ func TestReceiveInputsOutputs(t *testing.T) {
 
 	stack := stack.NewStack()
 
-	wd, err := workflow.NewWorkflowDeployer(
+	wd, err := deploy.NewWorkflowDeployer(
 		t.Context(),
 		schema.Workflow{
 			Id: projectName,
@@ -345,7 +346,12 @@ func TestReceiveInputsOutputs(t *testing.T) {
 			inputs["bucketName"] = "integration-test-inputs-outputs-workflow-bucket"
 		}
 
-		r, err := task.NewRunner(&tsk, "integration-test", "inputs-outputs")
+		r, err := runner.NewRunner(&task.Task{
+			Id:      tsk.Id,
+			Type:    tsk.Type,
+			Cloud:   tsk.Cloud,
+			Outputs: tsk.Outputs,
+		}, "integration-test", "inputs-outputs")
 		assert.NoError(t, err)
 
 		o, err := r.Run(t.Context(), inputs)
@@ -377,7 +383,7 @@ func TestMain(t *testing.M) {
 	os.Exit(c)
 }
 
-func testLambdaExecution(t *testing.T, task *task.TaskOutput) {
+func testLambdaExecution(t *testing.T, task *deploy.TaskOutput) {
 	t.Helper()
 
 	a, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s", projectName, stackName, task.Id))
@@ -407,7 +413,7 @@ func testLambdaExecution(t *testing.T, task *task.TaskOutput) {
 	assert.Equal(t, "Hello, World!", resPayload)
 }
 
-func testFargateExecution(t *testing.T, task *task.TaskOutput) {
+func testFargateExecution(t *testing.T, task *deploy.TaskOutput) {
 	t.Helper()
 
 	ta, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-task-arn", projectName, stackName, task.Id))
@@ -487,7 +493,7 @@ func testFargateExecution(t *testing.T, task *task.TaskOutput) {
 	assert.Equal(t, int32(0), aws.ToInt32(container.ExitCode))
 }
 
-func testGCPFunctionExecution(t *testing.T, task *task.TaskOutput) {
+func testGCPFunctionExecution(t *testing.T, task *deploy.TaskOutput) {
 	t.Helper()
 
 	a, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-url", projectName, stackName, task.Id))
@@ -508,10 +514,15 @@ func testGCPFunctionExecution(t *testing.T, task *task.TaskOutput) {
 	assert.True(t, strings.HasPrefix(string(buf[:n]), "Hello, World!"))
 }
 
-func testGCPJobExecution(t *testing.T, tk *task.TaskOutput) {
+func testGCPJobExecution(t *testing.T, tk *deploy.TaskOutput) {
 	t.Helper()
 
-	runner, err := task.NewGCPJobRunner(tk, "integration-test", "deploy")
+	runner, err := runner.NewGCPJobRunner(&task.Task{
+		Id:      tk.Id,
+		Type:    tk.Type,
+		Cloud:   tk.Cloud,
+		Outputs: tk.Outputs,
+	}, "integration-test", "deploy")
 	assert.NoError(t, err)
 
 	_, err = runner.Run(t.Context(), nil)

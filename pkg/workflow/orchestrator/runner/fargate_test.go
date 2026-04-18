@@ -1,13 +1,14 @@
-package task
+package runner
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
 )
 
 func TestNewFargateRunner(t *testing.T) {
-	task := &TaskOutput{
+	task := &task.Task{
 		Id: "test-task",
 		Outputs: map[string]interface{}{
 			"test-project-test-stack-test-task-task-arn":    "task-arn",
@@ -32,7 +33,7 @@ func TestNewFargateRunner(t *testing.T) {
 }
 
 func TestNewFargateRunnerMissingTaskArn(t *testing.T) {
-	task := &TaskOutput{
+	task := &task.Task{
 		Id: "test-task",
 		Outputs: map[string]interface{}{
 			"test-project-test-stack-test-task-cluster-arn": "task-cluster",
@@ -46,7 +47,7 @@ func TestNewFargateRunnerMissingTaskArn(t *testing.T) {
 }
 
 func TestNewFargateRunnerInvalidSubnets(t *testing.T) {
-	task := &TaskOutput{
+	task := &task.Task{
 		Id: "test-task",
 		Outputs: map[string]interface{}{
 			"test-project-test-stack-test-task-task-arn":    "task-arn",
@@ -61,7 +62,7 @@ func TestNewFargateRunnerInvalidSubnets(t *testing.T) {
 }
 
 func TestNewFargateRunnerNonStringSubnet(t *testing.T) {
-	task := &TaskOutput{
+	task := &task.Task{
 		Id: "test-task",
 		Outputs: map[string]interface{}{
 			"test-project-test-stack-test-task-task-arn":    "task-arn",

@@ -1,4 +1,4 @@
-package task
+package runner
 
 import (
 	"bytes"
@@ -7,13 +7,15 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
 )
 
 type GCPFunctionRunner struct {
 	url string
 }
 
-func NewGCPFunctionRunner(task *TaskOutput, projectName, stackName string) (*GCPFunctionRunner, error) {
+func NewGCPFunctionRunner(task *task.Task, projectName, stackName string) (*GCPFunctionRunner, error) {
 	u, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-url", projectName, stackName, task.Id))
 	if !ok {
 		return nil, fmt.Errorf("output not found for task %s", task.Id)

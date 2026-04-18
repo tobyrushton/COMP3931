@@ -12,6 +12,8 @@ type Bucket interface {
 	Close() error
 }
 
+type BucketFactory func(context.Context, schema.CloudProvider, string) (Bucket, error)
+
 func NewBucket(ctx context.Context, provider schema.CloudProvider, bucketName string) (Bucket, error) {
 	switch provider {
 	case schema.CloudProviderAWS:

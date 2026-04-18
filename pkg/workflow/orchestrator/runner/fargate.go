@@ -1,4 +1,4 @@
-package task
+package runner
 
 import (
 	"context"
@@ -11,7 +11,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/ecs"
 	"github.com/aws/aws-sdk-go-v2/service/ecs/types"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
-	"github.com/tobyrushton/COMP3931/pkg/workflow/bucket"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/bucket"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
 )
 
 type FargateRunner struct {
@@ -21,7 +22,7 @@ type FargateRunner struct {
 	sgId       string
 }
 
-func NewFargateRunner(task *TaskOutput, projectName, stackName string) (*FargateRunner, error) {
+func NewFargateRunner(task *task.Task, projectName, stackName string) (*FargateRunner, error) {
 	ta, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-task-arn", projectName, stackName, task.Id))
 	if !ok {
 		return nil, fmt.Errorf("output not found for task %s", task.Id)
