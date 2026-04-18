@@ -1,7 +1,9 @@
 package config
 
 type Config struct {
-	Bucket BucketConfig
+	ProjectName string
+	StackName   string
+	Bucket      BucketConfig
 }
 
 type BucketConfig struct {
