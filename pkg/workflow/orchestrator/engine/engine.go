@@ -90,7 +90,6 @@ func (e *Engine) execute(node *dag.DAGNode, inputs map[string]any, path []int) e
 	}
 
 	if node.Scatter == nil && node.Follow == nil && node.CollectFrom != "" {
-		fmt.Printf("task %s, path %v\n", node.Id, path)
 		path = path[:len(path)-e.dag.Nodes[node.CollectFrom].ScatterDepth]
 	}
 
@@ -126,7 +125,6 @@ func (e *Engine) executeSuccessors(node *dag.DAGNode, path []int) error {
 			if successorNode.Scatter != nil {
 				err := e.scatter(successorNode, path)
 				if err != nil {
-					fmt.Println(err)
 					return
 				}
 				return
@@ -179,7 +177,6 @@ func (e *Engine) scatter(node *dag.DAGNode, path []int) error {
 
 			err := e.execute(node, nil, append(path, i))
 			if err != nil {
-				fmt.Println(err)
 				return
 			}
 		}(i, path)

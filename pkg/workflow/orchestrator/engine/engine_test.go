@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -84,9 +83,6 @@ func TestEngine(t *testing.T) {
 	}
 
 	dag := dag.New(wf)
-	for _, node := range dag.Nodes {
-		fmt.Printf("%+v\n", node)
-	}
 
 	taskMap := make(map[string]task.Task)
 	for _, t := range wf.Tasks {
@@ -109,5 +105,33 @@ func TestEngine(t *testing.T) {
 
 	err := e.Run()
 	assert.NoError(t, err)
-	fmt.Printf("%+v\n", e.state)
+	assert.Equal(t, 24, r.RunCallCount())
+	assert.Len(t, e.state, 24)
+
+	assert.Contains(t, e.state, "task1")
+	assert.Contains(t, e.state, "task2:0")
+	assert.Contains(t, e.state, "task2:1")
+	assert.Contains(t, e.state, "task2:2")
+	assert.Contains(t, e.state, "task3:0:0")
+	assert.Contains(t, e.state, "task3:0:1")
+	assert.Contains(t, e.state, "task3:0:2")
+	assert.Contains(t, e.state, "task3:1:0")
+	assert.Contains(t, e.state, "task3:1:1")
+	assert.Contains(t, e.state, "task3:1:2")
+	assert.Contains(t, e.state, "task3:2:0")
+	assert.Contains(t, e.state, "task3:2:1")
+	assert.Contains(t, e.state, "task3:2:2")
+	assert.Contains(t, e.state, "task4:0:0")
+	assert.Contains(t, e.state, "task4:0:1")
+	assert.Contains(t, e.state, "task4:0:2")
+	assert.Contains(t, e.state, "task4:1:0")
+	assert.Contains(t, e.state, "task4:1:1")
+	assert.Contains(t, e.state, "task4:1:2")
+	assert.Contains(t, e.state, "task4:2:0")
+	assert.Contains(t, e.state, "task4:2:1")
+	assert.Contains(t, e.state, "task4:2:2")
+	assert.Contains(t, e.state, "task5")
+	assert.Contains(t, e.state, "task5")
+	assert.Contains(t, e.state, "task5")
+	assert.Contains(t, e.state, "task6")
 }
