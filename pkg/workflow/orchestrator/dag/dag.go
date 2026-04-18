@@ -67,7 +67,12 @@ func resolveScatterDepth(scatterNode *DAGNode, nodes map[string]*DAGNode, depth 
 		for _, successorId := range *scatterNode.Successors {
 			successor := nodes[successorId]
 			if successor.Scatter != nil {
-				resolveScatterDepth(successor, nodes, depth+1)
+				if successor.Scatter.TaskId == scatterNode.Id {
+					resolveScatterDepth(successor, nodes, depth+1)
+				} else {
+					successor.CollectFrom = scatterNode.Id
+					resolveScatterDepth(successor, nodes, nodes[successor.Scatter.TaskId].ScatterDepth+1)
+				}
 			} else if successor.Follow == nil {
 				successor.CollectFrom = scatterNode.Id
 				resolveScatterDepth(successor, nodes, 0)
