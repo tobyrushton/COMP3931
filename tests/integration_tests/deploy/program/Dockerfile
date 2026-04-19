@@ -1,4 +1,4 @@
-FROM golang:1.26
+FROM golang:1.26 AS builder
 WORKDIR /app
 
 COPY go.mod go.sum ./
@@ -10,3 +10,8 @@ COPY /container ./container
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o job ./container
 
 ENTRYPOINT ["/app/job"]
+
+FROM scratch
+
+COPY --from=builder /app/job /job
+ENTRYPOINT ["/job"]
