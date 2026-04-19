@@ -5,7 +5,12 @@
         "region": {
             "aws": "eu-west-1"
         },
-        "bucket": "aws"
+        "bucket": "aws",
+        "container": {
+            "cloud": "aws",
+            "cpu": "256",
+            "memory": 512
+        }
     },
     "tasks": [{
         "id": "task1",
