@@ -9,10 +9,12 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/dag"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/runner"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
+	"golang.org/x/sync/errgroup"
 )
 
 type Engine struct {
-	ctx context.Context
+	ctx       context.Context
+	cancelCtx context.CancelCauseFunc
 
 	runnerFactory runner.RunnerFactory
 
@@ -35,8 +37,11 @@ func New(
 	tasks map[string]task.Task,
 	config config.Config,
 ) *Engine {
+	ctx, cancel := context.WithCancelCause(ctx)
+
 	e := &Engine{
 		ctx:           ctx,
+		cancelCtx:     cancel,
 		runnerFactory: runnerFactory,
 		config:        config,
 		dag:           d,
@@ -107,39 +112,29 @@ func (e *Engine) executeSuccessors(node *dag.DAGNode, path []int) error {
 		return nil
 	}
 
-	var wg sync.WaitGroup
+	var wg errgroup.Group
 
 	for _, taskId := range *node.Successors {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() error {
 			key := e.getDepTrackerKey(node, taskId, path)
 
 			tracker := e.getOrCreateTracker(key)
 			if !tracker.MarkComplete(pathKey(node.Id, path)) {
-				return
+				// this is not an error case, just means task isn't ready yet
+				return nil
 			}
 
 			successorNode := e.dag.Nodes[taskId]
 
 			if successorNode.Scatter != nil {
-				err := e.scatter(successorNode, path)
-				if err != nil {
-					return
-				}
-				return
+				return e.withCancel(e.scatter(successorNode, path))
 			}
 
-			err := e.execute(successorNode, nil, path)
-			if err != nil {
-				return
-			}
-		}()
+			return e.withCancel(e.execute(successorNode, nil, path))
+		})
 	}
 
-	wg.Wait()
-
-	return nil
+	return wg.Wait()
 }
 
 func (e *Engine) scatter(node *dag.DAGNode, path []int) error {
@@ -161,13 +156,10 @@ func (e *Engine) scatter(node *dag.DAGNode, path []int) error {
 		return fmt.Errorf("output %s from task %s is not a list", node.Scatter.OutputId, node.Scatter.TaskId)
 	}
 
-	var wg sync.WaitGroup
+	var wg errgroup.Group
 
 	for i := range outputList {
-		wg.Add(1)
-		go func(i int, path []int) {
-			defer wg.Done()
-
+		wg.Go(func() error {
 			for _, successorId := range *node.Successors {
 				key := e.getDepTrackerKey(node, successorId, append(path, i))
 
@@ -175,16 +167,11 @@ func (e *Engine) scatter(node *dag.DAGNode, path []int) error {
 				tracker.Expect(pathKey(node.Id, append(path, i)))
 			}
 
-			err := e.execute(node, nil, append(path, i))
-			if err != nil {
-				return
-			}
-		}(i, path)
+			return e.withCancel(e.execute(node, nil, append(path, i)))
+		})
 	}
 
-	wg.Wait()
-
-	return nil
+	return wg.Wait()
 }
 
 func (e *Engine) getOrCreateTracker(taskId string) *dag.DepTracker {
@@ -202,6 +189,13 @@ func (e *Engine) getDepTrackerKey(node *dag.DAGNode, taskId string, path []int) 
 	}
 
 	return pathKey(taskId, path[:len(path)-node.ScatterDepth])
+}
+
+func (e *Engine) withCancel(err error) error {
+	if err != nil {
+		e.cancelCtx(err)
+	}
+	return err
 }
 
 func pathKey(taskId string, path []int) string {
