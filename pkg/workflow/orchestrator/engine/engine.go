@@ -81,16 +81,6 @@ func (e *Engine) exec(node *dag.DAGNode, inputs map[string]any) (map[string]any,
 }
 
 func (e *Engine) execute(node *dag.DAGNode, inputs map[string]any, path []int) error {
-	// this node is following so need to update the deps of the next node
-	if node.Follow != nil {
-		for _, successorId := range *node.Successors {
-			key := e.getDepTrackerKey(node, successorId, path)
-
-			tracker := e.getOrCreateTracker(key)
-			tracker.Expect(pathKey(node.Id, path))
-		}
-	}
-
 	// this node is collecting
 	if node.Scatter == nil && node.Follow == nil && node.CollectFrom != "" {
 		path = path[:len(path)-e.dag.Nodes[node.CollectFrom].ScatterDepth]
@@ -124,6 +114,17 @@ func (e *Engine) executeSuccessors(node *dag.DAGNode, path []int) error {
 	var wg errgroup.Group
 
 	for _, taskId := range *node.Successors {
+		successor := e.dag.Nodes[taskId]
+		// this node is following so need to update the deps of the next node
+		if successor.Follow != nil {
+			for _, successorId := range *successor.Successors {
+				key := e.getDepTrackerKey(successor, successorId, path)
+
+				tracker := e.getOrCreateTracker(key)
+				tracker.Expect(pathKey(successor.Id, path))
+			}
+		}
+
 		wg.Go(func() error {
 			key := e.getDepTrackerKey(node, taskId, path)
 
@@ -168,16 +169,16 @@ func (e *Engine) scatter(node *dag.DAGNode, path []int) error {
 	var wg errgroup.Group
 
 	for i, output := range outputList {
-		wg.Go(func() error {
-			if node.Successors != nil {
-				for _, successorId := range *node.Successors {
-					key := e.getDepTrackerKey(node, successorId, append(path, i))
+		if node.Successors != nil {
+			for _, successorId := range *node.Successors {
+				key := e.getDepTrackerKey(node, successorId, append(path, i))
 
-					tracker := e.getOrCreateTracker(key)
-					tracker.Expect(pathKey(node.Id, append(path, i)))
-				}
+				tracker := e.getOrCreateTracker(key)
+				tracker.Expect(pathKey(node.Id, append(path, i)))
 			}
+		}
 
+		wg.Go(func() error {
 			inps := map[string]any{
 				"item": output,
 			}
