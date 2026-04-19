@@ -74,10 +74,10 @@ func NewWorkflowDeployer(
 	return w, nil
 }
 
-func (w *WorkflowDeployer) Deploy(ctx context.Context) (OutputMap, error) {
+func (w *WorkflowDeployer) Deploy(ctx context.Context) (OutputMap, *BucketOutput, error) {
 	result, err := w.stack.Up(ctx, optup.ProgressStreams(os.Stdout))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	outputs := make(OutputMap)
@@ -86,12 +86,17 @@ func (w *WorkflowDeployer) Deploy(ctx context.Context) (OutputMap, error) {
 		cfg := t.Config.GetBaseConfig()
 		output, err := NewTaskOutput(result.Outputs, t.Id, cfg.Cloud, t.Type)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		outputs[t.Id] = *output
 	}
 
-	return outputs, nil
+	bucket, err := NewBucketOutput(result.Outputs, w.wf.Config.Bucket, w.wf.Config.Region[w.wf.Config.Bucket])
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return outputs, bucket, nil
 }
 
 func (w *WorkflowDeployer) Destroy(ctx context.Context) error {

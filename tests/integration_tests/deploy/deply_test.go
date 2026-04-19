@@ -18,7 +18,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/ecs"
 	"github.com/aws/aws-sdk-go-v2/service/ecs/types"
 	"github.com/aws/aws-sdk-go-v2/service/lambda"
-	"github.com/google/uuid"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
 	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
@@ -163,7 +162,7 @@ func TestDeployWorkflow(t *testing.T) {
 	)
 	assert.NoError(t, err)
 
-	outputs, err := wd.Deploy(t.Context())
+	outputs, _, err := wd.Deploy(t.Context())
 	assert.NoError(t, err)
 
 	for _, task := range outputs {
@@ -332,7 +331,7 @@ func TestReceiveInputsOutputs(t *testing.T) {
 	)
 	assert.NoError(t, err)
 
-	outputs, err := wd.Deploy(t.Context())
+	outputs, bucket, err := wd.Deploy(t.Context())
 	assert.NoError(t, err)
 
 	for _, tsk := range outputs {
@@ -340,10 +339,9 @@ func TestReceiveInputsOutputs(t *testing.T) {
 			"message": "Hello, Workflow!",
 		}
 		if tsk.Type == schema.TaskTypeContainer {
-			inputs["bucketRegion"] = "eu-west-2"
-			inputs["bucketType"] = "aws"
-			inputs["bucketKey"] = uuid.New().String() + ".json"
-			inputs["bucketName"] = "integration-test-inputs-outputs-workflow-bucket"
+			inputs["bucketRegion"] = bucket.Region
+			inputs["bucketType"] = bucket.Platform
+			inputs["bucketName"] = bucket.Name
 		}
 
 		r, err := runner.NewRunner(&task.Task{
