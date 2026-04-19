@@ -73,6 +73,24 @@
                             },
                             "required": ["id", "type"]
                         }
+                    },
+                    "inputs": {
+                       "type": "array",
+                        "description": "List of input variables consumed by the task",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "task_id": {
+                                    "type": "string",
+                                    "description": "Identifier used to reference this input variable"
+                                },
+                                "output_id": {
+                                    "type": "string",
+                                    "description": "Identifier of the output variable from a previous task that is consumed as input"
+                                }
+                            },
+                            "required": ["task_id", "output_id"]
+                        }
                     }
                 },
                 "required": ["id", "config", "type"]

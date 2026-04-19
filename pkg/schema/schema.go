@@ -26,6 +26,7 @@ type Task struct {
 	Type    TaskType     `json:"type"`
 	Config  TaskConfig   `json:"config"`
 	Outputs []TaskOutput `json:"outputs"`
+	Inputs  []TaskInput  `json:"inputs"`
 }
 
 type TaskType string
@@ -43,6 +44,11 @@ type TaskConfig interface {
 type TaskOutput struct {
 	Id   string     `json:"id"`
 	Type OutputType `json:"type"`
+}
+
+type TaskInput struct {
+	TaskId   string `json:"task_id"`
+	OutputId string `json:"output_id"`
 }
 
 type OutputType string
@@ -115,6 +121,7 @@ func (t *Task) UnmarshalJSON(data []byte) error {
 		Type    TaskType        `json:"type"`
 		Config  json.RawMessage `json:"config"`
 		Outputs []TaskOutput    `json:"outputs"`
+		Inputs  []TaskInput     `json:"inputs"`
 	}
 
 	if err := json.Unmarshal(data, &raw); err != nil {
@@ -124,6 +131,7 @@ func (t *Task) UnmarshalJSON(data []byte) error {
 	t.Id = raw.Id
 	t.Type = raw.Type
 	t.Outputs = raw.Outputs
+	t.Inputs = raw.Inputs
 
 	switch raw.Type {
 	case TaskTypeFunction:
