@@ -74,12 +74,17 @@ func (e *Engine) Run() error {
 func (e *Engine) exec(node *dag.DAGNode, inputs map[string]any) (map[string]any, error) {
 	task := e.tasks[node.Id]
 
+	bucketInps := map[string]any{}
+	bucketInps["bucketName"] = e.config.Bucket.BucketName
+	bucketInps["bucketRegion"] = e.config.Bucket.BucketRegion
+	maps.Copy(bucketInps, inputs)
+
 	runner, err := e.runnerFactory(&task, e.config.ProjectName, e.config.StackName)
 	if err != nil {
 		return nil, err
 	}
 
-	return runner.Run(e.ctx, inputs)
+	return runner.Run(e.ctx, bucketInps)
 }
 
 func (e *Engine) execute(node *dag.DAGNode, inputs map[string]any, path []int) error {
