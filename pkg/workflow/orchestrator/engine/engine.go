@@ -66,7 +66,9 @@ func New(
 }
 
 func (e *Engine) Run() error {
-	return e.execute(e.dag.Nodes[e.dag.StartId], nil, []int{})
+	startNode := e.dag.Nodes[e.dag.StartId]
+	startNode.AddEntries(1)
+	return e.execute(startNode, nil, []int{})
 }
 
 func (e *Engine) exec(node *dag.DAGNode, inputs map[string]any) (map[string]any, error) {
@@ -102,6 +104,8 @@ func (e *Engine) execute(node *dag.DAGNode, inputs map[string]any, path []int) e
 	e.stateMu.Lock()
 	e.state[key] = outputs
 	e.stateMu.Unlock()
+
+	<-node.MarkFinished()
 
 	return e.executeSuccessors(node, path)
 }
@@ -140,6 +144,7 @@ func (e *Engine) executeSuccessors(node *dag.DAGNode, path []int) error {
 				return e.withCancel(e.scatter(successorNode, path))
 			}
 
+			successorNode.AddEntries(1)
 			return e.withCancel(e.execute(successorNode, nil, path))
 		})
 	}
@@ -167,6 +172,8 @@ func (e *Engine) scatter(node *dag.DAGNode, path []int) error {
 	}
 
 	var wg errgroup.Group
+
+	node.AddEntries(len(outputList))
 
 	for i, output := range outputList {
 		if node.Successors != nil {

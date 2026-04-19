@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
@@ -127,6 +129,7 @@ func TestEngine(t *testing.T) {
 	)
 
 	scatterRunner.RunCalls(func(ctx context.Context, m map[string]any) (map[string]any, error) {
+		time.Sleep(time.Duration(rand.IntN(100) * int(time.Millisecond)))
 		if item, ok := m["item"]; ok {
 			newItem := item.(int) + 1
 			return map[string]any{
@@ -137,6 +140,7 @@ func TestEngine(t *testing.T) {
 	})
 
 	normalRunner.RunCalls(func(ctx context.Context, m map[string]any) (map[string]any, error) {
+		time.Sleep(time.Duration(rand.IntN(100) * int(time.Millisecond)))
 		if output, ok := m["output"]; ok {
 			if out, ok := output.(int); ok {
 				return map[string]any{
