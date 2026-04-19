@@ -12,6 +12,7 @@ type DAGNode struct {
 
 	Successors *[]string
 	Outputs    []schema.TaskOutput
+	Inputs     []schema.TaskInput
 	Follow     *string
 	Scatter    *schema.TaskScatter
 	DependsOn  []string
@@ -32,6 +33,7 @@ func New(wf schema.Workflow) *DAG {
 			Id:         task.Id,
 			Successors: cfg.Successors,
 			Outputs:    task.Outputs,
+			Inputs:     task.Inputs,
 			Follow:     cfg.Follow,
 			Scatter:    cfg.Scatter,
 		}

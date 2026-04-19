@@ -3,6 +3,8 @@ package engine
 import (
 	"context"
 	"fmt"
+	"maps"
+	"strings"
 	"sync"
 
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/config"
@@ -89,13 +91,20 @@ func (e *Engine) execute(node *dag.DAGNode, inputs map[string]any, path []int) e
 		}
 	}
 
-	outputs, err := e.exec(node, inputs)
+	// this node is collecting
+	if node.Scatter == nil && node.Follow == nil && node.CollectFrom != "" {
+		path = path[:len(path)-e.dag.Nodes[node.CollectFrom].ScatterDepth]
+	}
+
+	inps, err := e.gatherInputs(node, path)
 	if err != nil {
 		return err
 	}
+	maps.Copy(inps, inputs)
 
-	if node.Scatter == nil && node.Follow == nil && node.CollectFrom != "" {
-		path = path[:len(path)-e.dag.Nodes[node.CollectFrom].ScatterDepth]
+	outputs, err := e.exec(node, inps)
+	if err != nil {
+		return err
 	}
 
 	key := pathKey(node.Id, path)
@@ -158,16 +167,21 @@ func (e *Engine) scatter(node *dag.DAGNode, path []int) error {
 
 	var wg errgroup.Group
 
-	for i := range outputList {
+	for i, output := range outputList {
 		wg.Go(func() error {
-			for _, successorId := range *node.Successors {
-				key := e.getDepTrackerKey(node, successorId, append(path, i))
+			if node.Successors != nil {
+				for _, successorId := range *node.Successors {
+					key := e.getDepTrackerKey(node, successorId, append(path, i))
 
-				tracker := e.getOrCreateTracker(key)
-				tracker.Expect(pathKey(node.Id, append(path, i)))
+					tracker := e.getOrCreateTracker(key)
+					tracker.Expect(pathKey(node.Id, append(path, i)))
+				}
 			}
 
-			return e.withCancel(e.execute(node, nil, append(path, i)))
+			inps := map[string]any{
+				"item": output,
+			}
+			return e.withCancel(e.execute(node, inps, append(path, i)))
 		})
 	}
 
@@ -189,6 +203,46 @@ func (e *Engine) getDepTrackerKey(node *dag.DAGNode, taskId string, path []int) 
 	}
 
 	return pathKey(taskId, path[:len(path)-node.ScatterDepth])
+}
+
+func (e *Engine) gatherInputs(node *dag.DAGNode, path []int) (map[string]any, error) {
+	inputs := make(map[string]any)
+
+	for _, input := range node.Inputs {
+		taskKey := pathKey(input.TaskId, path)
+
+		e.stateMu.Lock()
+		outputs, exists := e.state[taskKey]
+		e.stateMu.Unlock()
+		if exists {
+			output, exists := outputs[input.OutputId]
+			if !exists {
+				return nil, fmt.Errorf("output %s not found for task: %s", input.OutputId, taskKey)
+			}
+			inputs[input.OutputId] = output
+			continue
+		}
+
+		// when collecting as we have gone down the path, we need to combine all whose prefix is in the path.
+		inp := make([]any, 0)
+		e.stateMu.Lock()
+		for k, v := range e.state {
+			if strings.HasPrefix(k, taskKey) {
+				if output, exists := v[input.OutputId]; exists {
+					inp = append(inp, output)
+				} else {
+					return nil, fmt.Errorf("output %s not found for task: %s", input.OutputId, taskKey)
+				}
+			}
+		}
+		e.stateMu.Unlock()
+		if len(inp) == 0 {
+			return nil, fmt.Errorf("no outputs found for task: %s", taskKey)
+		}
+		inputs[input.OutputId] = inp
+	}
+
+	return inputs, nil
 }
 
 func (e *Engine) withCancel(err error) error {

@@ -53,33 +53,51 @@ func TestEngine(t *testing.T) {
 							TaskId:   "task2",
 							OutputId: "output",
 						},
-						// Successors: &[]string{"task4"},
+						Successors: &[]string{"task4"},
 					},
 				},
 			},
-			// {
-			// 	Id: "task4",
-			// 	Config: &schema.FunctionConfig{
-			// 		BaseConfig: schema.BaseConfig{
-			// 			Follow:     new("task3"),
-			// 			Successors: &[]string{"task5"},
-			// 		},
-			// 	},
-			// },
-			// {
-			// 	Id: "task5",
-			// 	Config: &schema.FunctionConfig{
-			// 		BaseConfig: schema.BaseConfig{
-			// 			Successors: &[]string{"task6"},
-			// 		},
-			// 	},
-			// },
-			// {
-			// 	Id: "task6",
-			// 	Config: &schema.FunctionConfig{
-			// 		BaseConfig: schema.BaseConfig{},
-			// 	},
-			// },
+			{
+				Id: "task4",
+				Config: &schema.FunctionConfig{
+					BaseConfig: schema.BaseConfig{
+						Follow:     new("task3"),
+						Successors: &[]string{"task5"},
+					},
+				},
+				Inputs: []schema.TaskInput{
+					{
+						TaskId:   "task3",
+						OutputId: "output",
+					},
+				},
+			},
+			{
+				Id: "task5",
+				Config: &schema.FunctionConfig{
+					BaseConfig: schema.BaseConfig{
+						Successors: &[]string{"task6"},
+					},
+				},
+				Inputs: []schema.TaskInput{
+					{
+						TaskId:   "task4",
+						OutputId: "output",
+					},
+				},
+			},
+			{
+				Id: "task6",
+				Config: &schema.FunctionConfig{
+					BaseConfig: schema.BaseConfig{},
+				},
+				Inputs: []schema.TaskInput{
+					{
+						TaskId:   "task5",
+						OutputId: "output",
+					},
+				},
+			},
 		},
 	}
 
@@ -119,6 +137,22 @@ func TestEngine(t *testing.T) {
 	})
 
 	normalRunner.RunCalls(func(ctx context.Context, m map[string]any) (map[string]any, error) {
+		if output, ok := m["output"]; ok {
+			if out, ok := output.(int); ok {
+				return map[string]any{
+					"output": out + 1,
+				}, nil
+			}
+			if out, ok := output.([]any); ok {
+				newOut := 0
+				for _, v := range out {
+					newOut += v.(int)
+				}
+				return map[string]any{
+					"output": newOut,
+				}, nil
+			}
+		}
 		if _, ok := m["item"]; !ok {
 			return map[string]any{
 				"output": []any{1, 1, 1},
@@ -129,34 +163,9 @@ func TestEngine(t *testing.T) {
 
 	err := e.Run()
 	assert.NoError(t, err)
-	// assert.Len(t, e.state, 24)
-
-	// assert.Contains(t, e.state, "task1")
-	// assert.Contains(t, e.state, "task2:0")
-	// assert.Contains(t, e.state, "task2:1")
-	// assert.Contains(t, e.state, "task2:2")
-	// assert.Contains(t, e.state, "task3:0:0")
-	// assert.Contains(t, e.state, "task3:0:1")
-	// assert.Contains(t, e.state, "task3:0:2")
-	// assert.Contains(t, e.state, "task3:1:0")
-	// assert.Contains(t, e.state, "task3:1:1")
-	// assert.Contains(t, e.state, "task3:1:2")
-	// assert.Contains(t, e.state, "task3:2:0")
-	// assert.Contains(t, e.state, "task3:2:1")
-	// assert.Contains(t, e.state, "task3:2:2")
-	// assert.Contains(t, e.state, "task4:0:0")
-	// assert.Contains(t, e.state, "task4:0:1")
-	// assert.Contains(t, e.state, "task4:0:2")
-	// assert.Contains(t, e.state, "task4:1:0")
-	// assert.Contains(t, e.state, "task4:1:1")
-	// assert.Contains(t, e.state, "task4:1:2")
-	// assert.Contains(t, e.state, "task4:2:0")
-	// assert.Contains(t, e.state, "task4:2:1")
-	// assert.Contains(t, e.state, "task4:2:2")
-	// assert.Contains(t, e.state, "task5")
-	// assert.Contains(t, e.state, "task5")
-	// assert.Contains(t, e.state, "task5")
-	// assert.Contains(t, e.state, "task6")
+	assert.Len(t, e.state, 24)
+	assert.Contains(t, e.state, "task6")
+	assert.Equal(t, 82, e.state["task6"]["output"])
 
 	fmt.Printf("state: %v\n", e.state)
 }
