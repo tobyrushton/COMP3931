@@ -2,8 +2,11 @@ package engine
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"math/rand/v2"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
@@ -15,8 +18,6 @@ import (
 )
 
 func TestEngine(t *testing.T) {
-	r := &fakes.FakeRunner{}
-
 	wf := schema.Workflow{
 		Tasks: []schema.Task{
 			{
@@ -66,6 +67,12 @@ func TestEngine(t *testing.T) {
 						Successors: &[]string{"task5"},
 					},
 				},
+				Inputs: []schema.TaskInput{
+					{
+						TaskId:   "task3",
+						OutputId: "output",
+					},
+				},
 			},
 			{
 				Id: "task5",
@@ -74,11 +81,23 @@ func TestEngine(t *testing.T) {
 						Successors: &[]string{"task6"},
 					},
 				},
+				Inputs: []schema.TaskInput{
+					{
+						TaskId:   "task4",
+						OutputId: "output",
+					},
+				},
 			},
 			{
 				Id: "task6",
 				Config: &schema.FunctionConfig{
 					BaseConfig: schema.BaseConfig{},
+				},
+				Inputs: []schema.TaskInput{
+					{
+						TaskId:   "task5",
+						OutputId: "output",
+					},
 				},
 			},
 		},
@@ -88,54 +107,71 @@ func TestEngine(t *testing.T) {
 
 	taskMap := make(map[string]task.Task)
 	for _, t := range wf.Tasks {
-		taskMap[t.Id] = task.Task{}
+		taskMap[t.Id] = task.Task{
+			Id: t.Id,
+		}
 	}
+
+	scatterRunner := &fakes.FakeRunner{}
+	normalRunner := &fakes.FakeRunner{}
 
 	e := New(
 		t.Context(),
 		func(task *task.Task, projectName, stackName string) (runner.Runner, error) {
-			return r, nil
+			if task.Id == "task2" || task.Id == "task3" {
+				return scatterRunner, nil
+			}
+			return normalRunner, nil
 		},
 		dag,
-		make(map[string]task.Task),
+		taskMap,
 		config.Config{},
 	)
 
-	r.RunReturns(map[string]any{
-		"output": []any{"1", "2", "3"},
-	}, nil)
+	scatterRunner.RunCalls(func(ctx context.Context, m map[string]any) (map[string]any, error) {
+		time.Sleep(time.Duration(rand.IntN(100) * int(time.Millisecond)))
+		if item, ok := m["item"]; ok {
+			newItem := item.(int) + 1
+			return map[string]any{
+				"output": []any{newItem, newItem, newItem},
+			}, nil
+		}
+		return nil, errors.New("no item given to scatter runner")
+	})
+
+	normalRunner.RunCalls(func(ctx context.Context, m map[string]any) (map[string]any, error) {
+		time.Sleep(time.Duration(rand.IntN(100) * int(time.Millisecond)))
+		if output, ok := m["output"]; ok {
+			if out, ok := output.(int); ok {
+				return map[string]any{
+					"output": out + 1,
+				}, nil
+			}
+			if out, ok := output.([]any); ok {
+				newOut := 0
+				for _, v := range out {
+					newOut += v.(int)
+				}
+				return map[string]any{
+					"output": newOut,
+				}, nil
+			}
+		}
+		if _, ok := m["item"]; !ok {
+			return map[string]any{
+				"output": []any{1, 1, 1},
+			}, nil
+		}
+		return nil, nil
+	})
 
 	err := e.Run()
 	assert.NoError(t, err)
-	assert.Equal(t, 24, r.RunCallCount())
 	assert.Len(t, e.state, 24)
-
-	assert.Contains(t, e.state, "task1")
-	assert.Contains(t, e.state, "task2:0")
-	assert.Contains(t, e.state, "task2:1")
-	assert.Contains(t, e.state, "task2:2")
-	assert.Contains(t, e.state, "task3:0:0")
-	assert.Contains(t, e.state, "task3:0:1")
-	assert.Contains(t, e.state, "task3:0:2")
-	assert.Contains(t, e.state, "task3:1:0")
-	assert.Contains(t, e.state, "task3:1:1")
-	assert.Contains(t, e.state, "task3:1:2")
-	assert.Contains(t, e.state, "task3:2:0")
-	assert.Contains(t, e.state, "task3:2:1")
-	assert.Contains(t, e.state, "task3:2:2")
-	assert.Contains(t, e.state, "task4:0:0")
-	assert.Contains(t, e.state, "task4:0:1")
-	assert.Contains(t, e.state, "task4:0:2")
-	assert.Contains(t, e.state, "task4:1:0")
-	assert.Contains(t, e.state, "task4:1:1")
-	assert.Contains(t, e.state, "task4:1:2")
-	assert.Contains(t, e.state, "task4:2:0")
-	assert.Contains(t, e.state, "task4:2:1")
-	assert.Contains(t, e.state, "task4:2:2")
-	assert.Contains(t, e.state, "task5")
-	assert.Contains(t, e.state, "task5")
-	assert.Contains(t, e.state, "task5")
 	assert.Contains(t, e.state, "task6")
+	assert.Equal(t, 82, e.state["task6"]["output"])
+
+	fmt.Printf("state: %v\n", e.state)
 }
 
 func TestEngineOnError(t *testing.T) {
