@@ -105,7 +105,12 @@ func (e *Engine) execute(node *dag.DAGNode, inputs map[string]any, path []int) e
 	e.state[key] = outputs
 	e.stateMu.Unlock()
 
-	<-node.MarkFinished()
+	done := node.MarkFinished()
+	select {
+	case <-done:
+	case <-e.ctx.Done():
+		return context.Cause(e.ctx)
+	}
 
 	return e.executeSuccessors(node, path)
 }

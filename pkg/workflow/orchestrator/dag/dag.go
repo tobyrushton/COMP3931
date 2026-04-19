@@ -1,7 +1,6 @@
 package dag
 
 import (
-	"fmt"
 	"sync"
 	"sync/atomic"
 
@@ -104,7 +103,6 @@ func (n *DAGNode) AddEntries(count int) {
 
 func (n *DAGNode) MarkFinished() <-chan struct{} {
 	n.finished.Add(1)
-	fmt.Printf("Marking node finished: %s, finished: %d, tasks: %d\n", n.Id, n.finished.Load(), n.tasks.Load())
 
 	if n.finished.Load() == n.tasks.Load() {
 		n.once.Do(func() {
