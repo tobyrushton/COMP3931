@@ -13,7 +13,8 @@ import (
 )
 
 type Engine struct {
-	ctx context.Context
+	ctx       context.Context
+	cancelCtx context.CancelCauseFunc
 
 	runnerFactory runner.RunnerFactory
 
@@ -36,8 +37,11 @@ func New(
 	tasks map[string]task.Task,
 	config config.Config,
 ) *Engine {
+	ctx, cancel := context.WithCancelCause(ctx)
+
 	e := &Engine{
 		ctx:           ctx,
+		cancelCtx:     cancel,
 		runnerFactory: runnerFactory,
 		config:        config,
 		dag:           d,
@@ -116,16 +120,17 @@ func (e *Engine) executeSuccessors(node *dag.DAGNode, path []int) error {
 
 			tracker := e.getOrCreateTracker(key)
 			if !tracker.MarkComplete(pathKey(node.Id, path)) {
-				return fmt.Errorf("failed to mark dependency as complete for task: %s", key)
+				// this is not an error case, just means task isn't ready yet
+				return nil
 			}
 
 			successorNode := e.dag.Nodes[taskId]
 
 			if successorNode.Scatter != nil {
-				return e.scatter(successorNode, path)
+				return e.withCancel(e.scatter(successorNode, path))
 			}
 
-			return e.execute(successorNode, nil, path)
+			return e.withCancel(e.execute(successorNode, nil, path))
 		})
 	}
 
@@ -162,7 +167,7 @@ func (e *Engine) scatter(node *dag.DAGNode, path []int) error {
 				tracker.Expect(pathKey(node.Id, append(path, i)))
 			}
 
-			return e.execute(node, nil, append(path, i))
+			return e.withCancel(e.execute(node, nil, append(path, i)))
 		})
 	}
 
@@ -184,6 +189,13 @@ func (e *Engine) getDepTrackerKey(node *dag.DAGNode, taskId string, path []int) 
 	}
 
 	return pathKey(taskId, path[:len(path)-node.ScatterDepth])
+}
+
+func (e *Engine) withCancel(err error) error {
+	if err != nil {
+		e.cancelCtx(err)
+	}
+	return err
 }
 
 func pathKey(taskId string, path []int) string {
