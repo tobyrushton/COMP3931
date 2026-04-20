@@ -1,8 +1,12 @@
 package commands
 
 import (
+	"strings"
+
 	"github.com/spf13/cobra"
 	"github.com/tobyrushton/COMP3931/pkg/cli/app"
+	"github.com/tobyrushton/COMP3931/pkg/schema"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
 )
 
 func NewRunCmd(getApp func() *app.App) *cobra.Command {
@@ -12,6 +16,35 @@ func NewRunCmd(getApp func() *app.App) *cobra.Command {
 		Use:   "run",
 		Short: "Start the run process for the task",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			a := getApp()
+
+			ctx := cmd.Context()
+
+			stack, err := a.GetStack(ctx, stackName)
+			if err != nil {
+				return err
+			}
+
+			outputs, err := stack.GetOutputs(ctx)
+			if err != nil {
+				return err
+			}
+
+			wf := a.GetWorkflow()
+
+			tsk := task.Task{
+				Id:      "engine",
+				Cloud:   wf.Config.Container.Cloud,
+				Type:    schema.TaskTypeContainer,
+				Outputs: make(map[string]any),
+			}
+
+			for k, v := range outputs {
+				if strings.Contains(k, "engine") {
+					tsk.Outputs[k] = v.Value
+				}
+			}
+
 			return nil
 		},
 	}
