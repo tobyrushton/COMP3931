@@ -14,7 +14,12 @@ func TestValidSchema(t *testing.T) {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
 			},
-			"bucket": "aws"
+			"bucket": "aws",
+			"container": {
+				"cpu": "256",
+				"cloud": "aws",
+				"memory": 512
+			}
 		},
 		"tasks": [
 			{
@@ -65,7 +70,12 @@ func TestInvalidSchema(t *testing.T) {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
 			},
-			"bucket": "aws"
+			"bucket": "aws",
+			"container": {
+				"cpu": "256",
+				"cloud": "aws",
+				"memory": 512
+			}
 		},
 		"tasks": [
 			{
@@ -109,7 +119,12 @@ func TestInvalidScatter(t *testing.T) {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
 			},
-			"bucket": "aws"
+			"bucket": "aws",
+			"container": {
+				"cpu": "256",
+				"cloud": "aws",
+				"memory": 512
+			}
 		},
 		"tasks": [
 			{
@@ -161,7 +176,12 @@ func TestInvalidStart(t *testing.T) {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
 			},
-			"bucket": "aws"
+			"bucket": "aws",
+			"container": {
+				"cpu": "256",
+				"cloud": "aws",
+				"memory": 512
+			}
 		},
 		"tasks": [
 			{
@@ -208,7 +228,12 @@ func TestMultipleStartTasks(t *testing.T) {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
 			},
-			"bucket": "aws"
+			"bucket": "aws",
+			"container": {
+				"cpu": "256",
+				"cloud": "aws",
+				"memory": 512
+			}
 		},
 		"tasks": [
 			{
@@ -257,7 +282,12 @@ func TestInvalidRuntime(t *testing.T) {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
 			},
-			"bucket": "aws"
+			"bucket": "aws",
+			"container": {
+				"cpu": "256",
+				"cloud": "aws",
+				"memory": 512
+			}
 		},
 		"tasks": [
 			{
@@ -301,7 +331,12 @@ func TestInvalidMemory(t *testing.T) {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
 			},
-			"bucket": "aws"
+			"bucket": "aws",
+			"container": {
+				"cpu": "256",
+				"cloud": "aws",
+				"memory": 512
+			}
 		},
 		"tasks": [
 			{
@@ -349,7 +384,12 @@ func TestInvalidCpu(t *testing.T) {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
 			},
-			"bucket": "aws"
+			"bucket": "aws",
+			"container": {
+				"cpu": "256",
+				"cloud": "aws",
+				"memory": 512
+			}
 		},
 		"tasks": [
 			{
@@ -397,7 +437,12 @@ func TestInvalidTimeout(t *testing.T) {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
 			},
-			"bucket": "aws"
+			"bucket": "aws",
+			"container": {
+				"cpu": "256",
+				"cloud": "aws",
+				"memory": 512
+			}
 		},
 		"tasks": [
 			{
@@ -445,7 +490,12 @@ func TestInvalidBucket(t *testing.T) {
 				"aws": "eu-west-1",
 				"gcp": "europe-west1"
 			},
-			"bucket": "invalid_bucket"
+			"bucket": "invalid_bucket",
+			"container": {
+				"cpu": "256",
+				"cloud": "aws",
+				"memory": 512
+			}
 		},
 		"tasks": [
 			{

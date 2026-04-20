@@ -10,6 +10,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ecs"
 	"github.com/aws/aws-sdk-go-v2/service/ecs/types"
+	"github.com/google/uuid"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/bucket"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
@@ -100,7 +101,10 @@ func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[str
 		},
 	}
 
+	bucketKey := uuid.New().String() + ".json"
+
 	if inputs != nil {
+		inputs["bucketKey"] = bucketKey
 		inputsJson, err := json.Marshal(inputs)
 		if err != nil {
 			return nil, fmt.Errorf("failed to marshal inputs: %w", err)
@@ -175,13 +179,12 @@ func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[str
 		return nil, nil
 	}
 	bucketName := inputs["bucketName"].(string)
-	bucketKey := inputs["bucketKey"].(string)
-	bucketType := inputs["bucketType"].(string)
-	if bucketName == "" || bucketKey == "" || bucketType == "" {
+	bucketType := inputs["bucketType"].(schema.CloudProvider)
+	if bucketName == "" || bucketType == "" {
 		return nil, nil
 	}
 
-	bucket, err := bucket.NewBucket(ctx, schema.CloudProvider(bucketType), bucketName)
+	bucket, err := bucket.NewBucket(ctx, bucketType, bucketName)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open bucket: %w", err)
 	}

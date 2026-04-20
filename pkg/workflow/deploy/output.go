@@ -15,6 +15,12 @@ type TaskOutput struct {
 	Outputs map[string]any
 }
 
+type BucketOutput struct {
+	Name     string               `json:"name"`
+	Region   string               `json:"region"`
+	Platform schema.CloudProvider `json:"platform"`
+}
+
 func (o *TaskOutput) GetOutput(key string) (any, bool) {
 	val, ok := o.Outputs[key]
 	return val, ok
@@ -39,5 +45,24 @@ func NewTaskOutput(outputmap auto.OutputMap, id string, cloud schema.CloudProvid
 		Cloud:   cloud,
 		Type:    taskType,
 		Outputs: outputs,
+	}, nil
+}
+
+func NewBucketOutput(outputmap auto.OutputMap, cloud schema.CloudProvider, region string) (*BucketOutput, error) {
+	bucketName := ""
+	for key, val := range outputmap {
+		if strings.Contains(key, "bucket") {
+			bucketName = val.Value.(string)
+			break
+		}
+	}
+
+	if bucketName == "" {
+		return nil, fmt.Errorf("bucket name not found in output map")
+	}
+	return &BucketOutput{
+		Name:     bucketName,
+		Region:   region,
+		Platform: cloud,
 	}, nil
 }

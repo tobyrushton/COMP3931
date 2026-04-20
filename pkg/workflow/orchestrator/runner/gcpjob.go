@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/bucket"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
@@ -38,8 +39,11 @@ func (r *GCPJobRunner) Run(ctx context.Context, inputs map[string]any) (map[stri
 		return nil, fmt.Errorf("failed to create Cloud Run service: %w", err)
 	}
 
+	bucketKey := uuid.New().String() + ".json"
+
 	var opts run.GoogleCloudRunV2RunJobRequest
 	if inputs != nil {
+		inputs["bucketKey"] = bucketKey
 		inputsJson, err := json.Marshal(inputs)
 		if err != nil {
 			return nil, fmt.Errorf("failed to marshal inputs: %w", err)
@@ -82,13 +86,12 @@ func (r *GCPJobRunner) Run(ctx context.Context, inputs map[string]any) (map[stri
 		return nil, nil
 	}
 	bucketName := inputs["bucketName"].(string)
-	bucketKey := inputs["bucketKey"].(string)
-	bucketType := inputs["bucketType"].(string)
-	if bucketName == "" || bucketKey == "" || bucketType == "" {
+	bucketType := inputs["bucketType"].(schema.CloudProvider)
+	if bucketName == "" || bucketType == "" {
 		return nil, nil
 	}
 
-	bucket, err := bucket.NewBucket(ctx, schema.CloudProvider(bucketType), bucketName)
+	bucket, err := bucket.NewBucket(ctx, bucketType, bucketName)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open bucket: %w", err)
 	}

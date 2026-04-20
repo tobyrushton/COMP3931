@@ -26,9 +26,29 @@
                 "bucket": {
                     "description": "The cloud provider to deploy the workflow bucket in",
                     "enum": ["aws","gcp"]
+                },
+                "container": {
+                    "type": "object",
+                    "description": "Configuration for the execution container",
+                    "properties": {
+                        "cpu": {
+                            "type": "string",
+                            "description": "CPU resources to allocate to the container"
+                        },
+                        "cloud": {
+                            "enum": ["aws", "gcp"],
+                            "description": "The cloud provider for the container tasks"
+                        },
+                        "memory": {
+                            "type": "integer",
+                            "description": "Memory allocation for container tasks in MB",
+                            "minimum": 0
+                        }
+                    },
+                    "required": ["cpu", "cloud", "memory"]
                 }
             },
-            "required": ["region", "bucket"]
+            "required": ["region", "bucket", "container"]
         },
         "tasks": {
             "type": "array",
@@ -134,7 +154,7 @@
                     "description": "Whether this task is a starting point in the workflow"
                 },
                 "cloud": {
-                    "enum": ["aws"],
+                    "enum": ["aws", "gcp"],
                     "description": "The cloud provider for the task"
                 }, 
                 "memory": {

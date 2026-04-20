@@ -26,7 +26,7 @@ func NewDeployCmd(getApp func() *app.App) *cobra.Command {
 				return err
 			}
 
-			if _, err := d.Deploy(ctx); err != nil {
+			if _, _, err := d.Deploy(ctx); err != nil {
 				return err
 			}
 

@@ -11,9 +11,16 @@ import (
 )
 
 type Workflow struct {
-	Id     string         `json:"id"`
-	Config WorkflowConfig `json:"config"`
-	Tasks  []Task         `json:"tasks"`
+	Id        string                  `json:"id"`
+	Config    WorkflowConfig          `json:"config"`
+	Tasks     []Task                  `json:"tasks"`
+	Container WorkflowContainerConfig `json:"container"`
+}
+
+type WorkflowContainerConfig struct {
+	CPU    string        `json:"cpu"`
+	Cloud  CloudProvider `json:"cloud"`
+	Memory int           `json:"memory"`
 }
 
 type WorkflowConfig struct {
