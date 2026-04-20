@@ -2,7 +2,9 @@ package deploy
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -128,7 +130,7 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 			}
 		}
 
-		return nil
+		return w.deployEngine(ctx, outputs, registries, creds)
 	}
 }
 
@@ -210,6 +212,54 @@ func (w *WorkflowDeployer) getCredentials(ctx *pulumi.Context, registries map[sc
 		maps.Copy(creds, c)
 	}
 	return creds, nil
+}
+
+func (w *WorkflowDeployer) deployEngine(ctx *pulumi.Context, outputs map[string]pulumi.Output, registries map[schema.CloudProvider]registry.Registry, creds map[string]pulumi.StringOutput) error {
+	inps := make(map[string]pulumi.StringOutput)
+	maps.Copy(inps, creds)
+
+	keys := make([]string, 0)
+	vals := make([]any, 0)
+	for k, v := range outputs {
+		keys = append(keys, k)
+		vals = append(vals, v)
+	}
+
+	inps["EXPORTS"] = pulumi.All(vals...).ApplyT(func(resolved []interface{}) string {
+		exports := `[`
+		for i, v := range resolved {
+			var value string
+			switch val := v.(type) {
+			case string:
+				value = val
+			default:
+				bytes, _ := json.Marshal(val)
+				value = string(bytes)
+			}
+			exports += fmt.Sprintf(`{"%s": "%s"}`, keys[i], value)
+			if i < len(resolved)-1 {
+				exports += ","
+			}
+		}
+		exports += "]"
+		return exports
+	}).(pulumi.StringOutput)
+
+	schemaJson, _ := json.Marshal(w.wf)
+
+	inps["SCHEMA"] = pulumi.String(string(schemaJson)).ToStringOutput()
+
+	reg := registries[w.wf.Config.Container.Cloud]
+	_, err := reg.DeployContainer(ctx, "engine", &schema.ContainerConfig{
+		BaseConfig: schema.BaseConfig{
+			Cloud:  w.wf.Config.Container.Cloud,
+			Memory: w.wf.Config.Container.Memory,
+		},
+		DockerImage: new("tobyrushton/engine-container:latest"),
+		CPU:         w.wf.Config.Container.CPU,
+		Context:     ".",
+	}, inps)
+	return err
 }
 
 func groupByProvider(tasks []schema.Task) map[schema.CloudProvider][]schema.Task {

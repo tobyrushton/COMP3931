@@ -11,10 +11,9 @@ import (
 )
 
 type Workflow struct {
-	Id        string                  `json:"id"`
-	Config    WorkflowConfig          `json:"config"`
-	Tasks     []Task                  `json:"tasks"`
-	Container WorkflowContainerConfig `json:"container"`
+	Id     string         `json:"id"`
+	Config WorkflowConfig `json:"config"`
+	Tasks  []Task         `json:"tasks"`
 }
 
 type WorkflowContainerConfig struct {
@@ -24,8 +23,9 @@ type WorkflowContainerConfig struct {
 }
 
 type WorkflowConfig struct {
-	Region map[CloudProvider]string `json:"region"`
-	Bucket CloudProvider            `json:"bucket"`
+	Region    map[CloudProvider]string `json:"region"`
+	Bucket    CloudProvider            `json:"bucket"`
+	Container WorkflowContainerConfig  `json:"container"`
 }
 
 type Task struct {

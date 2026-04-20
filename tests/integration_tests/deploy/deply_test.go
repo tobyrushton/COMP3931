@@ -74,6 +74,11 @@ func TestDeployWorkflow(t *testing.T) {
 					schema.CloudProviderGCP: gcpRegion,
 				},
 				Bucket: schema.CloudProviderAWS,
+				Container: schema.WorkflowContainerConfig{
+					Cloud:  schema.CloudProviderAWS,
+					CPU:    "256",
+					Memory: 512,
+				},
 			},
 			Tasks: []schema.Task{
 				{
