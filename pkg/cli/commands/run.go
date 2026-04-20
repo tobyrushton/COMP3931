@@ -50,7 +50,7 @@ func NewRunCmd(getApp func() *app.App) *cobra.Command {
 				return err
 			}
 
-			if err := runner.Start(ctx, nil); err != nil {
+			if err := runner.Start(ctx); err != nil {
 				return err
 			}
 

@@ -111,6 +111,28 @@ func (r *GCPJobRunner) Run(ctx context.Context, inputs map[string]any) (map[stri
 	return bucket.GetOutput(ctx, bucketKey)
 }
 
+func (r *GCPJobRunner) Start(ctx context.Context) error {
+	clientOpts := make([]option.ClientOption, 0)
+	if key := os.Getenv("GOOGLE_CREDENTIALS"); key != "" {
+		json, err := base64.StdEncoding.DecodeString(key)
+		if err != nil {
+			return fmt.Errorf("failed to decode GOOGLE_CREDENTIALS: %w", err)
+		}
+		clientOpts = append(clientOpts, option.WithAuthCredentialsJSON(option.ServiceAccount, json))
+	}
+	runSvc, err := run.NewService(ctx, clientOpts...)
+	if err != nil {
+		return fmt.Errorf("failed to create Cloud Run service: %w", err)
+	}
+
+	_, err = runSvc.Projects.Locations.Jobs.Run(r.jobName, nil).Do()
+	if err != nil {
+		return fmt.Errorf("failed to run GCP job: %w", err)
+	}
+
+	return nil
+}
+
 // we need to poll for the job completion, so this helper polls it every minute until it completes.
 func waitForJobCompletion(ctx context.Context, runSvc *run.Service, execName string) error {
 	ctx, cancel := context.WithTimeout(ctx, 24*time.Hour)
@@ -140,8 +162,4 @@ func waitForJobCompletion(ctx context.Context, runSvc *run.Service, execName str
 			time.Sleep(1 * time.Minute)
 		}
 	}
-}
-
-func (r *GCPJobRunner) Start(ctx context.Context, inputs map[string]any) error {
-	return nil
 }
