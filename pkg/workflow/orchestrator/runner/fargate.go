@@ -101,7 +101,7 @@ func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[str
 		},
 	}
 
-	bucketKey := uuid.New().String()
+	bucketKey := uuid.New().String() + ".json"
 
 	if inputs != nil {
 		inputs["bucketKey"] = bucketKey
@@ -179,12 +179,12 @@ func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[str
 		return nil, nil
 	}
 	bucketName := inputs["bucketName"].(string)
-	bucketType := inputs["bucketType"].(string)
+	bucketType := inputs["bucketType"].(schema.CloudProvider)
 	if bucketName == "" || bucketType == "" {
 		return nil, nil
 	}
 
-	bucket, err := bucket.NewBucket(ctx, schema.CloudProvider(bucketType), bucketName)
+	bucket, err := bucket.NewBucket(ctx, bucketType, bucketName)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open bucket: %w", err)
 	}

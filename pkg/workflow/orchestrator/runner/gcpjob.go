@@ -39,7 +39,7 @@ func (r *GCPJobRunner) Run(ctx context.Context, inputs map[string]any) (map[stri
 		return nil, fmt.Errorf("failed to create Cloud Run service: %w", err)
 	}
 
-	bucketKey := uuid.New().String()
+	bucketKey := uuid.New().String() + ".json"
 
 	var opts run.GoogleCloudRunV2RunJobRequest
 	if inputs != nil {
@@ -86,12 +86,12 @@ func (r *GCPJobRunner) Run(ctx context.Context, inputs map[string]any) (map[stri
 		return nil, nil
 	}
 	bucketName := inputs["bucketName"].(string)
-	bucketType := inputs["bucketType"].(string)
+	bucketType := inputs["bucketType"].(schema.CloudProvider)
 	if bucketName == "" || bucketType == "" {
 		return nil, nil
 	}
 
-	bucket, err := bucket.NewBucket(ctx, schema.CloudProvider(bucketType), bucketName)
+	bucket, err := bucket.NewBucket(ctx, bucketType, bucketName)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open bucket: %w", err)
 	}
