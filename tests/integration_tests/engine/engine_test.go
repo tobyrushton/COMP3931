@@ -126,6 +126,8 @@ var wf schema.Workflow = schema.Workflow{
 }
 
 func TestRunEngine(t *testing.T) {
+	t.Parallel()
+
 	cwd, err := os.Getwd()
 	assert.NoError(t, err)
 

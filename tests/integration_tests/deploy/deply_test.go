@@ -285,6 +285,11 @@ func TestReceiveInputsOutputs(t *testing.T) {
 					schema.CloudProviderGCP: "europe-west2",
 				},
 				Bucket: schema.CloudProviderAWS,
+				Container: schema.WorkflowContainerConfig{
+					Cloud:  schema.CloudProviderAWS,
+					CPU:    "256",
+					Memory: 512,
+				},
 			},
 			Tasks: []schema.Task{
 				{
