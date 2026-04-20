@@ -48,18 +48,37 @@ func TestNewAppNilStack(t *testing.T) {
 	assert.ErrorContains(t, err, "stack cannot be nil")
 }
 
-func TestNewApp(t *testing.T) {
+func TestAppMethods(t *testing.T) {
+	s := &fakes.FakeIStack{}
+	p := &fakes.FakeIPaths{}
+
 	app, err := NewApp(
-		schema.Workflow{},
-		&fakes.FakeIPaths{},
+		schema.Workflow{
+			Id: "test",
+		},
+		p,
 		func(ctx *pulumi.Context, provider schema.CloudProvider, projectName, stackName, region string) (registry.Registry, error) {
 			return nil, nil
 		},
 		func(src, dst, runtime string, cloudProvider schema.CloudProvider) (string, error) {
 			return "", nil
 		},
-		&fakes.FakeIStack{},
+		s,
 	)
 	assert.NoError(t, err)
 	assert.NotNil(t, app)
+
+	p.PulumiReturns("", assert.AnError)
+	stack, err := app.GetStack(t.Context(), "test")
+	assert.ErrorIs(t, err, assert.AnError)
+
+	p.PulumiReturns("test", nil)
+	stack, err = app.GetStack(t.Context(), "test")
+	assert.NoError(t, err)
+	assert.Same(t, s, stack)
+
+	_, sName, pName, path, _ := s.InitArgsForCall(0)
+	assert.Equal(t, "test", sName)
+	assert.Equal(t, "test", pName)
+	assert.Equal(t, "test", path)
 }

@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -17,6 +18,9 @@ func NewRunCmd(getApp func() *app.App) *cobra.Command {
 		Short: "Start the run process for the task",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			a := getApp()
+			if a == nil {
+				return errors.New("no app found")
+			}
 
 			ctx := cmd.Context()
 
