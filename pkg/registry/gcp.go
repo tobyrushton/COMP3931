@@ -248,8 +248,11 @@ func (r *GCPRegistry) GetCredentials(ctx *pulumi.Context) (map[string]pulumi.Str
 	}
 
 	roles := []string{
-		"roles/storage.objectAdmin", // allows bucket access
-		"roles/run.invoker",         // allows invoking cloud run jobs
+		"roles/storage.objectAdmin",           // allows bucket access
+		"roles/run.invoker",                   // allows invoking cloud run jobs
+		"roles/run.jobsExecutorWithOverrides", // allows setting env vars and other overrides
+		"roles/run.viewer",
+		"roles/iam.serviceAccountUser",
 	}
 
 	for _, role := range roles {

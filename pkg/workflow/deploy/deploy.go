@@ -144,8 +144,10 @@ func (w *WorkflowDeployer) deployToRegistry(ctx *pulumi.Context, registry regist
 	}
 
 	if deployBucket {
-		if _, err := registry.DeployBucket(ctx, "workflow"); err != nil {
+		if res, err := registry.DeployBucket(ctx, "workflow"); err != nil {
 			return nil, err
+		} else {
+			maps.Copy(outputs, res)
 		}
 	}
 
@@ -231,6 +233,8 @@ func (w *WorkflowDeployer) deployEngine(ctx *pulumi.Context, outputs map[string]
 			switch val := v.(type) {
 			case string:
 				value = val
+			case pulumi.ID:
+				value = string(val)
 			default:
 				bytes, _ := json.Marshal(val)
 				value = string(bytes)
@@ -252,7 +256,7 @@ func (w *WorkflowDeployer) deployEngine(ctx *pulumi.Context, outputs map[string]
 			Cloud:  w.wf.Config.Container.Cloud,
 			Memory: w.wf.Config.Container.Memory,
 		},
-		DockerImage: new("tobyrushton/engine-container:latest"),
+		DockerImage: new("tobyrushton/engine-container:v1.0.2"),
 		CPU:         w.wf.Config.Container.CPU,
 		Context:     ".",
 	}, inps)

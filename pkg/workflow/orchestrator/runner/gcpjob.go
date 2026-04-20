@@ -2,14 +2,17 @@ package runner
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/bucket"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
+	"google.golang.org/api/option"
 	"google.golang.org/api/run/v2"
 )
 
@@ -34,7 +37,15 @@ func NewGCPJobRunner(task *task.Task, projectName, stackName string) (*GCPJobRun
 }
 
 func (r *GCPJobRunner) Run(ctx context.Context, inputs map[string]any) (map[string]any, error) {
-	runSvc, err := run.NewService(ctx)
+	clientOpts := make([]option.ClientOption, 0)
+	if key := os.Getenv("GOOGLE_CREDENTIALS"); key != "" {
+		json, err := base64.StdEncoding.DecodeString(key)
+		if err != nil {
+			return nil, fmt.Errorf("failed to decode GOOGLE_CREDENTIALS: %w", err)
+		}
+		clientOpts = append(clientOpts, option.WithAuthCredentialsJSON(option.ServiceAccount, json))
+	}
+	runSvc, err := run.NewService(ctx, clientOpts...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create Cloud Run service: %w", err)
 	}

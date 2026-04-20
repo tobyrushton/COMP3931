@@ -62,6 +62,7 @@ func main() {
 		Bucket: config.BucketConfig{
 			BucketName:   bucket.Name,
 			BucketRegion: bucket.Region,
+			BucketType:   schema.Config.Bucket,
 		},
 	}
 
