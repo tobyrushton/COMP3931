@@ -16,10 +16,12 @@ func TestGCPBucketCreation(t *testing.T) {
 			return err
 		}
 
-		err = r.DeployBucket(ctx, "test1")
+		res, err := r.DeployBucket(ctx, "test1")
 		if err != nil {
 			return err
 		}
+
+		assert.Contains(t, res, "test-test-test1-bucket")
 
 		ep := ctx.GetCurrentExportMap()
 
@@ -68,7 +70,7 @@ func TestGCPFunctionCreation(t *testing.T) {
 			return err
 		}
 
-		err = r.DeployFunction(
+		res, err := r.DeployFunction(
 			ctx,
 			pulumi.NewFileArchive("./testdata/function.zip"),
 			"test1",
@@ -83,6 +85,8 @@ func TestGCPFunctionCreation(t *testing.T) {
 		if err != nil {
 			return err
 		}
+
+		assert.Contains(t, res, "test-test-test1-url")
 
 		ep := ctx.GetCurrentExportMap()
 
@@ -133,7 +137,7 @@ func TestDeployContainer(t *testing.T) {
 
 		t.Setenv("GO_UNIT_TEST", "true")
 
-		err = r.DeployContainer(
+		res, err := r.DeployContainer(
 			ctx,
 			"test1",
 			&schema.ContainerConfig{
@@ -149,6 +153,48 @@ func TestDeployContainer(t *testing.T) {
 		if err != nil {
 			return err
 		}
+
+		assert.Contains(t, res, "test-test-test1-job")
+
+		ep := ctx.GetCurrentExportMap()
+
+		_, exists := ep["test-test-test1-job"]
+		assert.True(t, exists)
+
+		return nil
+	}, pulumi.WithMocks("tests", "unit_tests", mockResourceMonitor(0)))
+
+	require.NoError(t, err)
+}
+
+func TestDeployContainerWithImage(t *testing.T) {
+	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
+		r, err := newGCPRegistry(ctx, "test", "test", "europe-west1")
+		if err != nil {
+			return err
+		}
+
+		t.Setenv("GO_UNIT_TEST", "true")
+
+		res, err := r.DeployContainer(
+			ctx,
+			"test1",
+			&schema.ContainerConfig{
+				BaseConfig: schema.BaseConfig{
+					Memory: 256,
+					Cloud:  "gcp",
+				},
+				CPU:         "1",
+				Context:     "./",
+				DockerImage: new("my-image:latest"),
+			},
+			nil,
+		)
+		if err != nil {
+			return err
+		}
+
+		assert.Contains(t, res, "test-test-test1-job")
 
 		ep := ctx.GetCurrentExportMap()
 

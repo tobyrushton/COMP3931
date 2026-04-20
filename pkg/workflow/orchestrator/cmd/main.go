@@ -15,16 +15,6 @@ import (
 )
 
 func main() {
-	bucketJson := os.Getenv("BUCKET")
-	if bucketJson == "" {
-		panic("BUCKET environment variable is not set")
-	}
-
-	var bucket input.Bucket
-	if err := json.Unmarshal([]byte(bucketJson), &bucket); err != nil {
-		panic("Failed to unmarshal BUCKET environment variable: " + err.Error())
-	}
-
 	schemaJson := os.Getenv("SCHEMA")
 	if schemaJson == "" {
 		panic("SCHEMA environment variable is not set")
@@ -35,24 +25,33 @@ func main() {
 		panic("Failed to unmarshal SCHEMA environment variable: " + err.Error())
 	}
 
-	tasksJson := os.Getenv("TASKS")
-	if tasksJson == "" {
-		panic("TASKS environment variable is not set")
-	}
-
-	var tasks []task.Task
-	if err := json.Unmarshal([]byte(tasksJson), &tasks); err != nil {
-		panic("Failed to unmarshal TASKS environment variable: " + err.Error())
-	}
-
 	stackName := os.Getenv("STACK_NAME")
 	if stackName == "" {
 		panic("STACK_NAME environment variable is not set")
 	}
 
+	exports := os.Getenv("EXPORTS")
+	if exports == "" {
+		panic("EXPORTS environment variable is not set")
+	}
+
+	var exportMap map[string]any
+	if err := json.Unmarshal([]byte(exports), &exportMap); err != nil {
+		panic("Failed to unmarshal EXPORTS environment variable: " + err.Error())
+	}
+
+	bucket, err := input.NewBucket(exportMap, schema.Config.Bucket, schema.Config.Region[schema.Config.Bucket])
+	if err != nil {
+		panic("Failed to create bucket input: " + err.Error())
+	}
+
 	tm := make(map[string]task.Task)
-	for _, t := range tasks {
-		tm[t.Id] = t
+	for _, t := range schema.Tasks {
+		task, err := task.NewTask(exportMap, t.Id, t.Config.GetBaseConfig().Cloud, t.Type)
+		if err != nil {
+			panic("Failed to create task: " + err.Error())
+		}
+		tm[t.Id] = *task
 	}
 
 	dag := dag.New(schema)
@@ -63,6 +62,7 @@ func main() {
 		Bucket: config.BucketConfig{
 			BucketName:   bucket.Name,
 			BucketRegion: bucket.Region,
+			BucketType:   schema.Config.Bucket,
 		},
 	}
 

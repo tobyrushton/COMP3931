@@ -74,6 +74,11 @@ func TestDeployWorkflow(t *testing.T) {
 					schema.CloudProviderGCP: gcpRegion,
 				},
 				Bucket: schema.CloudProviderAWS,
+				Container: schema.WorkflowContainerConfig{
+					Cloud:  schema.CloudProviderAWS,
+					CPU:    "256",
+					Memory: 512,
+				},
 			},
 			Tasks: []schema.Task{
 				{
@@ -222,7 +227,7 @@ func TestDeployBuckets(t *testing.T) {
 				return err
 			}
 
-			err = gcpRegistry.DeployBucket(ctx, "test")
+			_, err = gcpRegistry.DeployBucket(ctx, "test")
 
 			awsRegistry, err := registry.NewRegistry(
 				ctx,
@@ -235,7 +240,8 @@ func TestDeployBuckets(t *testing.T) {
 				return err
 			}
 
-			return awsRegistry.DeployBucket(ctx, "test")
+			_, err = awsRegistry.DeployBucket(ctx, "test")
+			return err
 		},
 	)
 	assert.NoError(t, err)
@@ -279,6 +285,11 @@ func TestReceiveInputsOutputs(t *testing.T) {
 					schema.CloudProviderGCP: "europe-west2",
 				},
 				Bucket: schema.CloudProviderAWS,
+				Container: schema.WorkflowContainerConfig{
+					Cloud:  schema.CloudProviderAWS,
+					CPU:    "256",
+					Memory: 512,
+				},
 			},
 			Tasks: []schema.Task{
 				{

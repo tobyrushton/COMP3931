@@ -77,6 +77,7 @@ func (e *Engine) exec(node *dag.DAGNode, inputs map[string]any) (map[string]any,
 	bucketInps := map[string]any{}
 	bucketInps["bucketName"] = e.config.Bucket.BucketName
 	bucketInps["bucketRegion"] = e.config.Bucket.BucketRegion
+	bucketInps["bucketType"] = e.config.Bucket.BucketType
 	maps.Copy(bucketInps, inputs)
 
 	runner, err := e.runnerFactory(&task, e.config.ProjectName, e.config.StackName)

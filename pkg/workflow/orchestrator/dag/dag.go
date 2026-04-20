@@ -66,7 +66,10 @@ func New(wf schema.Workflow) *DAG {
 		}
 	}
 
-	resolveScatterDepth(nodes[startId], nodes, 0)
+	// in error case won't have start node
+	if len(nodes) > 0 {
+		resolveScatterDepth(nodes[startId], nodes, 0)
+	}
 
 	return &DAG{
 		StartId: startId,

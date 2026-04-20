@@ -2,6 +2,7 @@ package deploy
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"maps"
 	"os"
@@ -117,48 +118,56 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 			return err
 		}
 
+		outputs := make(map[string]pulumi.Output)
 		for provider, tasks := range grouped {
 			deployBucket := w.wf.Config.Bucket == provider
 
-			if err := w.deployToRegistry(ctx, registries[provider], tasks, deployBucket, creds); err != nil {
+			if registryOutputs, err := w.deployToRegistry(ctx, registries[provider], tasks, deployBucket, creds); err != nil {
 				return err
+			} else {
+				maps.Copy(outputs, registryOutputs)
 			}
 		}
 
-		return nil
+		return w.deployEngine(ctx, outputs, registries, creds)
 	}
 }
 
-func (w *WorkflowDeployer) deployToRegistry(ctx *pulumi.Context, registry registry.Registry, tasks []schema.Task, deployBucket bool, creds map[string]pulumi.StringOutput) error {
+func (w *WorkflowDeployer) deployToRegistry(ctx *pulumi.Context, registry registry.Registry, tasks []schema.Task, deployBucket bool, creds map[string]pulumi.StringOutput) (map[string]pulumi.Output, error) {
+	outputs := make(map[string]pulumi.Output)
 	for _, task := range tasks {
-		if err := w.deployTask(ctx, registry, task, creds); err != nil {
-			return err
+		taskOutputs, err := w.deployTask(ctx, registry, task, creds)
+		if err != nil {
+			return nil, err
 		}
+		maps.Copy(outputs, taskOutputs)
 	}
 
 	if deployBucket {
-		if err := registry.DeployBucket(ctx, "workflow"); err != nil {
-			return err
+		if res, err := registry.DeployBucket(ctx, "workflow"); err != nil {
+			return nil, err
+		} else {
+			maps.Copy(outputs, res)
 		}
 	}
 
-	return nil
+	return outputs, nil
 }
 
-func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry, task schema.Task, creds map[string]pulumi.StringOutput) error {
+func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry, task schema.Task, creds map[string]pulumi.StringOutput) (map[string]pulumi.Output, error) {
 	switch cfg := task.Config.(type) {
 	case *schema.FunctionConfig:
 		path, _ := cfg.GetPathAndHandler()
 
 		dir, err := w.paths.Stack(w.stack.Name())
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		// bundle the function code
 		bundlePath, err := w.bundler(path, filepath.Join(dir, "out", task.Id), cfg.Runtime, cfg.Cloud)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		inp := pulumi.NewFileArchive(bundlePath)
@@ -178,7 +187,7 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 			creds,
 		)
 	default:
-		return errors.New("unsupported task config type")
+		return nil, errors.New("unsupported task config type")
 	}
 }
 
@@ -204,6 +213,54 @@ func (w *WorkflowDeployer) getCredentials(ctx *pulumi.Context, registries map[sc
 		maps.Copy(creds, c)
 	}
 	return creds, nil
+}
+
+func (w *WorkflowDeployer) deployEngine(ctx *pulumi.Context, outputs map[string]pulumi.Output, registries map[schema.CloudProvider]registry.Registry, creds map[string]pulumi.StringOutput) error {
+	inps := make(map[string]pulumi.StringOutput)
+	maps.Copy(inps, creds)
+
+	keys := make([]string, 0)
+	vals := make([]any, 0)
+	for k, v := range outputs {
+		keys = append(keys, k)
+		vals = append(vals, v)
+	}
+
+	inps["EXPORTS"] = pulumi.All(vals...).ApplyT(func(resolved []interface{}) string {
+		exports := make(map[string]any)
+		for i, v := range resolved {
+			var value string
+			switch val := v.(type) {
+			case string:
+				value = val
+			case pulumi.ID:
+				value = string(val)
+			default:
+				bytes, _ := json.Marshal(val)
+				value = string(bytes)
+			}
+			exports[keys[i]] = value
+		}
+		bytes, _ := json.Marshal(exports)
+		return string(bytes)
+	}).(pulumi.StringOutput)
+
+	schemaJson, _ := json.Marshal(w.wf)
+
+	inps["SCHEMA"] = pulumi.String(string(schemaJson)).ToStringOutput()
+	inps["STACK_NAME"] = pulumi.String(w.stack.Name()).ToStringOutput()
+
+	reg := registries[w.wf.Config.Container.Cloud]
+	_, err := reg.DeployContainer(ctx, "engine", &schema.ContainerConfig{
+		BaseConfig: schema.BaseConfig{
+			Cloud:  w.wf.Config.Container.Cloud,
+			Memory: w.wf.Config.Container.Memory,
+		},
+		DockerImage: new("tobyrushton/engine-container:v1.0.2"),
+		CPU:         w.wf.Config.Container.CPU,
+		Context:     ".",
+	}, inps)
+	return err
 }
 
 func groupByProvider(tasks []schema.Task) map[schema.CloudProvider][]schema.Task {

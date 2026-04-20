@@ -61,7 +61,7 @@ func newAwsRegistry(ctx *pulumi.Context, projectName, stackName, region string) 
 	}, nil
 }
 
-func (r *AwsRegistry) DeployBucket(ctx *pulumi.Context, id string) error {
+func (r *AwsRegistry) DeployBucket(ctx *pulumi.Context, id string) (map[string]pulumi.Output, error) {
 	name := r.fmtNameId(id, "bucket")
 
 	bucket, err := s3.NewBucket(ctx, name, &s3.BucketArgs{
@@ -69,12 +69,14 @@ func (r *AwsRegistry) DeployBucket(ctx *pulumi.Context, id string) error {
 		ForceDestroy: pulumi.Bool(true),
 	}, pulumi.Provider(r.provider))
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	ctx.Export(name, bucket.ID())
 
-	return nil
+	return map[string]pulumi.Output{
+		name: bucket.ID(),
+	}, nil
 }
 
 func (r *AwsRegistry) DeployContainer(
@@ -82,44 +84,51 @@ func (r *AwsRegistry) DeployContainer(
 	id string,
 	cfg *schema.ContainerConfig,
 	creds map[string]pulumi.StringOutput,
-) error {
+) (map[string]pulumi.Output, error) {
 	if err := checkContainerExists(cfg.Context, cfg.Dockerfile); err != nil {
-		return fmt.Errorf("container context or dockerfile does not exist: %w", err)
+		return nil, fmt.Errorf("container context or dockerfile does not exist: %w", err)
 	}
 
 	if err := r.initCluster(ctx); err != nil {
-		return err
+		return nil, err
 	}
 
 	execRole, taskRole, err := r.createFargateRoles(ctx, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	// build and push the container image to ecr
-	build := docker.DockerBuildArgs{
-		Context: pulumi.String(cfg.Context),
-	}
-	if cfg.Dockerfile != nil {
-		build.Dockerfile = pulumi.String(*cfg.Dockerfile)
-	}
-	image, err := docker.NewImage(ctx, r.fmtNameId(id, "image"), &docker.ImageArgs{
-		Build:     build,
-		ImageName: r.cluster.repo.RepositoryUrl,
-		Registry: docker.RegistryArgs{
-			Server:   r.cluster.repo.RepositoryUrl,
-			Username: r.cluster.repoUser,
-			Password: r.cluster.repoPass,
-		},
-	})
-	if err != nil {
-		return err
+	var dockerImage pulumi.StringOutput
+	if cfg.DockerImage == nil {
+		// build and push the container image to ecr
+		build := docker.DockerBuildArgs{
+			Context: pulumi.String(cfg.Context),
+		}
+		if cfg.Dockerfile != nil {
+			build.Dockerfile = pulumi.String(*cfg.Dockerfile)
+		}
+		image, err := docker.NewImage(ctx, r.fmtNameId(id, "image"), &docker.ImageArgs{
+			Build:     build,
+			ImageName: r.cluster.repo.RepositoryUrl,
+			Registry: docker.RegistryArgs{
+				Server:   r.cluster.repo.RepositoryUrl,
+				Username: r.cluster.repoUser,
+				Password: r.cluster.repoPass,
+			},
+		})
+		if err != nil {
+			return nil, err
+		}
+
+		dockerImage = image.ImageName
+	} else {
+		dockerImage = pulumi.String(*cfg.DockerImage).ToStringOutput()
 	}
 
 	envJson := marshalContainerEnvVars(creds)
 
 	// create the container definition for the task
-	containerDef := pulumi.All(image.ImageName, envJson).ApplyT(func(args []interface{}) (string, error) {
+	containerDef := pulumi.All(dockerImage, envJson).ApplyT(func(args []interface{}) (string, error) {
 		name := args[0].(string)
 		env := args[1].(string)
 		fmtstr := `[{
@@ -142,7 +151,7 @@ func (r *AwsRegistry) DeployContainer(
 		ContainerDefinitions:    containerDef,
 	}, pulumi.Provider(r.provider))
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	// export what is required to run the container
@@ -151,7 +160,12 @@ func (r *AwsRegistry) DeployContainer(
 	ctx.Export(r.fmtNameId(id, "subnets"), r.cluster.vpc.PublicSubnetIds)
 	ctx.Export(r.fmtNameId(id, "sg"), r.cluster.sg.ID())
 
-	return nil
+	return map[string]pulumi.Output{
+		r.fmtNameId(id, "task-arn"):    taskDef.Arn,
+		r.fmtNameId(id, "cluster-arn"): r.cluster.cluster.Arn,
+		r.fmtNameId(id, "subnets"):     r.cluster.vpc.PublicSubnetIds,
+		r.fmtNameId(id, "sg"):          r.cluster.sg.ID(),
+	}, nil
 }
 
 func (r *AwsRegistry) DeployFunction(
@@ -160,10 +174,10 @@ func (r *AwsRegistry) DeployFunction(
 	id string,
 	cfg *schema.FunctionConfig,
 	creds map[string]pulumi.StringOutput,
-) error {
+) (map[string]pulumi.Output, error) {
 	role, err := r.createLambdaRole(ctx, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	runtime := cfg.Runtime
@@ -191,12 +205,14 @@ func (r *AwsRegistry) DeployFunction(
 		Environment: envVars,
 	}, pulumi.Provider(r.provider))
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	ctx.Export(r.fmtName(id), function.Arn)
 
-	return nil
+	return map[string]pulumi.Output{
+		r.fmtName(id): function.Arn,
+	}, nil
 }
 
 func (r *AwsRegistry) GetCredentials(ctx *pulumi.Context) (map[string]pulumi.StringOutput, error) {
