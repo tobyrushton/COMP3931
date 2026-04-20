@@ -192,3 +192,7 @@ func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[str
 
 	return bucket.GetOutput(ctx, bucketKey)
 }
+
+func (r *FargateRunner) Start(ctx context.Context, inputs map[string]any) error {
+	return nil
+}

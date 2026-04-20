@@ -141,3 +141,7 @@ func waitForJobCompletion(ctx context.Context, runSvc *run.Service, execName str
 		}
 	}
 }
+
+func (r *GCPJobRunner) Start(ctx context.Context, inputs map[string]any) error {
+	return nil
+}

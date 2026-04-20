@@ -45,6 +45,15 @@ func NewRunCmd(getApp func() *app.App) *cobra.Command {
 				}
 			}
 
+			runner, err := a.GetContainerRunner(&tsk, wf.Id, stackName)
+			if err != nil {
+				return err
+			}
+
+			if err := runner.Start(ctx, nil); err != nil {
+				return err
+			}
+
 			return nil
 		},
 	}

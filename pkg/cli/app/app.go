@@ -10,6 +10,8 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/registry"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/deploy"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/runner"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 )
 
@@ -85,4 +87,8 @@ func (a *App) GetStack(ctx context.Context, stackName string) (stack.IStack, err
 
 func (a *App) GetWorkflow() schema.Workflow {
 	return a.wf
+}
+
+func (a *App) GetContainerRunner(task *task.Task, projectName, stackName string) (runner.ContainerRunner, error) {
+	return runner.NewContainerRunner(task, projectName, stackName)
 }

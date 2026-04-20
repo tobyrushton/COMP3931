@@ -15,6 +15,11 @@ type Runner interface {
 	Run(context.Context, map[string]any) (map[string]any, error)
 }
 
+//counterfeiter:generate -o ../../../../tests/fakes/containerrunner.go . ContainerRunner
+type ContainerRunner interface {
+	Start(context.Context, map[string]any) error
+}
+
 type RunnerFactory func(task *task.Task, projectName, stackName string) (Runner, error)
 
 func NewRunner(task *task.Task, projectName, stackName string) (Runner, error) {
@@ -39,5 +44,16 @@ func NewRunner(task *task.Task, projectName, stackName string) (Runner, error) {
 		}
 	default:
 		return nil, fmt.Errorf("unsupported cloud provider %s", task.Cloud)
+	}
+}
+
+func NewContainerRunner(task *task.Task, projectName, stackName string) (ContainerRunner, error) {
+	switch task.Cloud {
+	case schema.CloudProviderAWS:
+		return NewFargateRunner(task, projectName, stackName)
+	case schema.CloudProviderGCP:
+		return NewGCPJobRunner(task, projectName, stackName)
+	default:
+		return nil, fmt.Errorf("unsupported cloud provider %s for container tasks", task.Cloud)
 	}
 }
