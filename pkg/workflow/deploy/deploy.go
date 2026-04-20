@@ -117,11 +117,14 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 			return err
 		}
 
+		outputs := make(map[string]pulumi.Output)
 		for provider, tasks := range grouped {
 			deployBucket := w.wf.Config.Bucket == provider
 
-			if err := w.deployToRegistry(ctx, registries[provider], tasks, deployBucket, creds); err != nil {
+			if registryOutputs, err := w.deployToRegistry(ctx, registries[provider], tasks, deployBucket, creds); err != nil {
 				return err
+			} else {
+				maps.Copy(outputs, registryOutputs)
 			}
 		}
 
@@ -129,36 +132,39 @@ func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 	}
 }
 
-func (w *WorkflowDeployer) deployToRegistry(ctx *pulumi.Context, registry registry.Registry, tasks []schema.Task, deployBucket bool, creds map[string]pulumi.StringOutput) error {
+func (w *WorkflowDeployer) deployToRegistry(ctx *pulumi.Context, registry registry.Registry, tasks []schema.Task, deployBucket bool, creds map[string]pulumi.StringOutput) (map[string]pulumi.Output, error) {
+	outputs := make(map[string]pulumi.Output)
 	for _, task := range tasks {
-		if err := w.deployTask(ctx, registry, task, creds); err != nil {
-			return err
+		taskOutputs, err := w.deployTask(ctx, registry, task, creds)
+		if err != nil {
+			return nil, err
 		}
+		maps.Copy(outputs, taskOutputs)
 	}
 
 	if deployBucket {
-		if err := registry.DeployBucket(ctx, "workflow"); err != nil {
-			return err
+		if _, err := registry.DeployBucket(ctx, "workflow"); err != nil {
+			return nil, err
 		}
 	}
 
-	return nil
+	return outputs, nil
 }
 
-func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry, task schema.Task, creds map[string]pulumi.StringOutput) error {
+func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry, task schema.Task, creds map[string]pulumi.StringOutput) (map[string]pulumi.Output, error) {
 	switch cfg := task.Config.(type) {
 	case *schema.FunctionConfig:
 		path, _ := cfg.GetPathAndHandler()
 
 		dir, err := w.paths.Stack(w.stack.Name())
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		// bundle the function code
 		bundlePath, err := w.bundler(path, filepath.Join(dir, "out", task.Id), cfg.Runtime, cfg.Cloud)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		inp := pulumi.NewFileArchive(bundlePath)
@@ -178,7 +184,7 @@ func (w *WorkflowDeployer) deployTask(ctx *pulumi.Context, reg registry.Registry
 			creds,
 		)
 	default:
-		return errors.New("unsupported task config type")
+		return nil, errors.New("unsupported task config type")
 	}
 }
 

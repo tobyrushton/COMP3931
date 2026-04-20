@@ -10,19 +10,21 @@ import (
 )
 
 type FakeRegistry struct {
-	DeployBucketStub        func(*pulumi.Context, string) error
+	DeployBucketStub        func(*pulumi.Context, string) (map[string]pulumi.Output, error)
 	deployBucketMutex       sync.RWMutex
 	deployBucketArgsForCall []struct {
 		arg1 *pulumi.Context
 		arg2 string
 	}
 	deployBucketReturns struct {
-		result1 error
+		result1 map[string]pulumi.Output
+		result2 error
 	}
 	deployBucketReturnsOnCall map[int]struct {
-		result1 error
+		result1 map[string]pulumi.Output
+		result2 error
 	}
-	DeployContainerStub        func(*pulumi.Context, string, *schema.ContainerConfig, map[string]pulumi.StringOutput) error
+	DeployContainerStub        func(*pulumi.Context, string, *schema.ContainerConfig, map[string]pulumi.StringOutput) (map[string]pulumi.Output, error)
 	deployContainerMutex       sync.RWMutex
 	deployContainerArgsForCall []struct {
 		arg1 *pulumi.Context
@@ -31,12 +33,14 @@ type FakeRegistry struct {
 		arg4 map[string]pulumi.StringOutput
 	}
 	deployContainerReturns struct {
-		result1 error
+		result1 map[string]pulumi.Output
+		result2 error
 	}
 	deployContainerReturnsOnCall map[int]struct {
-		result1 error
+		result1 map[string]pulumi.Output
+		result2 error
 	}
-	DeployFunctionStub        func(*pulumi.Context, pulumi.Archive, string, *schema.FunctionConfig, map[string]pulumi.StringOutput) error
+	DeployFunctionStub        func(*pulumi.Context, pulumi.Archive, string, *schema.FunctionConfig, map[string]pulumi.StringOutput) (map[string]pulumi.Output, error)
 	deployFunctionMutex       sync.RWMutex
 	deployFunctionArgsForCall []struct {
 		arg1 *pulumi.Context
@@ -46,10 +50,12 @@ type FakeRegistry struct {
 		arg5 map[string]pulumi.StringOutput
 	}
 	deployFunctionReturns struct {
-		result1 error
+		result1 map[string]pulumi.Output
+		result2 error
 	}
 	deployFunctionReturnsOnCall map[int]struct {
-		result1 error
+		result1 map[string]pulumi.Output
+		result2 error
 	}
 	GetCredentialsStub        func(*pulumi.Context) (map[string]pulumi.StringOutput, error)
 	getCredentialsMutex       sync.RWMutex
@@ -68,7 +74,7 @@ type FakeRegistry struct {
 	invocationsMutex sync.RWMutex
 }
 
-func (fake *FakeRegistry) DeployBucket(arg1 *pulumi.Context, arg2 string) error {
+func (fake *FakeRegistry) DeployBucket(arg1 *pulumi.Context, arg2 string) (map[string]pulumi.Output, error) {
 	fake.deployBucketMutex.Lock()
 	ret, specificReturn := fake.deployBucketReturnsOnCall[len(fake.deployBucketArgsForCall)]
 	fake.deployBucketArgsForCall = append(fake.deployBucketArgsForCall, struct {
@@ -83,9 +89,9 @@ func (fake *FakeRegistry) DeployBucket(arg1 *pulumi.Context, arg2 string) error 
 		return stub(arg1, arg2)
 	}
 	if specificReturn {
-		return ret.result1
+		return ret.result1, ret.result2
 	}
-	return fakeReturns.result1
+	return fakeReturns.result1, fakeReturns.result2
 }
 
 func (fake *FakeRegistry) DeployBucketCallCount() int {
@@ -94,7 +100,7 @@ func (fake *FakeRegistry) DeployBucketCallCount() int {
 	return len(fake.deployBucketArgsForCall)
 }
 
-func (fake *FakeRegistry) DeployBucketCalls(stub func(*pulumi.Context, string) error) {
+func (fake *FakeRegistry) DeployBucketCalls(stub func(*pulumi.Context, string) (map[string]pulumi.Output, error)) {
 	fake.deployBucketMutex.Lock()
 	defer fake.deployBucketMutex.Unlock()
 	fake.DeployBucketStub = stub
@@ -107,30 +113,33 @@ func (fake *FakeRegistry) DeployBucketArgsForCall(i int) (*pulumi.Context, strin
 	return argsForCall.arg1, argsForCall.arg2
 }
 
-func (fake *FakeRegistry) DeployBucketReturns(result1 error) {
+func (fake *FakeRegistry) DeployBucketReturns(result1 map[string]pulumi.Output, result2 error) {
 	fake.deployBucketMutex.Lock()
 	defer fake.deployBucketMutex.Unlock()
 	fake.DeployBucketStub = nil
 	fake.deployBucketReturns = struct {
-		result1 error
-	}{result1}
+		result1 map[string]pulumi.Output
+		result2 error
+	}{result1, result2}
 }
 
-func (fake *FakeRegistry) DeployBucketReturnsOnCall(i int, result1 error) {
+func (fake *FakeRegistry) DeployBucketReturnsOnCall(i int, result1 map[string]pulumi.Output, result2 error) {
 	fake.deployBucketMutex.Lock()
 	defer fake.deployBucketMutex.Unlock()
 	fake.DeployBucketStub = nil
 	if fake.deployBucketReturnsOnCall == nil {
 		fake.deployBucketReturnsOnCall = make(map[int]struct {
-			result1 error
+			result1 map[string]pulumi.Output
+			result2 error
 		})
 	}
 	fake.deployBucketReturnsOnCall[i] = struct {
-		result1 error
-	}{result1}
+		result1 map[string]pulumi.Output
+		result2 error
+	}{result1, result2}
 }
 
-func (fake *FakeRegistry) DeployContainer(arg1 *pulumi.Context, arg2 string, arg3 *schema.ContainerConfig, arg4 map[string]pulumi.StringOutput) error {
+func (fake *FakeRegistry) DeployContainer(arg1 *pulumi.Context, arg2 string, arg3 *schema.ContainerConfig, arg4 map[string]pulumi.StringOutput) (map[string]pulumi.Output, error) {
 	fake.deployContainerMutex.Lock()
 	ret, specificReturn := fake.deployContainerReturnsOnCall[len(fake.deployContainerArgsForCall)]
 	fake.deployContainerArgsForCall = append(fake.deployContainerArgsForCall, struct {
@@ -147,9 +156,9 @@ func (fake *FakeRegistry) DeployContainer(arg1 *pulumi.Context, arg2 string, arg
 		return stub(arg1, arg2, arg3, arg4)
 	}
 	if specificReturn {
-		return ret.result1
+		return ret.result1, ret.result2
 	}
-	return fakeReturns.result1
+	return fakeReturns.result1, fakeReturns.result2
 }
 
 func (fake *FakeRegistry) DeployContainerCallCount() int {
@@ -158,7 +167,7 @@ func (fake *FakeRegistry) DeployContainerCallCount() int {
 	return len(fake.deployContainerArgsForCall)
 }
 
-func (fake *FakeRegistry) DeployContainerCalls(stub func(*pulumi.Context, string, *schema.ContainerConfig, map[string]pulumi.StringOutput) error) {
+func (fake *FakeRegistry) DeployContainerCalls(stub func(*pulumi.Context, string, *schema.ContainerConfig, map[string]pulumi.StringOutput) (map[string]pulumi.Output, error)) {
 	fake.deployContainerMutex.Lock()
 	defer fake.deployContainerMutex.Unlock()
 	fake.DeployContainerStub = stub
@@ -171,30 +180,33 @@ func (fake *FakeRegistry) DeployContainerArgsForCall(i int) (*pulumi.Context, st
 	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3, argsForCall.arg4
 }
 
-func (fake *FakeRegistry) DeployContainerReturns(result1 error) {
+func (fake *FakeRegistry) DeployContainerReturns(result1 map[string]pulumi.Output, result2 error) {
 	fake.deployContainerMutex.Lock()
 	defer fake.deployContainerMutex.Unlock()
 	fake.DeployContainerStub = nil
 	fake.deployContainerReturns = struct {
-		result1 error
-	}{result1}
+		result1 map[string]pulumi.Output
+		result2 error
+	}{result1, result2}
 }
 
-func (fake *FakeRegistry) DeployContainerReturnsOnCall(i int, result1 error) {
+func (fake *FakeRegistry) DeployContainerReturnsOnCall(i int, result1 map[string]pulumi.Output, result2 error) {
 	fake.deployContainerMutex.Lock()
 	defer fake.deployContainerMutex.Unlock()
 	fake.DeployContainerStub = nil
 	if fake.deployContainerReturnsOnCall == nil {
 		fake.deployContainerReturnsOnCall = make(map[int]struct {
-			result1 error
+			result1 map[string]pulumi.Output
+			result2 error
 		})
 	}
 	fake.deployContainerReturnsOnCall[i] = struct {
-		result1 error
-	}{result1}
+		result1 map[string]pulumi.Output
+		result2 error
+	}{result1, result2}
 }
 
-func (fake *FakeRegistry) DeployFunction(arg1 *pulumi.Context, arg2 pulumi.Archive, arg3 string, arg4 *schema.FunctionConfig, arg5 map[string]pulumi.StringOutput) error {
+func (fake *FakeRegistry) DeployFunction(arg1 *pulumi.Context, arg2 pulumi.Archive, arg3 string, arg4 *schema.FunctionConfig, arg5 map[string]pulumi.StringOutput) (map[string]pulumi.Output, error) {
 	fake.deployFunctionMutex.Lock()
 	ret, specificReturn := fake.deployFunctionReturnsOnCall[len(fake.deployFunctionArgsForCall)]
 	fake.deployFunctionArgsForCall = append(fake.deployFunctionArgsForCall, struct {
@@ -212,9 +224,9 @@ func (fake *FakeRegistry) DeployFunction(arg1 *pulumi.Context, arg2 pulumi.Archi
 		return stub(arg1, arg2, arg3, arg4, arg5)
 	}
 	if specificReturn {
-		return ret.result1
+		return ret.result1, ret.result2
 	}
-	return fakeReturns.result1
+	return fakeReturns.result1, fakeReturns.result2
 }
 
 func (fake *FakeRegistry) DeployFunctionCallCount() int {
@@ -223,7 +235,7 @@ func (fake *FakeRegistry) DeployFunctionCallCount() int {
 	return len(fake.deployFunctionArgsForCall)
 }
 
-func (fake *FakeRegistry) DeployFunctionCalls(stub func(*pulumi.Context, pulumi.Archive, string, *schema.FunctionConfig, map[string]pulumi.StringOutput) error) {
+func (fake *FakeRegistry) DeployFunctionCalls(stub func(*pulumi.Context, pulumi.Archive, string, *schema.FunctionConfig, map[string]pulumi.StringOutput) (map[string]pulumi.Output, error)) {
 	fake.deployFunctionMutex.Lock()
 	defer fake.deployFunctionMutex.Unlock()
 	fake.DeployFunctionStub = stub
@@ -236,27 +248,30 @@ func (fake *FakeRegistry) DeployFunctionArgsForCall(i int) (*pulumi.Context, pul
 	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3, argsForCall.arg4, argsForCall.arg5
 }
 
-func (fake *FakeRegistry) DeployFunctionReturns(result1 error) {
+func (fake *FakeRegistry) DeployFunctionReturns(result1 map[string]pulumi.Output, result2 error) {
 	fake.deployFunctionMutex.Lock()
 	defer fake.deployFunctionMutex.Unlock()
 	fake.DeployFunctionStub = nil
 	fake.deployFunctionReturns = struct {
-		result1 error
-	}{result1}
+		result1 map[string]pulumi.Output
+		result2 error
+	}{result1, result2}
 }
 
-func (fake *FakeRegistry) DeployFunctionReturnsOnCall(i int, result1 error) {
+func (fake *FakeRegistry) DeployFunctionReturnsOnCall(i int, result1 map[string]pulumi.Output, result2 error) {
 	fake.deployFunctionMutex.Lock()
 	defer fake.deployFunctionMutex.Unlock()
 	fake.DeployFunctionStub = nil
 	if fake.deployFunctionReturnsOnCall == nil {
 		fake.deployFunctionReturnsOnCall = make(map[int]struct {
-			result1 error
+			result1 map[string]pulumi.Output
+			result2 error
 		})
 	}
 	fake.deployFunctionReturnsOnCall[i] = struct {
-		result1 error
-	}{result1}
+		result1 map[string]pulumi.Output
+		result2 error
+	}{result1, result2}
 }
 
 func (fake *FakeRegistry) GetCredentials(arg1 *pulumi.Context) (map[string]pulumi.StringOutput, error) {
