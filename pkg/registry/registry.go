@@ -16,18 +16,18 @@ type Registry interface {
 		id string,
 		cfg *schema.ContainerConfig,
 		creds map[string]pulumi.StringOutput,
-	) error
+	) (map[string]pulumi.Output, error)
 	DeployFunction(
 		ctx *pulumi.Context,
 		archive pulumi.Archive,
 		id string,
 		cfg *schema.FunctionConfig,
 		creds map[string]pulumi.StringOutput,
-	) error
+	) (map[string]pulumi.Output, error)
 	DeployBucket(
 		ctx *pulumi.Context,
 		id string,
-	) error
+	) (map[string]pulumi.Output, error)
 	GetCredentials(ctx *pulumi.Context) (map[string]pulumi.StringOutput, error)
 }
 

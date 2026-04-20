@@ -38,15 +38,17 @@ func newGCPRegistry(_ *pulumi.Context, projectName, stackName, region string) (*
 	}, nil
 }
 
-func (r *GCPRegistry) DeployBucket(ctx *pulumi.Context, id string) error {
+func (r *GCPRegistry) DeployBucket(ctx *pulumi.Context, id string) (map[string]pulumi.Output, error) {
 	bucket, err := r.deployBucket(ctx, r.fmtNameId(id, "bucket"))
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	ctx.Export(r.fmtNameId(id, "bucket"), bucket.Name)
 
-	return nil
+	return map[string]pulumi.Output{
+		r.fmtNameId(id, "bucket"): bucket.Name,
+	}, nil
 }
 
 func (r *GCPRegistry) DeployContainer(
@@ -54,21 +56,21 @@ func (r *GCPRegistry) DeployContainer(
 	id string,
 	cfg *schema.ContainerConfig,
 	creds map[string]pulumi.StringOutput,
-) error {
+) (map[string]pulumi.Output, error) {
 	if err := r.initArtifcatRegistry(ctx); err != nil {
-		return err
+		return nil, err
 	}
 
 	project, err := organizations.LookupProject(ctx, &organizations.LookupProjectArgs{}, nil)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	projectId := ""
 	if project.ProjectId != nil {
 		projectId = *project.ProjectId
 	} else if os.Getenv("GO_UNIT_TEST") == "" { // for testing we can just ignore this
-		return errors.New("google project id not found")
+		return nil, errors.New("google project id not found")
 	}
 
 	var dockerImage pulumi.StringOutput
@@ -81,7 +83,7 @@ func (r *GCPRegistry) DeployContainer(
 			Create: pulumi.String("gcloud auth print-access-token"),
 		})
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		imageName := r.fmtNameId(id, "image")
@@ -103,7 +105,7 @@ func (r *GCPRegistry) DeployContainer(
 			},
 		}, pulumi.DependsOn([]pulumi.Resource{r.repo}))
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		dockerImage = img.ImageName
@@ -146,13 +148,15 @@ func (r *GCPRegistry) DeployContainer(
 		},
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	// export what's required to trigger the job
 	ctx.Export(r.fmtNameId(id, "job"), job.ID())
 
-	return nil
+	return map[string]pulumi.Output{
+		r.fmtNameId(id, "job"): job.ID(),
+	}, nil
 }
 
 func (r *GCPRegistry) DeployFunction(
@@ -161,9 +165,9 @@ func (r *GCPRegistry) DeployFunction(
 	id string,
 	cfg *schema.FunctionConfig,
 	creds map[string]pulumi.StringOutput,
-) error {
+) (map[string]pulumi.Output, error) {
 	if err := r.initFunctionBucket(ctx); err != nil {
-		return err
+		return nil, err
 	}
 
 	// save source code to bucket
@@ -173,7 +177,7 @@ func (r *GCPRegistry) DeployFunction(
 		Name:   pulumi.String(fmt.Sprintf("%s.zip", id)),
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	_, handler := cfg.GetPathAndHandler()
@@ -199,7 +203,7 @@ func (r *GCPRegistry) DeployFunction(
 		},
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	// create invoker for function
@@ -212,7 +216,7 @@ func (r *GCPRegistry) DeployFunction(
 	})
 
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	// create invoker for the cloud run service that is created for the function
@@ -224,12 +228,14 @@ func (r *GCPRegistry) DeployFunction(
 		Member:   pulumi.String("allUsers"),
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	ctx.Export(r.fmtNameId(id, "url"), function.Url)
 
-	return nil
+	return map[string]pulumi.Output{
+		r.fmtNameId(id, "url"): function.Url,
+	}, nil
 }
 
 func (r *GCPRegistry) GetCredentials(ctx *pulumi.Context) (map[string]pulumi.StringOutput, error) {

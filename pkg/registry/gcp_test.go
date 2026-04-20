@@ -16,10 +16,12 @@ func TestGCPBucketCreation(t *testing.T) {
 			return err
 		}
 
-		err = r.DeployBucket(ctx, "test1")
+		res, err := r.DeployBucket(ctx, "test1")
 		if err != nil {
 			return err
 		}
+
+		assert.Contains(t, res, "test-test-test1-bucket")
 
 		ep := ctx.GetCurrentExportMap()
 
@@ -68,7 +70,7 @@ func TestGCPFunctionCreation(t *testing.T) {
 			return err
 		}
 
-		err = r.DeployFunction(
+		res, err := r.DeployFunction(
 			ctx,
 			pulumi.NewFileArchive("./testdata/function.zip"),
 			"test1",
@@ -83,6 +85,8 @@ func TestGCPFunctionCreation(t *testing.T) {
 		if err != nil {
 			return err
 		}
+
+		assert.Contains(t, res, "test-test-test1-url")
 
 		ep := ctx.GetCurrentExportMap()
 
@@ -133,7 +137,7 @@ func TestDeployContainer(t *testing.T) {
 
 		t.Setenv("GO_UNIT_TEST", "true")
 
-		err = r.DeployContainer(
+		res, err := r.DeployContainer(
 			ctx,
 			"test1",
 			&schema.ContainerConfig{
@@ -149,6 +153,8 @@ func TestDeployContainer(t *testing.T) {
 		if err != nil {
 			return err
 		}
+
+		assert.Contains(t, res, "test-test-test1-job")
 
 		ep := ctx.GetCurrentExportMap()
 
@@ -170,7 +176,7 @@ func TestDeployContainerWithImage(t *testing.T) {
 
 		t.Setenv("GO_UNIT_TEST", "true")
 
-		err = r.DeployContainer(
+		res, err := r.DeployContainer(
 			ctx,
 			"test1",
 			&schema.ContainerConfig{
@@ -187,6 +193,8 @@ func TestDeployContainerWithImage(t *testing.T) {
 		if err != nil {
 			return err
 		}
+
+		assert.Contains(t, res, "test-test-test1-job")
 
 		ep := ctx.GetCurrentExportMap()
 
