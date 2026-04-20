@@ -27,6 +27,19 @@ type FakeIStack struct {
 		result1 auto.DestroyResult
 		result2 error
 	}
+	GetOutputsStub        func(context.Context) (auto.OutputMap, error)
+	getOutputsMutex       sync.RWMutex
+	getOutputsArgsForCall []struct {
+		arg1 context.Context
+	}
+	getOutputsReturns struct {
+		result1 auto.OutputMap
+		result2 error
+	}
+	getOutputsReturnsOnCall map[int]struct {
+		result1 auto.OutputMap
+		result2 error
+	}
 	InitStub        func(context.Context, string, string, string, func(*pulumi.Context) error) error
 	initMutex       sync.RWMutex
 	initArgsForCall []struct {
@@ -131,6 +144,70 @@ func (fake *FakeIStack) DestroyReturnsOnCall(i int, result1 auto.DestroyResult, 
 	}
 	fake.destroyReturnsOnCall[i] = struct {
 		result1 auto.DestroyResult
+		result2 error
+	}{result1, result2}
+}
+
+func (fake *FakeIStack) GetOutputs(arg1 context.Context) (auto.OutputMap, error) {
+	fake.getOutputsMutex.Lock()
+	ret, specificReturn := fake.getOutputsReturnsOnCall[len(fake.getOutputsArgsForCall)]
+	fake.getOutputsArgsForCall = append(fake.getOutputsArgsForCall, struct {
+		arg1 context.Context
+	}{arg1})
+	stub := fake.GetOutputsStub
+	fakeReturns := fake.getOutputsReturns
+	fake.recordInvocation("GetOutputs", []interface{}{arg1})
+	fake.getOutputsMutex.Unlock()
+	if stub != nil {
+		return stub(arg1)
+	}
+	if specificReturn {
+		return ret.result1, ret.result2
+	}
+	return fakeReturns.result1, fakeReturns.result2
+}
+
+func (fake *FakeIStack) GetOutputsCallCount() int {
+	fake.getOutputsMutex.RLock()
+	defer fake.getOutputsMutex.RUnlock()
+	return len(fake.getOutputsArgsForCall)
+}
+
+func (fake *FakeIStack) GetOutputsCalls(stub func(context.Context) (auto.OutputMap, error)) {
+	fake.getOutputsMutex.Lock()
+	defer fake.getOutputsMutex.Unlock()
+	fake.GetOutputsStub = stub
+}
+
+func (fake *FakeIStack) GetOutputsArgsForCall(i int) context.Context {
+	fake.getOutputsMutex.RLock()
+	defer fake.getOutputsMutex.RUnlock()
+	argsForCall := fake.getOutputsArgsForCall[i]
+	return argsForCall.arg1
+}
+
+func (fake *FakeIStack) GetOutputsReturns(result1 auto.OutputMap, result2 error) {
+	fake.getOutputsMutex.Lock()
+	defer fake.getOutputsMutex.Unlock()
+	fake.GetOutputsStub = nil
+	fake.getOutputsReturns = struct {
+		result1 auto.OutputMap
+		result2 error
+	}{result1, result2}
+}
+
+func (fake *FakeIStack) GetOutputsReturnsOnCall(i int, result1 auto.OutputMap, result2 error) {
+	fake.getOutputsMutex.Lock()
+	defer fake.getOutputsMutex.Unlock()
+	fake.GetOutputsStub = nil
+	if fake.getOutputsReturnsOnCall == nil {
+		fake.getOutputsReturnsOnCall = make(map[int]struct {
+			result1 auto.OutputMap
+			result2 error
+		})
+	}
+	fake.getOutputsReturnsOnCall[i] = struct {
+		result1 auto.OutputMap
 		result2 error
 	}{result1, result2}
 }

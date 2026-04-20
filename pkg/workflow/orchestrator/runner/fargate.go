@@ -192,3 +192,36 @@ func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[str
 
 	return bucket.GetOutput(ctx, bucketKey)
 }
+
+func (r *FargateRunner) Start(ctx context.Context) error {
+	cfg, err := config.LoadDefaultConfig(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to load AWS config: %w", err)
+	}
+
+	client := ecs.NewFromConfig(cfg)
+
+	input := &ecs.RunTaskInput{
+		Cluster:        aws.String(r.clusterArn),
+		TaskDefinition: aws.String(r.taskArn),
+		LaunchType:     types.LaunchTypeFargate,
+		NetworkConfiguration: &types.NetworkConfiguration{
+			AwsvpcConfiguration: &types.AwsVpcConfiguration{
+				Subnets:        r.subnets,
+				SecurityGroups: []string{r.sgId},
+				AssignPublicIp: types.AssignPublicIpEnabled,
+			},
+		},
+	}
+
+	output, err := client.RunTask(ctx, input)
+	if err != nil {
+		return fmt.Errorf("failed to run Fargate task: %w", err)
+	}
+
+	if len(output.Tasks) == 0 {
+		return fmt.Errorf("no tasks started")
+	}
+
+	return nil
+}
