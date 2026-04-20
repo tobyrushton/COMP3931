@@ -17,7 +17,7 @@ type Runner interface {
 
 //counterfeiter:generate -o ../../../../tests/fakes/containerrunner.go . ContainerRunner
 type ContainerRunner interface {
-	Start(context.Context, map[string]any) error
+	Start(context.Context) error
 }
 
 type RunnerFactory func(task *task.Task, projectName, stackName string) (Runner, error)
