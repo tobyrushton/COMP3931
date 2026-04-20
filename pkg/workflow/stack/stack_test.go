@@ -78,3 +78,11 @@ func TestStackRefresh(t *testing.T) {
 	_, err := s.Refresh(t.Context())
 	assert.Error(t, err)
 }
+
+func TestStackGetOutputs(t *testing.T) {
+	s := NewStack()
+
+	// we're actually only testing that Init() has been called
+	_, err := s.GetOutputs(t.Context())
+	assert.Error(t, err)
+}

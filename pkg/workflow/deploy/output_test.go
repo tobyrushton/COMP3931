@@ -1,4 +1,4 @@
-package workflow
+package deploy
 
 import (
 	"testing"
@@ -50,4 +50,26 @@ func TestGetOutput(t *testing.T) {
 	val, ok = taskOutput.GetOutput("nonexistent_output")
 	assert.False(t, ok)
 	assert.Nil(t, val)
+}
+
+func TestNewBucketOutput(t *testing.T) {
+	outputmap := auto.OutputMap{
+		"test-test-bucket": auto.OutputValue{Value: "my-bucket"},
+	}
+
+	bucketOutput, err := NewBucketOutput(outputmap, schema.CloudProviderAWS, "us-west-1")
+	assert.NoError(t, err)
+	assert.Equal(t, "my-bucket", bucketOutput.Name)
+	assert.Equal(t, "us-west-1", bucketOutput.Region)
+	assert.Equal(t, schema.CloudProviderAWS, bucketOutput.Platform)
+}
+
+func TestNewBucketOutputNoBucketName(t *testing.T) {
+	outputmap := auto.OutputMap{
+		"some_other_output": auto.OutputValue{Value: "value"},
+	}
+
+	_, err := NewBucketOutput(outputmap, schema.CloudProviderAWS, "us-west-1")
+	assert.Error(t, err)
+	assert.Equal(t, "bucket name not found in output map", err.Error())
 }

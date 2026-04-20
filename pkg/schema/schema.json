@@ -22,9 +22,33 @@
                             "type": "string"
                         }
                     }
+                },
+                "bucket": {
+                    "description": "The cloud provider to deploy the workflow bucket in",
+                    "enum": ["aws","gcp"]
+                },
+                "container": {
+                    "type": "object",
+                    "description": "Configuration for the execution container",
+                    "properties": {
+                        "cpu": {
+                            "type": "string",
+                            "description": "CPU resources to allocate to the container"
+                        },
+                        "cloud": {
+                            "enum": ["aws", "gcp"],
+                            "description": "The cloud provider for the container tasks"
+                        },
+                        "memory": {
+                            "type": "integer",
+                            "description": "Memory allocation for container tasks in MB",
+                            "minimum": 0
+                        }
+                    },
+                    "required": ["cpu", "cloud", "memory"]
                 }
             },
-            "required": ["region"]
+            "required": ["region", "bucket", "container"]
         },
         "tasks": {
             "type": "array",
@@ -69,6 +93,24 @@
                             },
                             "required": ["id", "type"]
                         }
+                    },
+                    "inputs": {
+                       "type": "array",
+                        "description": "List of input variables consumed by the task",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "task_id": {
+                                    "type": "string",
+                                    "description": "Identifier used to reference this input variable"
+                                },
+                                "output_id": {
+                                    "type": "string",
+                                    "description": "Identifier of the output variable from a previous task that is consumed as input"
+                                }
+                            },
+                            "required": ["task_id", "output_id"]
+                        }
                     }
                 },
                 "required": ["id", "config", "type"]
@@ -103,12 +145,16 @@
                     },
                     "required": ["task_id", "output_id"]
                 },
+                "follow": {
+                    "type": "string",
+                    "description": "If the task should follow on from a previous scatter operation"
+                },
                 "start": {
                     "type": "boolean",
                     "description": "Whether this task is a starting point in the workflow"
                 },
                 "cloud": {
-                    "enum": ["aws"],
+                    "enum": ["aws", "gcp"],
                     "description": "The cloud provider for the task"
                 }, 
                 "memory": {

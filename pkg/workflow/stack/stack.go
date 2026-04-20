@@ -78,3 +78,14 @@ func (s *Stack) Cancel(ctx context.Context) error {
 	}
 	return s.inner.Cancel(ctx)
 }
+
+func (s *Stack) GetOutputs(ctx context.Context) (auto.OutputMap, error) {
+	if s.inner == nil {
+		return nil, errors.New("stack must be initialised")
+	}
+	outputs, err := s.inner.Outputs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return outputs, nil
+}

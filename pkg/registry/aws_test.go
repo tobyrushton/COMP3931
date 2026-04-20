@@ -17,10 +17,12 @@ func TestAWSBucketCreation(t *testing.T) {
 			return err
 		}
 
-		err = r.DeployBucket(ctx, "my-bucket")
+		res, err := r.DeployBucket(ctx, "my-bucket")
 		if err != nil {
 			return err
 		}
+
+		assert.Contains(t, res, "test-test-my-bucket-bucket")
 
 		return nil
 	}, pulumi.WithMocks("tests", "unit_tests", mockResourceMonitor(0)))
@@ -69,7 +71,7 @@ func TestLambdaCreation(t *testing.T) {
 			return err
 		}
 
-		err = r.DeployFunction(
+		res, err := r.DeployFunction(
 			ctx,
 			pulumi.NewFileArchive(""), //not needed for this test,
 			"my-function",
@@ -82,11 +84,14 @@ func TestLambdaCreation(t *testing.T) {
 				Handler: "main",
 				Timeout: 15,
 			},
+			nil,
 		)
 
 		if err != nil {
 			return err
 		}
+
+		assert.Contains(t, res, "test-test-my-function")
 
 		return nil
 	}, pulumi.WithMocks("tests", "unit_tests", mockResourceMonitor(0)))
@@ -101,7 +106,7 @@ func TestFargateIAMRoleCreation(t *testing.T) {
 			return err
 		}
 
-		role, err := r.createFargateRole(ctx, "test1")
+		role, _, err := r.createFargateRoles(ctx, "test1")
 		if err != nil {
 			return err
 		}

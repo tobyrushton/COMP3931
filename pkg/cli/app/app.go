@@ -4,11 +4,14 @@ import (
 	"context"
 	"errors"
 
+	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/tobyrushton/COMP3931/pkg/bundler"
 	"github.com/tobyrushton/COMP3931/pkg/paths"
 	"github.com/tobyrushton/COMP3931/pkg/registry"
 	"github.com/tobyrushton/COMP3931/pkg/schema"
-	"github.com/tobyrushton/COMP3931/pkg/workflow"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/deploy"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/runner"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/stack"
 )
 
@@ -49,8 +52,8 @@ func NewApp(
 	}, nil
 }
 
-func (a *App) NewWorkflowDeployer(ctx context.Context, stackName string) (*workflow.WorkflowDeployer, error) {
-	return workflow.NewWorkflowDeployer(
+func (a *App) NewWorkflowDeployer(ctx context.Context, stackName string) (*deploy.WorkflowDeployer, error) {
+	return deploy.NewWorkflowDeployer(
 		ctx,
 		a.wf,
 		a.stack,
@@ -59,4 +62,33 @@ func (a *App) NewWorkflowDeployer(ctx context.Context, stackName string) (*workf
 		a.paths,
 		stackName,
 	)
+}
+
+func (a *App) GetStack(ctx context.Context, stackName string) (stack.IStack, error) {
+	pulumiPath, err := a.paths.Pulumi()
+	if err != nil {
+		return nil, err
+	}
+
+	err = a.stack.Init(
+		ctx,
+		stackName,
+		a.wf.Id,
+		pulumiPath,
+		func(ctx *pulumi.Context) error {
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+	return a.stack, nil
+}
+
+func (a *App) GetWorkflow() schema.Workflow {
+	return a.wf
+}
+
+func (a *App) GetContainerRunner(task *task.Task, projectName, stackName string) (runner.ContainerRunner, error) {
+	return runner.NewContainerRunner(task, projectName, stackName)
 }

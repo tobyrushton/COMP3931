@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"strconv"
@@ -60,7 +61,7 @@ func newAwsRegistry(ctx *pulumi.Context, projectName, stackName, region string) 
 	}, nil
 }
 
-func (r *AwsRegistry) DeployBucket(ctx *pulumi.Context, id string) error {
+func (r *AwsRegistry) DeployBucket(ctx *pulumi.Context, id string) (map[string]pulumi.Output, error) {
 	name := r.fmtNameId(id, "bucket")
 
 	bucket, err := s3.NewBucket(ctx, name, &s3.BucketArgs{
@@ -68,55 +69,74 @@ func (r *AwsRegistry) DeployBucket(ctx *pulumi.Context, id string) error {
 		ForceDestroy: pulumi.Bool(true),
 	}, pulumi.Provider(r.provider))
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	ctx.Export(name, bucket.ID())
 
-	return nil
+	return map[string]pulumi.Output{
+		name: bucket.ID(),
+	}, nil
 }
 
-func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, id string, cfg *schema.ContainerConfig) error {
+func (r *AwsRegistry) DeployContainer(
+	ctx *pulumi.Context,
+	id string,
+	cfg *schema.ContainerConfig,
+	creds map[string]pulumi.StringOutput,
+) (map[string]pulumi.Output, error) {
 	if err := checkContainerExists(cfg.Context, cfg.Dockerfile); err != nil {
-		return fmt.Errorf("container context or dockerfile does not exist: %w", err)
+		return nil, fmt.Errorf("container context or dockerfile does not exist: %w", err)
 	}
 
 	if err := r.initCluster(ctx); err != nil {
-		return err
+		return nil, err
 	}
 
-	role, err := r.createFargateRole(ctx, id)
+	execRole, taskRole, err := r.createFargateRoles(ctx, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	// build and push the container image to ecr
-	build := docker.DockerBuildArgs{
-		Context: pulumi.String(cfg.Context),
+	var dockerImage pulumi.StringOutput
+	if cfg.DockerImage == nil {
+		// build and push the container image to ecr
+		build := docker.DockerBuildArgs{
+			Context: pulumi.String(cfg.Context),
+		}
+		if cfg.Dockerfile != nil {
+			build.Dockerfile = pulumi.String(*cfg.Dockerfile)
+		}
+		image, err := docker.NewImage(ctx, r.fmtNameId(id, "image"), &docker.ImageArgs{
+			Build:     build,
+			ImageName: r.cluster.repo.RepositoryUrl,
+			Registry: docker.RegistryArgs{
+				Server:   r.cluster.repo.RepositoryUrl,
+				Username: r.cluster.repoUser,
+				Password: r.cluster.repoPass,
+			},
+		})
+		if err != nil {
+			return nil, err
+		}
+
+		dockerImage = image.ImageName
+	} else {
+		dockerImage = pulumi.String(*cfg.DockerImage).ToStringOutput()
 	}
-	if cfg.Dockerfile != nil {
-		build.Dockerfile = pulumi.String(*cfg.Dockerfile)
-	}
-	image, err := docker.NewImage(ctx, r.fmtNameId(id, "image"), &docker.ImageArgs{
-		Build:     build,
-		ImageName: r.cluster.repo.RepositoryUrl,
-		Registry: docker.RegistryArgs{
-			Server:   r.cluster.repo.RepositoryUrl,
-			Username: r.cluster.repoUser,
-			Password: r.cluster.repoPass,
-		},
-	})
-	if err != nil {
-		return err
-	}
+
+	envJson := marshalContainerEnvVars(creds)
 
 	// create the container definition for the task
-	containerDef := image.ImageName.ApplyT(func(name string) (string, error) {
+	containerDef := pulumi.All(dockerImage, envJson).ApplyT(func(args []interface{}) (string, error) {
+		name := args[0].(string)
+		env := args[1].(string)
 		fmtstr := `[{
 				"name": "my-app",
-				"image": %q
+				"image": %q,
+				"environment": %s
 			}]`
-		return fmt.Sprintf(fmtstr, name), nil
+		return fmt.Sprintf(fmtstr, name, env), nil
 	}).(pulumi.StringOutput)
 
 	// create the task definition for the service, this will define how the container should be run.
@@ -126,11 +146,12 @@ func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, id string, cfg *schem
 		Memory:                  pulumi.String(strconv.Itoa(cfg.Memory)),
 		NetworkMode:             pulumi.String("awsvpc"),
 		RequiresCompatibilities: pulumi.StringArray{pulumi.String("FARGATE")},
-		ExecutionRoleArn:        role.Arn,
+		ExecutionRoleArn:        execRole.Arn,
+		TaskRoleArn:             taskRole.Arn,
 		ContainerDefinitions:    containerDef,
 	}, pulumi.Provider(r.provider))
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	// export what is required to run the container
@@ -139,7 +160,12 @@ func (r *AwsRegistry) DeployContainer(ctx *pulumi.Context, id string, cfg *schem
 	ctx.Export(r.fmtNameId(id, "subnets"), r.cluster.vpc.PublicSubnetIds)
 	ctx.Export(r.fmtNameId(id, "sg"), r.cluster.sg.ID())
 
-	return nil
+	return map[string]pulumi.Output{
+		r.fmtNameId(id, "task-arn"):    taskDef.Arn,
+		r.fmtNameId(id, "cluster-arn"): r.cluster.cluster.Arn,
+		r.fmtNameId(id, "subnets"):     r.cluster.vpc.PublicSubnetIds,
+		r.fmtNameId(id, "sg"):          r.cluster.sg.ID(),
+	}, nil
 }
 
 func (r *AwsRegistry) DeployFunction(
@@ -147,10 +173,11 @@ func (r *AwsRegistry) DeployFunction(
 	archive pulumi.Archive,
 	id string,
 	cfg *schema.FunctionConfig,
-) error {
+	creds map[string]pulumi.StringOutput,
+) (map[string]pulumi.Output, error) {
 	role, err := r.createLambdaRole(ctx, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	runtime := cfg.Runtime
@@ -161,23 +188,99 @@ func (r *AwsRegistry) DeployFunction(
 
 	_, handler := cfg.GetPathAndHandler()
 
+	var envVars lambda.FunctionEnvironmentArgs
+	if creds != nil {
+		envVars.Variables = credsToStringMapInput(creds, true)
+	}
+
 	// deploy our function to aws
 	function, err := lambda.NewFunction(ctx, r.fmtName(id), &lambda.FunctionArgs{
-		Runtime:    pulumi.String(runtime),
-		Handler:    pulumi.String(handler),
-		Code:       archive,
-		Role:       role.Arn,
-		Timeout:    pulumi.Int(cfg.Timeout),
-		MemorySize: pulumi.Int(cfg.Memory),
-		Name:       pulumi.String(r.fmtName(id)),
+		Runtime:     pulumi.String(runtime),
+		Handler:     pulumi.String(handler),
+		Code:        archive,
+		Role:        role.Arn,
+		Timeout:     pulumi.Int(cfg.Timeout),
+		MemorySize:  pulumi.Int(cfg.Memory),
+		Name:        pulumi.String(r.fmtName(id)),
+		Environment: envVars,
 	}, pulumi.Provider(r.provider))
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	ctx.Export(r.fmtName(id), function.Arn)
 
-	return nil
+	return map[string]pulumi.Output{
+		r.fmtName(id): function.Arn,
+	}, nil
+}
+
+func (r *AwsRegistry) GetCredentials(ctx *pulumi.Context) (map[string]pulumi.StringOutput, error) {
+	user, err := iam.NewUser(ctx, r.fmtName("user"), &iam.UserArgs{
+		Name: pulumi.String(r.fmtName("user")),
+	}, pulumi.Provider(r.provider))
+	if err != nil {
+		return nil, err
+	}
+
+	// add new policy that allows for s3 access, lambda invocation and ecs task execution.
+	_, err = iam.NewUserPolicy(ctx, r.fmtName("user-policy"), &iam.UserPolicyArgs{
+		User: user.Name,
+		Policy: pulumi.String(`{
+   			"Version": "2012-10-17",
+    		"Statement": [
+        		{
+            		"Effect": "Allow",
+            		"Action": [
+                		"s3:GetObject",
+                		"s3:PutObject",
+                		"s3:DeleteObject",
+                		"s3:ListBucket"
+            		],
+            		"Resource": ["arn:aws:s3:::*", "arn:aws:s3:::*/*"]
+        		},
+        		{
+            		"Effect": "Allow",
+            		"Action": [
+                		"lambda:InvokeFunction"
+            		],
+            		"Resource": "arn:aws:lambda:*:*:function:*"
+        		},
+        		{
+          			"Effect": "Allow",
+            		"Action": [
+                		"ecs:RunTask",
+                		"ecs:DescribeTasks",
+                		"ecs:StopTask"
+            		],
+            		"Resource": "*"
+        		},
+        		{
+            		"Effect": "Allow",
+            		"Action": [
+                		"iam:PassRole"
+            		],
+            		"Resource": "*"
+        		}
+    		]
+		}`),
+	}, pulumi.Provider(r.provider))
+	if err != nil {
+		return nil, err
+	}
+
+	accessKey, err := iam.NewAccessKey(ctx, r.fmtName("sa-key"), &iam.AccessKeyArgs{
+		User: user.Name,
+	}, pulumi.Provider(r.provider))
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]pulumi.StringOutput{
+		"AWS_ACCESS_KEY_ID":     pulumi.StringOutput(accessKey.ID()),
+		"AWS_SECRET_ACCESS_KEY": accessKey.Secret,
+		"AWS_REGION":            pulumi.String(r.region).ToStringOutput(),
+	}, nil
 }
 
 func (r *AwsRegistry) createLambdaRole(ctx *pulumi.Context, id string) (*iam.Role, error) {
@@ -210,12 +313,33 @@ func (r *AwsRegistry) createLambdaRole(ctx *pulumi.Context, id string) (*iam.Rol
 		return nil, err
 	}
 
+	// s3 access
+	_, err = iam.NewRolePolicy(ctx, r.fmtNameId(id, "s3-policy"), &iam.RolePolicyArgs{
+		Role: role.Name,
+		Policy: pulumi.String(`{
+            "Version": "2012-10-17",
+            "Statement": [{
+                "Effect": "Allow",
+                "Action": [
+                    "s3:GetObject",
+                    "s3:PutObject",
+                    "s3:DeleteObject",
+                    "s3:ListBucket"
+                ],
+                "Resource": ["arn:aws:s3:::*", "arn:aws:s3:::*/*"]
+            }]
+        }`),
+	}, pulumi.Provider(r.provider))
+	if err != nil {
+		return nil, err
+	}
+
 	return role, nil
 }
 
-func (r *AwsRegistry) createFargateRole(ctx *pulumi.Context, id string) (*iam.Role, error) {
+func (r *AwsRegistry) createFargateRoles(ctx *pulumi.Context, id string) (*iam.Role, *iam.Role, error) {
 	// We need to create a role that allows for the task to be executed.
-	role, err := iam.NewRole(ctx, r.fmtNameId(id, "exec-role"), &iam.RoleArgs{
+	execRole, err := iam.NewRole(ctx, r.fmtNameId(id, "exec-role"), &iam.RoleArgs{
 		AssumeRolePolicy: pulumi.String(`{
    			"Version": "2008-10-17",
     		"Statement": [{
@@ -230,18 +354,63 @@ func (r *AwsRegistry) createFargateRole(ctx *pulumi.Context, id string) (*iam.Ro
 		Name: pulumi.String(r.fmtNameId(id, "exec-role")),
 	}, pulumi.Provider(r.provider))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	// attach the execution policy to the role.
 	_, err = iam.NewRolePolicyAttachment(ctx, r.fmtNameId(id, "exec-policy"), &iam.RolePolicyAttachmentArgs{
-		Role:      role.Name,
+		Role:      execRole.Name,
 		PolicyArn: pulumi.String("arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"),
 	}, pulumi.Provider(r.provider))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return role, nil
+
+	// create the role that will be assumed by the task. This is important for accessing s3 resources.
+	taskRole, err := iam.NewRole(ctx, r.fmtNameId(id, "task-role"), &iam.RoleArgs{
+		AssumeRolePolicy: pulumi.String(`{
+            "Version": "2012-10-17",
+            "Statement": [{
+                "Effect": "Allow",
+                "Principal": { 
+					"Service": [
+						"ecs-tasks.amazonaws.com",
+						"ecs.amazonaws.com"
+					]
+				},
+                "Action": "sts:AssumeRole"
+            }]
+        }`),
+	}, pulumi.Provider(r.provider))
+	if err != nil {
+		return nil, nil, err
+	}
+
+	// attach policy to allow access to s3
+	_, err = iam.NewRolePolicy(ctx, r.fmtNameId(id, "task-role-s3-policy"), &iam.RolePolicyArgs{
+		Role: taskRole.Name,
+		Policy: pulumi.String(`{
+            "Version": "2012-10-17",
+            "Statement": [{
+                "Effect": "Allow",
+                "Action": [
+                    "s3:GetObject",
+                    "s3:PutObject",
+                    "s3:DeleteObject",
+                    "s3:ListBucket"
+                ],
+                "Resource": [
+					"arn:aws:s3:::*",
+					"arn:aws:s3:::*/*"
+                ]
+            }]
+        }`),
+	}, pulumi.Provider(r.provider))
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return execRole, taskRole, nil
 }
 
 func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {
@@ -361,6 +530,44 @@ func getRepoCreds(ctx *pulumi.Context, rid pulumi.StringInput) pulumi.Output {
 			Password: creds.Password,
 		}, nil
 	})
+}
+
+// helper function that marshals env vars into a json string array
+func marshalContainerEnvVars(creds map[string]pulumi.StringOutput) pulumi.StringOutput {
+	var envVars []interface{}
+	for k, v := range creds {
+		envVars = append(envVars, pulumi.String(k), v)
+	}
+
+	return pulumi.All(envVars...).ApplyT(func(args []interface{}) (string, error) {
+		envMap := make([]map[string]string, 0)
+
+		for i := 0; i < len(args); i += 2 {
+			key := args[i].(string)
+
+			var value string
+			switch v := args[i+1].(type) {
+			case string:
+				value = v
+			case pulumi.ID:
+				value = string(v)
+			default:
+				return "", fmt.Errorf("unexpected env var type %T", v)
+			}
+
+			envMap = append(envMap, map[string]string{
+				"name":  key,
+				"value": value,
+			})
+		}
+
+		envBytes, err := json.Marshal(envMap)
+		if err != nil {
+			return "", err
+		}
+
+		return string(envBytes), nil
+	}).(pulumi.StringOutput)
 }
 
 var _ Registry = &AwsRegistry{}

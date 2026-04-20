@@ -15,17 +15,20 @@ type Registry interface {
 		ctx *pulumi.Context,
 		id string,
 		cfg *schema.ContainerConfig,
-	) error
+		creds map[string]pulumi.StringOutput,
+	) (map[string]pulumi.Output, error)
 	DeployFunction(
 		ctx *pulumi.Context,
 		archive pulumi.Archive,
 		id string,
 		cfg *schema.FunctionConfig,
-	) error
+		creds map[string]pulumi.StringOutput,
+	) (map[string]pulumi.Output, error)
 	DeployBucket(
 		ctx *pulumi.Context,
 		id string,
-	) error
+	) (map[string]pulumi.Output, error)
+	GetCredentials(ctx *pulumi.Context) (map[string]pulumi.StringOutput, error)
 }
 
 type RegistryFactory func(ctx *pulumi.Context, provider schema.CloudProvider, projectName, stackName, region string) (Registry, error)

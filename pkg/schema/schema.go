@@ -16,8 +16,16 @@ type Workflow struct {
 	Tasks  []Task         `json:"tasks"`
 }
 
+type WorkflowContainerConfig struct {
+	CPU    string        `json:"cpu"`
+	Cloud  CloudProvider `json:"cloud"`
+	Memory int           `json:"memory"`
+}
+
 type WorkflowConfig struct {
-	Region map[CloudProvider]string `json:"region"`
+	Region    map[CloudProvider]string `json:"region"`
+	Bucket    CloudProvider            `json:"bucket"`
+	Container WorkflowContainerConfig  `json:"container"`
 }
 
 type Task struct {
@@ -25,6 +33,7 @@ type Task struct {
 	Type    TaskType     `json:"type"`
 	Config  TaskConfig   `json:"config"`
 	Outputs []TaskOutput `json:"outputs"`
+	Inputs  []TaskInput  `json:"inputs"`
 }
 
 type TaskType string
@@ -42,6 +51,11 @@ type TaskConfig interface {
 type TaskOutput struct {
 	Id   string     `json:"id"`
 	Type OutputType `json:"type"`
+}
+
+type TaskInput struct {
+	TaskId   string `json:"task_id"`
+	OutputId string `json:"output_id"`
 }
 
 type OutputType string
@@ -64,6 +78,7 @@ type BaseConfig struct {
 	Successors *[]string    `json:"successors,omitempty"`
 	Scatter    *TaskScatter `json:"scatter,omitempty"`
 	Start      *bool        `json:"start,omitempty"`
+	Follow     *string      `json:"follow,omitempty"`
 }
 
 type CloudProvider string
@@ -100,6 +115,9 @@ type ContainerConfig struct {
 
 	// optional
 	Dockerfile *string `json:"dockerfile,omitempty"`
+
+	// for overall workflow container config
+	DockerImage *string
 }
 
 func (c *ContainerConfig) isTaskConfig() {}
@@ -113,6 +131,7 @@ func (t *Task) UnmarshalJSON(data []byte) error {
 		Type    TaskType        `json:"type"`
 		Config  json.RawMessage `json:"config"`
 		Outputs []TaskOutput    `json:"outputs"`
+		Inputs  []TaskInput     `json:"inputs"`
 	}
 
 	if err := json.Unmarshal(data, &raw); err != nil {
@@ -122,6 +141,7 @@ func (t *Task) UnmarshalJSON(data []byte) error {
 	t.Id = raw.Id
 	t.Type = raw.Type
 	t.Outputs = raw.Outputs
+	t.Inputs = raw.Inputs
 
 	switch raw.Type {
 	case TaskTypeFunction:

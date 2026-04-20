@@ -1,4 +1,4 @@
-package workflow
+package deploy
 
 import (
 	"context"
@@ -200,7 +200,9 @@ func TestErrNoRegistry(t *testing.T) {
 	)
 	assert.NoError(t, err)
 
-	err = d.deployToProvider(nil, schema.CloudProviderAWS, []schema.Task{})
+	_, err = d.getRegistries(nil, map[schema.CloudProvider][]schema.Task{
+		"aws": []schema.Task{},
+	})
 
 	assert.Error(t, err)
 	assert.ErrorIs(t, err, assert.AnError)
@@ -256,7 +258,14 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 					Type:   schema.TaskTypeContainer,
 				},
 			},
-			Config: schema.WorkflowConfig{},
+			Config: schema.WorkflowConfig{
+				Bucket: schema.CloudProviderAWS,
+				Container: schema.WorkflowContainerConfig{
+					CPU:    "1",
+					Memory: 512,
+					Cloud:  schema.CloudProviderAWS,
+				},
+			},
 		},
 		s.stack,
 		func(ctx *pulumi.Context, provider schema.CloudProvider, id, stack, region string) (registry.Registry, error) {
@@ -276,19 +285,29 @@ func (s *WorkflowDeployerTestSuite) TestCorrectInfraGenerated() {
 	assert.NoError(s.T(), err)
 
 	assert.Equal(s.T(), s.registry.DeployFunctionCallCount(), 2)
-	assert.Equal(s.T(), s.registry.DeployContainerCallCount(), 1)
+	assert.Equal(s.T(), s.registry.DeployContainerCallCount(), 2)
+	assert.Equal(s.T(), 1, s.registry.DeployBucketCallCount())
 
-	_, _, id, cfg := s.registry.DeployFunctionArgsForCall(0)
+	_, _, id, cfg, _ := s.registry.DeployFunctionArgsForCall(0)
 	assert.Equal(s.T(), "task1", id)
 	assert.Equal(s.T(), task1config, cfg)
 
-	_, _, id, cfg = s.registry.DeployFunctionArgsForCall(1)
+	_, _, id, cfg, _ = s.registry.DeployFunctionArgsForCall(1)
 	assert.Equal(s.T(), "task2", id)
 	assert.Equal(s.T(), task2config, cfg)
 
-	_, id, cCfg := s.registry.DeployContainerArgsForCall(0)
+	_, id, cCfg, _ := s.registry.DeployContainerArgsForCall(0)
 	assert.Equal(s.T(), "task3", id)
 	assert.Equal(s.T(), task3config, cCfg)
+
+	_, id, cCfg, _ = s.registry.DeployContainerArgsForCall(1)
+	assert.Equal(s.T(), "engine", id)
+	assert.Equal(s.T(), cCfg.Cloud, schema.CloudProviderAWS)
+	assert.Equal(s.T(), cCfg.CPU, "1")
+	assert.Equal(s.T(), cCfg.Memory, 512)
+
+	_, bucketName := s.registry.DeployBucketArgsForCall(0)
+	assert.Equal(s.T(), "workflow", bucketName)
 }
 
 func TestWorkflowDepoyerTestSuite(t *testing.T) {

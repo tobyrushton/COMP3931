@@ -1,0 +1,26 @@
+package bucket
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/tobyrushton/COMP3931/pkg/schema"
+)
+
+type Bucket interface {
+	GetOutput(context.Context, string) (map[string]any, error)
+	Close() error
+}
+
+type BucketFactory func(context.Context, schema.CloudProvider, string) (Bucket, error)
+
+func NewBucket(ctx context.Context, provider schema.CloudProvider, bucketName string) (Bucket, error) {
+	switch provider {
+	case schema.CloudProviderAWS:
+		return NewS3Bucket(ctx, bucketName)
+	case schema.CloudProviderGCP:
+		return NewGCPBucket(ctx, bucketName)
+	default:
+		return nil, fmt.Errorf("unspported bucket provider: %s", provider)
+	}
+}
