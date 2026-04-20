@@ -115,6 +115,9 @@ type ContainerConfig struct {
 
 	// optional
 	Dockerfile *string `json:"dockerfile,omitempty"`
+
+	// for overall workflow container config
+	DockerImage *string
 }
 
 func (c *ContainerConfig) isTaskConfig() {}

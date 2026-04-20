@@ -71,41 +71,48 @@ func (r *GCPRegistry) DeployContainer(
 		return errors.New("google project id not found")
 	}
 
-	registryUrl := pulumi.Sprintf("%s-docker.pkg.dev/%s/%s", r.region, projectId, r.repo.RepositoryId)
-	registryHost := pulumi.Sprintf("%s-docker.pkg.dev", r.region)
+	var dockerImage pulumi.StringOutput
+	if cfg.DockerImage == nil {
+		registryUrl := pulumi.Sprintf("%s-docker.pkg.dev/%s/%s", r.region, projectId, r.repo.RepositoryId)
+		registryHost := pulumi.Sprintf("%s-docker.pkg.dev", r.region)
 
-	// get access token
-	tokenCmd, err := local.NewCommand(ctx, "get-token", &local.CommandArgs{
-		Create: pulumi.String("gcloud auth print-access-token"),
-	})
-	if err != nil {
-		return err
-	}
+		// get access token
+		tokenCmd, err := local.NewCommand(ctx, "get-token", &local.CommandArgs{
+			Create: pulumi.String("gcloud auth print-access-token"),
+		})
+		if err != nil {
+			return err
+		}
 
-	imageName := r.fmtNameId(id, "image")
+		imageName := r.fmtNameId(id, "image")
 
-	// build and push the container image to artifact registry
-	build := docker.DockerBuildArgs{
-		Context: pulumi.String(cfg.Context),
-	}
-	if cfg.Dockerfile != nil {
-		build.Dockerfile = pulumi.String(*cfg.Dockerfile)
-	}
-	img, err := docker.NewImage(ctx, imageName, &docker.ImageArgs{
-		ImageName: pulumi.Sprintf("%s/%s:latest", registryUrl, imageName),
-		Build:     build,
-		Registry: &docker.RegistryArgs{
-			Server:   registryHost,
-			Username: pulumi.String("oauth2accesstoken"),
-			Password: pulumi.ToSecret(tokenCmd.Stdout).(pulumi.StringOutput),
-		},
-	}, pulumi.DependsOn([]pulumi.Resource{r.repo}))
-	if err != nil {
-		return err
+		// build and push the container image to artifact registry
+		build := docker.DockerBuildArgs{
+			Context: pulumi.String(cfg.Context),
+		}
+		if cfg.Dockerfile != nil {
+			build.Dockerfile = pulumi.String(*cfg.Dockerfile)
+		}
+		img, err := docker.NewImage(ctx, imageName, &docker.ImageArgs{
+			ImageName: pulumi.Sprintf("%s/%s:latest", registryUrl, imageName),
+			Build:     build,
+			Registry: &docker.RegistryArgs{
+				Server:   registryHost,
+				Username: pulumi.String("oauth2accesstoken"),
+				Password: pulumi.ToSecret(tokenCmd.Stdout).(pulumi.StringOutput),
+			},
+		}, pulumi.DependsOn([]pulumi.Resource{r.repo}))
+		if err != nil {
+			return err
+		}
+
+		dockerImage = img.ImageName
+	} else {
+		dockerImage = pulumi.String(*cfg.DockerImage).ToStringOutput()
 	}
 
 	jobContainer := &cloudrunv2.JobTemplateTemplateContainerArgs{
-		Image: img.ImageName,
+		Image: dockerImage,
 		Resources: &cloudrunv2.JobTemplateTemplateContainerResourcesArgs{
 			Limits: pulumi.ToStringMap(map[string]string{
 				"memory": fmt.Sprintf("%dMi", cfg.Memory),
@@ -137,7 +144,7 @@ func (r *GCPRegistry) DeployContainer(
 				},
 			},
 		},
-	}, pulumi.DependsOn([]pulumi.Resource{img}))
+	})
 	if err != nil {
 		return err
 	}

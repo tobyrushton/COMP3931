@@ -96,30 +96,37 @@ func (r *AwsRegistry) DeployContainer(
 		return err
 	}
 
-	// build and push the container image to ecr
-	build := docker.DockerBuildArgs{
-		Context: pulumi.String(cfg.Context),
-	}
-	if cfg.Dockerfile != nil {
-		build.Dockerfile = pulumi.String(*cfg.Dockerfile)
-	}
-	image, err := docker.NewImage(ctx, r.fmtNameId(id, "image"), &docker.ImageArgs{
-		Build:     build,
-		ImageName: r.cluster.repo.RepositoryUrl,
-		Registry: docker.RegistryArgs{
-			Server:   r.cluster.repo.RepositoryUrl,
-			Username: r.cluster.repoUser,
-			Password: r.cluster.repoPass,
-		},
-	})
-	if err != nil {
-		return err
+	var dockerImage pulumi.StringOutput
+	if cfg.DockerImage == nil {
+		// build and push the container image to ecr
+		build := docker.DockerBuildArgs{
+			Context: pulumi.String(cfg.Context),
+		}
+		if cfg.Dockerfile != nil {
+			build.Dockerfile = pulumi.String(*cfg.Dockerfile)
+		}
+		image, err := docker.NewImage(ctx, r.fmtNameId(id, "image"), &docker.ImageArgs{
+			Build:     build,
+			ImageName: r.cluster.repo.RepositoryUrl,
+			Registry: docker.RegistryArgs{
+				Server:   r.cluster.repo.RepositoryUrl,
+				Username: r.cluster.repoUser,
+				Password: r.cluster.repoPass,
+			},
+		})
+		if err != nil {
+			return err
+		}
+
+		dockerImage = image.ImageName
+	} else {
+		dockerImage = pulumi.String(*cfg.DockerImage).ToStringOutput()
 	}
 
 	envJson := marshalContainerEnvVars(creds)
 
 	// create the container definition for the task
-	containerDef := pulumi.All(image.ImageName, envJson).ApplyT(func(args []interface{}) (string, error) {
+	containerDef := pulumi.All(dockerImage, envJson).ApplyT(func(args []interface{}) (string, error) {
 		name := args[0].(string)
 		env := args[1].(string)
 		fmtstr := `[{

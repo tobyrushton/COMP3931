@@ -160,3 +160,41 @@ func TestDeployContainer(t *testing.T) {
 
 	require.NoError(t, err)
 }
+
+func TestDeployContainerWithImage(t *testing.T) {
+	err := pulumi.RunErr(func(ctx *pulumi.Context) error {
+		r, err := newGCPRegistry(ctx, "test", "test", "europe-west1")
+		if err != nil {
+			return err
+		}
+
+		t.Setenv("GO_UNIT_TEST", "true")
+
+		err = r.DeployContainer(
+			ctx,
+			"test1",
+			&schema.ContainerConfig{
+				BaseConfig: schema.BaseConfig{
+					Memory: 256,
+					Cloud:  "gcp",
+				},
+				CPU:         "1",
+				Context:     "./",
+				DockerImage: new("my-image:latest"),
+			},
+			nil,
+		)
+		if err != nil {
+			return err
+		}
+
+		ep := ctx.GetCurrentExportMap()
+
+		_, exists := ep["test-test-test1-job"]
+		assert.True(t, exists)
+
+		return nil
+	}, pulumi.WithMocks("tests", "unit_tests", mockResourceMonitor(0)))
+
+	require.NoError(t, err)
+}
