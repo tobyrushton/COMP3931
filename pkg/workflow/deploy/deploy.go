@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -226,7 +225,7 @@ func (w *WorkflowDeployer) deployEngine(ctx *pulumi.Context, outputs map[string]
 	}
 
 	inps["EXPORTS"] = pulumi.All(vals...).ApplyT(func(resolved []interface{}) string {
-		exports := `[`
+		exports := make(map[string]any)
 		for i, v := range resolved {
 			var value string
 			switch val := v.(type) {
@@ -236,18 +235,16 @@ func (w *WorkflowDeployer) deployEngine(ctx *pulumi.Context, outputs map[string]
 				bytes, _ := json.Marshal(val)
 				value = string(bytes)
 			}
-			exports += fmt.Sprintf(`{"%s": "%s"}`, keys[i], value)
-			if i < len(resolved)-1 {
-				exports += ","
-			}
+			exports[keys[i]] = value
 		}
-		exports += "]"
-		return exports
+		bytes, _ := json.Marshal(exports)
+		return string(bytes)
 	}).(pulumi.StringOutput)
 
 	schemaJson, _ := json.Marshal(w.wf)
 
 	inps["SCHEMA"] = pulumi.String(string(schemaJson)).ToStringOutput()
+	inps["STACK_NAME"] = pulumi.String(w.stack.Name()).ToStringOutput()
 
 	reg := registries[w.wf.Config.Container.Cloud]
 	_, err := reg.DeployContainer(ctx, "engine", &schema.ContainerConfig{
