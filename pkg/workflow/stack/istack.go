@@ -24,4 +24,5 @@ type IStack interface {
 	Destroy(ctx context.Context, opts ...optdestroy.Option) (auto.DestroyResult, error)
 	Name() string
 	GetOutputs(ctx context.Context) (auto.OutputMap, error)
+	RemoveStack(ctx context.Context) error
 }
