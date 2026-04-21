@@ -2,6 +2,7 @@ package commands
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -57,6 +58,7 @@ func NewRunCmd(getApp func() *app.App) *cobra.Command {
 			if err := runner.Start(ctx); err != nil {
 				return err
 			}
+			fmt.Println("Task started successfully")
 
 			return nil
 		},
