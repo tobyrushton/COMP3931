@@ -25,4 +25,5 @@ type IStack interface {
 	Name() string
 	GetOutputs(ctx context.Context) (auto.OutputMap, error)
 	RemoveStack(ctx context.Context) error
+	Cancel(ctx context.Context) error
 }

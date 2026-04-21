@@ -13,6 +13,17 @@ import (
 )
 
 type FakeIStack struct {
+	CancelStub        func(context.Context) error
+	cancelMutex       sync.RWMutex
+	cancelArgsForCall []struct {
+		arg1 context.Context
+	}
+	cancelReturns struct {
+		result1 error
+	}
+	cancelReturnsOnCall map[int]struct {
+		result1 error
+	}
 	DestroyStub        func(context.Context, ...optdestroy.Option) (auto.DestroyResult, error)
 	destroyMutex       sync.RWMutex
 	destroyArgsForCall []struct {
@@ -92,6 +103,67 @@ type FakeIStack struct {
 	}
 	invocations      map[string][][]interface{}
 	invocationsMutex sync.RWMutex
+}
+
+func (fake *FakeIStack) Cancel(arg1 context.Context) error {
+	fake.cancelMutex.Lock()
+	ret, specificReturn := fake.cancelReturnsOnCall[len(fake.cancelArgsForCall)]
+	fake.cancelArgsForCall = append(fake.cancelArgsForCall, struct {
+		arg1 context.Context
+	}{arg1})
+	stub := fake.CancelStub
+	fakeReturns := fake.cancelReturns
+	fake.recordInvocation("Cancel", []interface{}{arg1})
+	fake.cancelMutex.Unlock()
+	if stub != nil {
+		return stub(arg1)
+	}
+	if specificReturn {
+		return ret.result1
+	}
+	return fakeReturns.result1
+}
+
+func (fake *FakeIStack) CancelCallCount() int {
+	fake.cancelMutex.RLock()
+	defer fake.cancelMutex.RUnlock()
+	return len(fake.cancelArgsForCall)
+}
+
+func (fake *FakeIStack) CancelCalls(stub func(context.Context) error) {
+	fake.cancelMutex.Lock()
+	defer fake.cancelMutex.Unlock()
+	fake.CancelStub = stub
+}
+
+func (fake *FakeIStack) CancelArgsForCall(i int) context.Context {
+	fake.cancelMutex.RLock()
+	defer fake.cancelMutex.RUnlock()
+	argsForCall := fake.cancelArgsForCall[i]
+	return argsForCall.arg1
+}
+
+func (fake *FakeIStack) CancelReturns(result1 error) {
+	fake.cancelMutex.Lock()
+	defer fake.cancelMutex.Unlock()
+	fake.CancelStub = nil
+	fake.cancelReturns = struct {
+		result1 error
+	}{result1}
+}
+
+func (fake *FakeIStack) CancelReturnsOnCall(i int, result1 error) {
+	fake.cancelMutex.Lock()
+	defer fake.cancelMutex.Unlock()
+	fake.CancelStub = nil
+	if fake.cancelReturnsOnCall == nil {
+		fake.cancelReturnsOnCall = make(map[int]struct {
+			result1 error
+		})
+	}
+	fake.cancelReturnsOnCall[i] = struct {
+		result1 error
+	}{result1}
 }
 
 func (fake *FakeIStack) Destroy(arg1 context.Context, arg2 ...optdestroy.Option) (auto.DestroyResult, error) {
