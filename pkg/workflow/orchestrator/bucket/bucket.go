@@ -8,6 +8,9 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 )
 
+//go:generate go tool counterfeiter -generate
+
+//counterfeiter:generate -o ../../../../tests/fakes/bucket.go . Bucket
 type Bucket interface {
 	GetOutput(context.Context, string) (map[string]any, error)
 	Close() error
