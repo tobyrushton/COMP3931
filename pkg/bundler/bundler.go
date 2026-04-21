@@ -211,14 +211,20 @@ func gcpPythonBundler(src, destDir string) (string, error) {
 }
 
 func gcpNodeBundler(src, destDir string) (string, error) {
-	// check for package.json
-	if _, err := os.Stat(filepath.Join(src, "package.json")); err != nil {
-		return "", fmt.Errorf("failed to find package.json: %w", err)
+	cmd := exec.Command("npm", "root")
+	cmd.Dir = src
+	npmRoot, err := cmd.CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("failed to get npm root: %w: %s", err, string(npmRoot))
 	}
 
 	// ensure the destination directory exists
 	if err := os.MkdirAll(destDir, os.ModePerm); err != nil {
 		return "", fmt.Errorf("failed to create destination directory: %w", err)
+	}
+
+	if err := copy(filepath.Join(filepath.Dir(string(npmRoot)), "package.json"), destDir); err != nil {
+		return "", fmt.Errorf("failed to copy package.json: %w", err)
 	}
 
 	if err := copy(src+"/.", destDir); err != nil {

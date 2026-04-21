@@ -6,3 +6,6 @@ cover.out
 node_modules
 
 .env
+
+.workflow
+workflow
