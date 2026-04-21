@@ -2,6 +2,7 @@ package commands
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/spf13/cobra"
 	"github.com/tobyrushton/COMP3931/pkg/cli/app"
@@ -29,6 +30,7 @@ func NewDeployCmd(getApp func() *app.App) *cobra.Command {
 			if _, _, err := d.Deploy(ctx); err != nil {
 				return err
 			}
+			fmt.Println("Workflow deployed successfully")
 
 			return nil
 		},

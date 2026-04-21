@@ -2,6 +2,7 @@ package commands
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/spf13/cobra"
 	"github.com/tobyrushton/COMP3931/pkg/cli/app"
@@ -29,6 +30,8 @@ func NewDownCmd(getApp func() *app.App) *cobra.Command {
 			if err := d.Destroy(ctx); err != nil {
 				return err
 			}
+			fmt.Println("Workflow torn down successfully")
+			fmt.Println("To remove all stack history, please use the `remove` command")
 
 			return nil
 		},

@@ -13,6 +13,17 @@ import (
 )
 
 type FakeIStack struct {
+	CancelStub        func(context.Context) error
+	cancelMutex       sync.RWMutex
+	cancelArgsForCall []struct {
+		arg1 context.Context
+	}
+	cancelReturns struct {
+		result1 error
+	}
+	cancelReturnsOnCall map[int]struct {
+		result1 error
+	}
 	DestroyStub        func(context.Context, ...optdestroy.Option) (auto.DestroyResult, error)
 	destroyMutex       sync.RWMutex
 	destroyArgsForCall []struct {
@@ -65,6 +76,30 @@ type FakeIStack struct {
 	nameReturnsOnCall map[int]struct {
 		result1 string
 	}
+	RefreshStub        func(context.Context) (auto.RefreshResult, error)
+	refreshMutex       sync.RWMutex
+	refreshArgsForCall []struct {
+		arg1 context.Context
+	}
+	refreshReturns struct {
+		result1 auto.RefreshResult
+		result2 error
+	}
+	refreshReturnsOnCall map[int]struct {
+		result1 auto.RefreshResult
+		result2 error
+	}
+	RemoveStackStub        func(context.Context) error
+	removeStackMutex       sync.RWMutex
+	removeStackArgsForCall []struct {
+		arg1 context.Context
+	}
+	removeStackReturns struct {
+		result1 error
+	}
+	removeStackReturnsOnCall map[int]struct {
+		result1 error
+	}
 	UpStub        func(context.Context, ...optup.Option) (auto.UpResult, error)
 	upMutex       sync.RWMutex
 	upArgsForCall []struct {
@@ -81,6 +116,67 @@ type FakeIStack struct {
 	}
 	invocations      map[string][][]interface{}
 	invocationsMutex sync.RWMutex
+}
+
+func (fake *FakeIStack) Cancel(arg1 context.Context) error {
+	fake.cancelMutex.Lock()
+	ret, specificReturn := fake.cancelReturnsOnCall[len(fake.cancelArgsForCall)]
+	fake.cancelArgsForCall = append(fake.cancelArgsForCall, struct {
+		arg1 context.Context
+	}{arg1})
+	stub := fake.CancelStub
+	fakeReturns := fake.cancelReturns
+	fake.recordInvocation("Cancel", []interface{}{arg1})
+	fake.cancelMutex.Unlock()
+	if stub != nil {
+		return stub(arg1)
+	}
+	if specificReturn {
+		return ret.result1
+	}
+	return fakeReturns.result1
+}
+
+func (fake *FakeIStack) CancelCallCount() int {
+	fake.cancelMutex.RLock()
+	defer fake.cancelMutex.RUnlock()
+	return len(fake.cancelArgsForCall)
+}
+
+func (fake *FakeIStack) CancelCalls(stub func(context.Context) error) {
+	fake.cancelMutex.Lock()
+	defer fake.cancelMutex.Unlock()
+	fake.CancelStub = stub
+}
+
+func (fake *FakeIStack) CancelArgsForCall(i int) context.Context {
+	fake.cancelMutex.RLock()
+	defer fake.cancelMutex.RUnlock()
+	argsForCall := fake.cancelArgsForCall[i]
+	return argsForCall.arg1
+}
+
+func (fake *FakeIStack) CancelReturns(result1 error) {
+	fake.cancelMutex.Lock()
+	defer fake.cancelMutex.Unlock()
+	fake.CancelStub = nil
+	fake.cancelReturns = struct {
+		result1 error
+	}{result1}
+}
+
+func (fake *FakeIStack) CancelReturnsOnCall(i int, result1 error) {
+	fake.cancelMutex.Lock()
+	defer fake.cancelMutex.Unlock()
+	fake.CancelStub = nil
+	if fake.cancelReturnsOnCall == nil {
+		fake.cancelReturnsOnCall = make(map[int]struct {
+			result1 error
+		})
+	}
+	fake.cancelReturnsOnCall[i] = struct {
+		result1 error
+	}{result1}
 }
 
 func (fake *FakeIStack) Destroy(arg1 context.Context, arg2 ...optdestroy.Option) (auto.DestroyResult, error) {
@@ -327,6 +423,131 @@ func (fake *FakeIStack) NameReturnsOnCall(i int, result1 string) {
 	}
 	fake.nameReturnsOnCall[i] = struct {
 		result1 string
+	}{result1}
+}
+
+func (fake *FakeIStack) Refresh(arg1 context.Context) (auto.RefreshResult, error) {
+	fake.refreshMutex.Lock()
+	ret, specificReturn := fake.refreshReturnsOnCall[len(fake.refreshArgsForCall)]
+	fake.refreshArgsForCall = append(fake.refreshArgsForCall, struct {
+		arg1 context.Context
+	}{arg1})
+	stub := fake.RefreshStub
+	fakeReturns := fake.refreshReturns
+	fake.recordInvocation("Refresh", []interface{}{arg1})
+	fake.refreshMutex.Unlock()
+	if stub != nil {
+		return stub(arg1)
+	}
+	if specificReturn {
+		return ret.result1, ret.result2
+	}
+	return fakeReturns.result1, fakeReturns.result2
+}
+
+func (fake *FakeIStack) RefreshCallCount() int {
+	fake.refreshMutex.RLock()
+	defer fake.refreshMutex.RUnlock()
+	return len(fake.refreshArgsForCall)
+}
+
+func (fake *FakeIStack) RefreshCalls(stub func(context.Context) (auto.RefreshResult, error)) {
+	fake.refreshMutex.Lock()
+	defer fake.refreshMutex.Unlock()
+	fake.RefreshStub = stub
+}
+
+func (fake *FakeIStack) RefreshArgsForCall(i int) context.Context {
+	fake.refreshMutex.RLock()
+	defer fake.refreshMutex.RUnlock()
+	argsForCall := fake.refreshArgsForCall[i]
+	return argsForCall.arg1
+}
+
+func (fake *FakeIStack) RefreshReturns(result1 auto.RefreshResult, result2 error) {
+	fake.refreshMutex.Lock()
+	defer fake.refreshMutex.Unlock()
+	fake.RefreshStub = nil
+	fake.refreshReturns = struct {
+		result1 auto.RefreshResult
+		result2 error
+	}{result1, result2}
+}
+
+func (fake *FakeIStack) RefreshReturnsOnCall(i int, result1 auto.RefreshResult, result2 error) {
+	fake.refreshMutex.Lock()
+	defer fake.refreshMutex.Unlock()
+	fake.RefreshStub = nil
+	if fake.refreshReturnsOnCall == nil {
+		fake.refreshReturnsOnCall = make(map[int]struct {
+			result1 auto.RefreshResult
+			result2 error
+		})
+	}
+	fake.refreshReturnsOnCall[i] = struct {
+		result1 auto.RefreshResult
+		result2 error
+	}{result1, result2}
+}
+
+func (fake *FakeIStack) RemoveStack(arg1 context.Context) error {
+	fake.removeStackMutex.Lock()
+	ret, specificReturn := fake.removeStackReturnsOnCall[len(fake.removeStackArgsForCall)]
+	fake.removeStackArgsForCall = append(fake.removeStackArgsForCall, struct {
+		arg1 context.Context
+	}{arg1})
+	stub := fake.RemoveStackStub
+	fakeReturns := fake.removeStackReturns
+	fake.recordInvocation("RemoveStack", []interface{}{arg1})
+	fake.removeStackMutex.Unlock()
+	if stub != nil {
+		return stub(arg1)
+	}
+	if specificReturn {
+		return ret.result1
+	}
+	return fakeReturns.result1
+}
+
+func (fake *FakeIStack) RemoveStackCallCount() int {
+	fake.removeStackMutex.RLock()
+	defer fake.removeStackMutex.RUnlock()
+	return len(fake.removeStackArgsForCall)
+}
+
+func (fake *FakeIStack) RemoveStackCalls(stub func(context.Context) error) {
+	fake.removeStackMutex.Lock()
+	defer fake.removeStackMutex.Unlock()
+	fake.RemoveStackStub = stub
+}
+
+func (fake *FakeIStack) RemoveStackArgsForCall(i int) context.Context {
+	fake.removeStackMutex.RLock()
+	defer fake.removeStackMutex.RUnlock()
+	argsForCall := fake.removeStackArgsForCall[i]
+	return argsForCall.arg1
+}
+
+func (fake *FakeIStack) RemoveStackReturns(result1 error) {
+	fake.removeStackMutex.Lock()
+	defer fake.removeStackMutex.Unlock()
+	fake.RemoveStackStub = nil
+	fake.removeStackReturns = struct {
+		result1 error
+	}{result1}
+}
+
+func (fake *FakeIStack) RemoveStackReturnsOnCall(i int, result1 error) {
+	fake.removeStackMutex.Lock()
+	defer fake.removeStackMutex.Unlock()
+	fake.RemoveStackStub = nil
+	if fake.removeStackReturnsOnCall == nil {
+		fake.removeStackReturnsOnCall = make(map[int]struct {
+			result1 error
+		})
+	}
+	fake.removeStackReturnsOnCall[i] = struct {
+		result1 error
 	}{result1}
 }
 
