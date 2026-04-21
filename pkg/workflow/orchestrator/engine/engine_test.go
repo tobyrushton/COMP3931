@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math/rand/v2"
 	"testing"
 	"time"
@@ -126,6 +127,7 @@ func TestEngine(t *testing.T) {
 		dag,
 		taskMap,
 		config.Config{},
+		slog.Default(),
 	)
 
 	scatterRunner.RunCalls(func(ctx context.Context, m map[string]any) (map[string]any, error) {
@@ -259,6 +261,7 @@ func TestEngineOnError(t *testing.T) {
 		dag,
 		make(map[string]task.Task),
 		config.Config{},
+		slog.Default(),
 	)
 
 	r.RunCalls(func(ctx context.Context, m map[string]any) (map[string]any, error) {
@@ -364,6 +367,7 @@ func TestEngineNoRunner(t *testing.T) {
 		dag,
 		make(map[string]task.Task),
 		config.Config{},
+		slog.Default(),
 	)
 
 	err := e.Run()

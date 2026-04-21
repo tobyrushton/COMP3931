@@ -3,9 +3,11 @@ package engine
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"maps"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/config"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/dag"
@@ -30,6 +32,8 @@ type Engine struct {
 
 	stateMu sync.Mutex
 	state   map[string]map[string]any
+
+	log *slog.Logger
 }
 
 func New(
@@ -38,6 +42,7 @@ func New(
 	d *dag.DAG,
 	tasks map[string]task.Task,
 	config config.Config,
+	log *slog.Logger,
 ) *Engine {
 	ctx, cancel := context.WithCancelCause(ctx)
 
@@ -49,6 +54,7 @@ func New(
 		dag:           d,
 		tasks:         tasks,
 		state:         make(map[string]map[string]any),
+		log:           log,
 	}
 
 	// here we add all of our static depdencies to the trackers.
@@ -66,6 +72,7 @@ func New(
 }
 
 func (e *Engine) Run() error {
+	e.log.Info("workflow started", slog.Time("start_time", time.Now()))
 	startNode := e.dag.Nodes[e.dag.StartId]
 	startNode.AddEntries(1)
 	return e.execute(startNode, nil, []int{})
@@ -94,18 +101,44 @@ func (e *Engine) execute(node *dag.DAGNode, inputs map[string]any, path []int) e
 		path = path[:len(path)-e.dag.Nodes[node.CollectFrom].ScatterDepth]
 	}
 
+	key := pathKey(node.Id, path)
+
+	startTime := time.Now()
+
+	log := e.log.With(
+		slog.String("id", key),
+		slog.String("taskId", node.Id),
+	)
+
 	inps, err := e.gatherInputs(node, path)
 	if err != nil {
+
 		return err
 	}
 	maps.Copy(inps, inputs)
 
+	log.Info(
+		"executing node",
+		slog.Any("inputs", inps),
+		slog.Time("start_time", startTime),
+	)
+
 	outputs, err := e.exec(node, inps)
 	if err != nil {
+		log.Error(
+			"error executing node",
+			slog.String("error_msg", err.Error()),
+			slog.Time("finish_time", time.Now()),
+			slog.Duration("duration", time.Duration(time.Since(startTime).Seconds()*float64(time.Second))),
+		)
 		return err
 	}
-
-	key := pathKey(node.Id, path)
+	log.Info(
+		"finished executing node",
+		slog.Any("outputs", outputs),
+		slog.Time("finish_time", time.Now()),
+		slog.Duration("duration", time.Duration(time.Since(startTime).Seconds()*float64(time.Second))),
+	)
 
 	e.stateMu.Lock()
 	e.state[key] = outputs
@@ -125,6 +158,10 @@ func (e *Engine) executeSuccessors(node *dag.DAGNode, path []int) error {
 	if node.Successors == nil || len(*node.Successors) == 0 {
 		return nil
 	}
+	e.log.Info(
+		"executing successors",
+		slog.String("id", pathKey(node.Id, path)),
+	)
 
 	var wg errgroup.Group
 

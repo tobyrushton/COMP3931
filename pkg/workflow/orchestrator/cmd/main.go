@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"os"
 
 	"github.com/tobyrushton/COMP3931/pkg/schema"
@@ -72,6 +73,7 @@ func main() {
 		dag,
 		tm,
 		cfg,
+		slog.Default(),
 	)
 
 	if err := e.Run(); err != nil {
