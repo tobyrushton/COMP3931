@@ -73,7 +73,7 @@ func main() {
 
 	ctx := context.Background()
 
-	b, err := b.NewBucket(ctx, cfg.Bucket.BucketType, cfg.Bucket.BucketName)
+	b, err := b.NewBucket(ctx, cfg.Bucket.BucketType, cfg.Bucket.BucketName, cfg.Bucket.BucketRegion)
 	if err != nil {
 		panic("failed to create bucket: " + err.Error())
 	}

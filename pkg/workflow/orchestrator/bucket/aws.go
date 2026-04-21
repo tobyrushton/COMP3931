@@ -15,8 +15,8 @@ type S3Bucket struct {
 	bucketName string
 }
 
-func NewS3Bucket(ctx context.Context, bucketName string) (*S3Bucket, error) {
-	cfg, err := config.LoadDefaultConfig(ctx)
+func NewS3Bucket(ctx context.Context, bucketName string, region string) (*S3Bucket, error) {
+	cfg, err := config.LoadDefaultConfig(ctx, config.WithRegion(region))
 	if err != nil {
 		return nil, err
 	}

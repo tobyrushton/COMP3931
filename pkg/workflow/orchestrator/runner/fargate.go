@@ -184,7 +184,7 @@ func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[str
 		return nil, nil
 	}
 
-	bucket, err := bucket.NewBucket(ctx, bucketType, bucketName)
+	bucket, err := bucket.NewBucket(ctx, bucketType, bucketName, "")
 	if err != nil {
 		return nil, fmt.Errorf("failed to open bucket: %w", err)
 	}

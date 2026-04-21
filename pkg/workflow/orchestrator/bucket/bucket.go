@@ -19,10 +19,10 @@ type Bucket interface {
 
 type BucketFactory func(context.Context, schema.CloudProvider, string) (Bucket, error)
 
-func NewBucket(ctx context.Context, provider schema.CloudProvider, bucketName string) (Bucket, error) {
+func NewBucket(ctx context.Context, provider schema.CloudProvider, bucketName string, region string) (Bucket, error) {
 	switch provider {
 	case schema.CloudProviderAWS:
-		return NewS3Bucket(ctx, bucketName)
+		return NewS3Bucket(ctx, bucketName, region)
 	case schema.CloudProviderGCP:
 		return NewGCPBucket(ctx, bucketName)
 	default:
