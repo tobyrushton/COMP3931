@@ -118,7 +118,7 @@ func TestEngine(t *testing.T) {
 
 	e := New(
 		t.Context(),
-		func(task *task.Task, projectName, stackName string) (runner.Runner, error) {
+		func(task *task.Task, projectName, stackName, region string) (runner.Runner, error) {
 			if task.Id == "task2" || task.Id == "task3" {
 				return scatterRunner, nil
 			}
@@ -255,7 +255,7 @@ func TestEngineOnError(t *testing.T) {
 
 	e := New(
 		t.Context(),
-		func(task *task.Task, projectName, stackName string) (runner.Runner, error) {
+		func(task *task.Task, projectName, stackName, region string) (runner.Runner, error) {
 			return r, nil
 		},
 		dag,
@@ -361,7 +361,7 @@ func TestEngineNoRunner(t *testing.T) {
 
 	e := New(
 		t.Context(),
-		func(task *task.Task, projectName, stackName string) (runner.Runner, error) {
+		func(task *task.Task, projectName, stackName, region string) (runner.Runner, error) {
 			return nil, assert.AnError
 		},
 		dag,

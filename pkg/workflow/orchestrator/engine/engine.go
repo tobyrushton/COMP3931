@@ -87,7 +87,7 @@ func (e *Engine) exec(node *dag.DAGNode, inputs map[string]any) (map[string]any,
 	bucketInps["bucketType"] = e.config.Bucket.BucketType
 	maps.Copy(bucketInps, inputs)
 
-	runner, err := e.runnerFactory(&task, e.config.ProjectName, e.config.StackName)
+	runner, err := e.runnerFactory(&task, e.config.ProjectName, e.config.StackName, node.Region)
 	if err != nil {
 		return nil, err
 	}

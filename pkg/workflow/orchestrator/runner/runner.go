@@ -20,16 +20,16 @@ type ContainerRunner interface {
 	Start(context.Context) error
 }
 
-type RunnerFactory func(task *task.Task, projectName, stackName string) (Runner, error)
+type RunnerFactory func(task *task.Task, projectName, stackName, region string) (Runner, error)
 
-func NewRunner(task *task.Task, projectName, stackName string) (Runner, error) {
+func NewRunner(task *task.Task, projectName, stackName, region string) (Runner, error) {
 	switch task.Cloud {
 	case schema.CloudProviderAWS:
 		switch task.Type {
 		case schema.TaskTypeFunction:
-			return NewLambdaRunner(task, projectName, stackName)
+			return NewLambdaRunner(task, projectName, stackName, region)
 		case schema.TaskTypeContainer:
-			return NewFargateRunner(task, projectName, stackName)
+			return NewFargateRunner(task, projectName, stackName, region)
 		default:
 			return nil, fmt.Errorf("unsupported task type %s for AWS", task.Type)
 		}
@@ -47,10 +47,10 @@ func NewRunner(task *task.Task, projectName, stackName string) (Runner, error) {
 	}
 }
 
-func NewContainerRunner(task *task.Task, projectName, stackName string) (ContainerRunner, error) {
+func NewContainerRunner(task *task.Task, projectName, stackName, region string) (ContainerRunner, error) {
 	switch task.Cloud {
 	case schema.CloudProviderAWS:
-		return NewFargateRunner(task, projectName, stackName)
+		return NewFargateRunner(task, projectName, stackName, region)
 	case schema.CloudProviderGCP:
 		return NewGCPJobRunner(task, projectName, stackName)
 	default:

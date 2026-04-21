@@ -23,6 +23,9 @@ type DAGNode struct {
 	DependsOn  []string
 	Followers  []string
 
+	// simply the region the node is deployed to
+	Region string
+
 	ScatterDepth int
 	CollectFrom  string
 
@@ -42,6 +45,7 @@ func New(wf schema.Workflow) *DAG {
 
 		nodes[task.Id] = &DAGNode{
 			Id:         task.Id,
+			Region:     wf.Config.Region[cfg.Cloud],
 			Successors: cfg.Successors,
 			Outputs:    task.Outputs,
 			Inputs:     task.Inputs,
