@@ -31,6 +31,8 @@ func NewRootCmd() *cobra.Command {
 	root.AddCommand(commands.NewDownCmd(getApp))
 	root.AddCommand(commands.NewRunCmd(getApp))
 	root.AddCommand(commands.NewRemoveCmd(getApp))
+	root.AddCommand(commands.NewCancelCmd(getApp))
+	root.AddCommand(commands.NewRefreshCmd(getApp))
 
 	return root
 }
