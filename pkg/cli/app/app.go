@@ -90,5 +90,5 @@ func (a *App) GetWorkflow() schema.Workflow {
 }
 
 func (a *App) GetContainerRunner(task *task.Task, projectName, stackName string) (runner.ContainerRunner, error) {
-	return runner.NewContainerRunner(task, projectName, stackName)
+	return runner.NewContainerRunner(task, projectName, stackName, a.wf.Config.Region[a.wf.Config.Container.Cloud])
 }

@@ -1,6 +1,7 @@
 package bucket
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 
@@ -14,8 +15,8 @@ type S3Bucket struct {
 	bucketName string
 }
 
-func NewS3Bucket(ctx context.Context, bucketName string) (*S3Bucket, error) {
-	cfg, err := config.LoadDefaultConfig(ctx)
+func NewS3Bucket(ctx context.Context, bucketName string, region string) (*S3Bucket, error) {
+	cfg, err := config.LoadDefaultConfig(ctx, config.WithRegion(region))
 	if err != nil {
 		return nil, err
 	}
@@ -45,6 +46,16 @@ func (b *S3Bucket) GetOutput(ctx context.Context, key string) (map[string]any, e
 	}
 
 	return result, nil
+}
+
+func (b *S3Bucket) Put(ctx context.Context, key string, data *bytes.Buffer) error {
+	_, err := b.client.PutObject(ctx, &s3.PutObjectInput{
+		Bucket:      aws.String(b.bucketName),
+		Key:         aws.String(key),
+		Body:        bytes.NewReader(data.Bytes()),
+		ContentType: aws.String("application/x-ndjson"),
+	})
+	return err
 }
 
 func (b *S3Bucket) Close() error {

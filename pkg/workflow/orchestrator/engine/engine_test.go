@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math/rand/v2"
 	"testing"
 	"time"
@@ -117,7 +118,7 @@ func TestEngine(t *testing.T) {
 
 	e := New(
 		t.Context(),
-		func(task *task.Task, projectName, stackName string) (runner.Runner, error) {
+		func(task *task.Task, projectName, stackName, region string) (runner.Runner, error) {
 			if task.Id == "task2" || task.Id == "task3" {
 				return scatterRunner, nil
 			}
@@ -126,6 +127,7 @@ func TestEngine(t *testing.T) {
 		dag,
 		taskMap,
 		config.Config{},
+		slog.Default(),
 	)
 
 	scatterRunner.RunCalls(func(ctx context.Context, m map[string]any) (map[string]any, error) {
@@ -253,12 +255,13 @@ func TestEngineOnError(t *testing.T) {
 
 	e := New(
 		t.Context(),
-		func(task *task.Task, projectName, stackName string) (runner.Runner, error) {
+		func(task *task.Task, projectName, stackName, region string) (runner.Runner, error) {
 			return r, nil
 		},
 		dag,
 		make(map[string]task.Task),
 		config.Config{},
+		slog.Default(),
 	)
 
 	r.RunCalls(func(ctx context.Context, m map[string]any) (map[string]any, error) {
@@ -358,12 +361,13 @@ func TestEngineNoRunner(t *testing.T) {
 
 	e := New(
 		t.Context(),
-		func(task *task.Task, projectName, stackName string) (runner.Runner, error) {
+		func(task *task.Task, projectName, stackName, region string) (runner.Runner, error) {
 			return nil, assert.AnError
 		},
 		dag,
 		make(map[string]task.Task),
 		config.Config{},
+		slog.Default(),
 	)
 
 	err := e.Run()

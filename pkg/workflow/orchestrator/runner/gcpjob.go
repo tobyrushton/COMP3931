@@ -97,12 +97,13 @@ func (r *GCPJobRunner) Run(ctx context.Context, inputs map[string]any) (map[stri
 		return nil, nil
 	}
 	bucketName := inputs["bucketName"].(string)
+	bucketRegion := inputs["bucketRegion"].(string)
 	bucketType := inputs["bucketType"].(schema.CloudProvider)
-	if bucketName == "" || bucketType == "" {
+	if bucketName == "" || bucketType == "" || bucketRegion == "" {
 		return nil, nil
 	}
 
-	bucket, err := bucket.NewBucket(ctx, bucketType, bucketName)
+	bucket, err := bucket.NewBucket(ctx, bucketType, bucketName, bucketRegion)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open bucket: %w", err)
 	}

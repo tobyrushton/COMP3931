@@ -18,7 +18,7 @@ func TestNewFargateRunner(t *testing.T) {
 		},
 	}
 
-	runner, err := NewFargateRunner(task, "test-project", "test-stack")
+	runner, err := NewFargateRunner(task, "test-project", "test-stack", "eu-west-2")
 	assert.NoError(t, err)
 
 	assert.Equal(t, runner.taskArn, "task-arn")
@@ -42,7 +42,7 @@ func TestNewFargateRunnerMissingTaskArn(t *testing.T) {
 		},
 	}
 
-	_, err := NewFargateRunner(task, "test-project", "test-stack")
+	_, err := NewFargateRunner(task, "test-project", "test-stack", "eu-west-2")
 	assert.Error(t, err)
 }
 
@@ -57,7 +57,7 @@ func TestNewFargateRunnerInvalidSubnets(t *testing.T) {
 		},
 	}
 
-	_, err := NewFargateRunner(task, "test-project", "test-stack")
+	_, err := NewFargateRunner(task, "test-project", "test-stack", "eu-west-2")
 	assert.Error(t, err)
 }
 
@@ -72,6 +72,6 @@ func TestNewFargateRunnerNonStringSubnet(t *testing.T) {
 		},
 	}
 
-	_, err := NewFargateRunner(task, "test-project", "test-stack")
+	_, err := NewFargateRunner(task, "test-project", "test-stack", "eu-west-2")
 	assert.Error(t, err)
 }

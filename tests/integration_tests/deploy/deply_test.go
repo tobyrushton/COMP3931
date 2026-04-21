@@ -360,7 +360,7 @@ func TestReceiveInputsOutputs(t *testing.T) {
 			Type:    tsk.Type,
 			Cloud:   tsk.Cloud,
 			Outputs: tsk.Outputs,
-		}, "integration-test", "inputs-outputs")
+		}, "integration-test", "inputs-outputs", "eu-west-2")
 		assert.NoError(t, err)
 
 		o, err := r.Run(t.Context(), inputs)

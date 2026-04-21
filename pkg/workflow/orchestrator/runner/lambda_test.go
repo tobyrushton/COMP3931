@@ -15,7 +15,7 @@ func TestNewLambdaRunner(t *testing.T) {
 		},
 	}
 
-	runner, err := NewLambdaRunner(task, "test-project", "test-stack")
+	runner, err := NewLambdaRunner(task, "test-project", "test-stack", "eu-west-2")
 	assert.NoError(t, err)
 	assert.Equal(t, "task-arn", runner.arn)
 }
@@ -26,7 +26,7 @@ func TestNewLambdaRunnerNoARN(t *testing.T) {
 		Outputs: map[string]any{},
 	}
 
-	_, err := NewLambdaRunner(task, "test-project", "test-stack")
+	_, err := NewLambdaRunner(task, "test-project", "test-stack", "eu-west-2")
 	assert.Error(t, err)
 }
 
@@ -38,6 +38,6 @@ func TestNewLambdaRunnerInvalidARNType(t *testing.T) {
 		},
 	}
 
-	_, err := NewLambdaRunner(task, "test-project", "test-stack")
+	_, err := NewLambdaRunner(task, "test-project", "test-stack", "eu-west-2")
 	assert.Error(t, err)
 }

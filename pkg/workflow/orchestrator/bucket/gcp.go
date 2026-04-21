@@ -1,10 +1,15 @@
 package bucket
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"io"
+	"os"
 
 	"cloud.google.com/go/storage"
+	"google.golang.org/api/option"
 )
 
 type GCPBucket struct {
@@ -13,7 +18,16 @@ type GCPBucket struct {
 }
 
 func NewGCPBucket(ctx context.Context, bucketName string) (*GCPBucket, error) {
-	client, err := storage.NewClient(ctx)
+	opts := make([]option.ClientOption, 0)
+	if key := os.Getenv("GOOGLE_CREDENTIALS"); key != "" {
+		keyJson, err := base64.StdEncoding.DecodeString(os.Getenv("GOOGLE_CREDENTIALS"))
+		if err != nil {
+			return nil, err
+		}
+		opts = append(opts, option.WithAuthCredentialsJSON(option.ServiceAccount, keyJson))
+	}
+
+	client, err := storage.NewClient(ctx, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -41,6 +55,19 @@ func (b *GCPBucket) GetOutput(ctx context.Context, key string) (map[string]any, 
 	}
 
 	return result, nil
+}
+
+func (b *GCPBucket) Put(ctx context.Context, key string, data *bytes.Buffer) error {
+	w := b.client.Bucket(b.bucketName).Object(key).NewWriter(ctx)
+	w.ContentType = "application/x-ndjson"
+	defer w.Close()
+
+	_, err := io.Copy(w, bytes.NewReader(data.Bytes()))
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (b *GCPBucket) Close() error {
