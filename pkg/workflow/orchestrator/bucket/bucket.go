@@ -1,6 +1,7 @@
 package bucket
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 
@@ -10,6 +11,7 @@ import (
 type Bucket interface {
 	GetOutput(context.Context, string) (map[string]any, error)
 	Close() error
+	Put(context.Context, string, *bytes.Buffer) error
 }
 
 type BucketFactory func(context.Context, schema.CloudProvider, string) (Bucket, error)
