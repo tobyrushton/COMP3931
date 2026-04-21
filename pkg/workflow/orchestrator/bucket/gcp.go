@@ -97,6 +97,41 @@ func (b *GCPBucket) GetInvokations(ctx context.Context, stackName string) ([]str
 	return timestamps, nil
 }
 
+func (b *GCPBucket) GetLogs(ctx context.Context, stackName, timestamp string) ([]map[string]any, error) {
+	p := fmt.Sprintf("%s/logs/%s/", stackName, timestamp)
+	it := b.client.Bucket(b.bucketName).Objects(ctx, &storage.Query{
+		Prefix:    p,
+		Delimiter: "/",
+	})
+
+	logs := make([]map[string]any, 0)
+
+	for {
+		objAttrs, err := it.Next()
+		if err == iterator.Done {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+
+		reader, err := b.client.Bucket(b.bucketName).Object(objAttrs.Name).NewReader(ctx)
+		if err != nil {
+			return nil, err
+		}
+		defer reader.Close()
+
+		entries, err := decodeJsonl(reader)
+		if err != nil {
+			return nil, err
+		}
+
+		logs = append(logs, entries...)
+	}
+
+	return logs, nil
+}
+
 func (b *GCPBucket) Close() error {
 	return b.client.Close()
 }

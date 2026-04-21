@@ -3,7 +3,9 @@ package bucket
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 
 	"github.com/tobyrushton/COMP3931/pkg/schema"
 )
@@ -16,6 +18,7 @@ type Bucket interface {
 	Close() error
 	Put(context.Context, string, *bytes.Buffer) error
 	GetInvokations(context.Context, string) ([]string, error)
+	GetLogs(ctx context.Context, stackName, timestamp string) ([]map[string]any, error)
 }
 
 type BucketFactory func(context.Context, schema.CloudProvider, string) (Bucket, error)
@@ -29,4 +32,21 @@ func NewBucket(ctx context.Context, provider schema.CloudProvider, bucketName st
 	default:
 		return nil, fmt.Errorf("unspported bucket provider: %s", provider)
 	}
+}
+
+func decodeJsonl(data io.ReadCloser) ([]map[string]any, error) {
+	var results []map[string]any
+	dec := json.NewDecoder(data)
+	for {
+		entry := make(map[string]any)
+		err := dec.Decode(&entry)
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+		results = append(results, entry)
+	}
+	return results, nil
 }

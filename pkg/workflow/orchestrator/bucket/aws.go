@@ -84,6 +84,44 @@ func (b *S3Bucket) GetInvokations(ctx context.Context, stackName string) ([]stri
 	return timestamps, nil
 }
 
+func (b *S3Bucket) GetLogs(ctx context.Context, stackName, timestamp string) ([]map[string]any, error) {
+	p := fmt.Sprintf("%s/logs/%s/", stackName, timestamp)
+	paginator := s3.NewListObjectsV2Paginator(b.client, &s3.ListObjectsV2Input{
+		Bucket:    &b.bucketName,
+		Prefix:    aws.String(p),
+		Delimiter: aws.String("/"),
+	})
+
+	logs := make([]map[string]any, 0)
+
+	for paginator.HasMorePages() {
+		page, err := paginator.NextPage(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, obj := range page.Contents {
+			res, err := b.client.GetObject(ctx, &s3.GetObjectInput{
+				Bucket: aws.String(b.bucketName),
+				Key:    obj.Key,
+			})
+			if err != nil {
+				return nil, err
+			}
+			defer res.Body.Close()
+
+			entries, err := decodeJsonl(res.Body)
+			if err != nil {
+				return nil, err
+			}
+
+			logs = append(logs, entries...)
+		}
+	}
+
+	return logs, nil
+}
+
 func (b *S3Bucket) Close() error {
 	return nil
 }
