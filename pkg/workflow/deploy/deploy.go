@@ -5,11 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
-	"os"
 	"path/filepath"
 
-	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
-	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/tobyrushton/COMP3931/pkg/bundler"
 	"github.com/tobyrushton/COMP3931/pkg/paths"
@@ -76,7 +73,7 @@ func NewWorkflowDeployer(
 }
 
 func (w *WorkflowDeployer) Deploy(ctx context.Context) (OutputMap, *BucketOutput, error) {
-	result, err := w.stack.Up(ctx, optup.ProgressStreams(os.Stdout))
+	result, err := w.stack.Up(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -101,7 +98,7 @@ func (w *WorkflowDeployer) Deploy(ctx context.Context) (OutputMap, *BucketOutput
 }
 
 func (w *WorkflowDeployer) Destroy(ctx context.Context) error {
-	_, err := w.stack.Destroy(ctx, optdestroy.ProgressStreams(os.Stdout))
+	_, err := w.stack.Destroy(ctx)
 	return err
 }
 
