@@ -3,14 +3,18 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"os"
+	"time"
 
 	"github.com/tobyrushton/COMP3931/pkg/schema"
+	b "github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/bucket"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/config"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/dag"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/engine"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/input"
+	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/logger"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/runner"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/task"
 )
@@ -67,16 +71,31 @@ func main() {
 		},
 	}
 
+	ctx := context.Background()
+
+	b, err := b.NewBucket(ctx, cfg.Bucket.BucketType, cfg.Bucket.BucketName)
+	if err != nil {
+		panic("failed to create bucket: " + err.Error())
+	}
+
+	bucketKey := fmt.Sprintf("%s/logs/%d", cfg.StackName, time.Now().Unix())
+	logger := logger.NewLogger(ctx, b, bucketKey, time.Duration(60)*time.Second)
+	l := slog.New(logger)
+
 	e := engine.New(
-		context.Background(),
+		ctx,
 		runner.NewRunner,
 		dag,
 		tm,
 		cfg,
-		slog.Default(),
+		l,
 	)
 
+	l.Info("starting engine")
 	if err := e.Run(); err != nil {
-		panic("Failed to run workflow: " + err.Error())
+		l.Error("error running workflow", slog.String("error_msg", err.Error()))
 	}
+
+	logger.Flush()
+	logger.Close()
 }
