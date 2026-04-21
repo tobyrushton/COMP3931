@@ -256,7 +256,7 @@ func (w *WorkflowDeployer) deployEngine(ctx *pulumi.Context, outputs map[string]
 			Cloud:  w.wf.Config.Container.Cloud,
 			Memory: w.wf.Config.Container.Memory,
 		},
-		DockerImage: new("tobyrushton/engine-container:v1.0.2"),
+		DockerImage: new("tobyrushton/engine-container:v1.1.1"),
 		CPU:         w.wf.Config.Container.CPU,
 		Context:     ".",
 	}, inps)

@@ -1,0 +1,94 @@
+{
+   "$schema": "../../pkg/schema/schema.json", 
+   "id": "simple-scatter",
+   "config": {
+        "region": {
+            "aws": "eu-west-1",
+            "gcp": "europe-west1"
+        },
+        "bucket": "aws",
+        "container": {
+            "cloud": "aws",
+            "cpu": "256",
+            "memory": 512
+        }
+   },
+   "tasks": [
+        {
+            "id": "start-task",
+            "type": "function",
+            "config": {
+                "cloud": "aws",
+                "memory": 128,
+                "timeout": 10,
+                "handler": "./program/handler.start_handler",
+                "runtime": "python3.14",
+                "start": true,
+                "successors": ["scatter-task"]
+            },
+            "outputs": [{
+                "id": "item",
+                "type": "array"
+            }]
+        },
+        {
+            "id": "scatter-task",
+            "type": "function",
+            "config": {
+                "cloud": "aws",
+                "memory": 128,
+                "timeout": 10,
+                "handler": "./program",
+                "runtime": "go",
+                "scatter": {
+                    "task_id": "start-task",
+                    "output_id": "item"
+                },
+                "successors": ["follow-task"]
+            },
+            "outputs": [{
+                "id": "item",
+                "type": "integer"
+            }]
+        },
+        {
+            "id": "follow-task",
+            "type": "function",
+            "config": {
+                "cloud": "gcp",
+                "memory": 128,
+                "timeout": 10,
+                "handler": "./program/FollowHandler",
+                "runtime": "nodejs24",
+                "follow": "scatter-task",
+                "successors": ["gather-task"]
+            },
+            "inputs": [{
+                "task_id": "scatter-task",
+                "output_id": "item"
+            }],
+            "outputs": [{
+                "id": "item",
+                "type": "integer"
+            }]
+        },
+        {
+            "id": "gather-task",
+            "type": "container",
+            "config": {
+                "cloud": "gcp",
+                "cpu": "1",
+                "memory": 512,
+                "context": "."
+            },
+            "inputs": [{
+                "task_id": "follow-task",
+                "output_id": "item"
+            }],
+            "outputs": [{
+                "id": "item",
+                "type": "integer"
+            }]
+        }
+   ]
+}

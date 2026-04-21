@@ -43,6 +43,7 @@ func (r *GCPFunctionRunner) Run(ctx context.Context, inputs map[string]any) (map
 	if err != nil {
 		return nil, fmt.Errorf("failed to create HTTP request: %w", err)
 	}
+	req.Header.Set("Content-Type", "application/json")
 
 	res, err := http.DefaultClient.Do(req.WithContext(ctx))
 	if err != nil {

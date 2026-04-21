@@ -29,6 +29,7 @@ func NewRootCmd() *cobra.Command {
 
 	root.AddCommand(commands.NewDeployCmd(getApp))
 	root.AddCommand(commands.NewDownCmd(getApp))
+	root.AddCommand(commands.NewRunCmd(getApp))
 
 	return root
 }
