@@ -20,7 +20,7 @@ export const AppSidebar: FC<SidebarProps> = ({ invocations, currentInvocation })
                             {invocations.map((invocation) => (
                                 <SidebarMenuItem key={invocation} value={invocation}>
                                     <SidebarMenuButton asChild isActive={invocation === currentInvocation}>
-                                        <a href={`/run/${invocation}`}>{invocation}</a>
+                                        <a href={`/run?id=${invocation}`}>{invocation}</a>
                                     </SidebarMenuButton>
                                 </SidebarMenuItem>
                             ))}

@@ -7,13 +7,10 @@ import { DAG } from "../dag"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs"
 import { Textarea } from "../ui/textarea"
 
-interface RunPageProps {
-    id: string
-}
-
-const RunPage: FC<RunPageProps> = ({ id }) => {
+const RunPage: FC = () => {
     const [schema, setSchema] = useState<Schema>()
     const [logs, setLogs] = useState<object[]>([])
+    const id = new URLSearchParams(window.location.search).get("id") || ""
 
     useEffect(() => {
         const fetchSchema = async () => {

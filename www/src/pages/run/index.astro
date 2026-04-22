@@ -1,11 +1,7 @@
 ---
 import RunPage from "@/components/pages/run"
 import Layout from "@/layouts/main.astro"
-
-export const prerender = false
-
-const { id } = Astro.params
 ---
 <Layout>
-    <RunPage client:load id={id as string} />
+    <RunPage client:only />
 </Layout>
