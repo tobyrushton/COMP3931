@@ -1,0 +1,110 @@
+{
+    "$schema": "../../pkg/schema/schema.json", 
+    "id": "complicated-scatter",
+    "config": {
+        "region": {
+            "aws": "eu-west-1",
+            "gcp": "europe-west2"
+        },
+        "bucket": "gcp",
+        "container": {
+            "cloud": "gcp",
+            "cpu": "1",
+            "memory": 512
+        }
+    },
+    "tasks": [
+        {
+            "id": "start-task",
+            "type": "function",
+            "config": {
+                "cloud": "aws",
+                "memory": 128,
+                "timeout": 10,
+                "handler": "./program/handler.start_handler",
+                "runtime": "python3.14",
+                "start": true,
+                "successors": ["scatter-task", "addition-task"]
+            },
+            "outputs": [{
+                "id": "items",
+                "type": "array"
+            }]
+        },
+        {
+           "id": "scatter-task", 
+           "type": "function",
+           "config": {
+                "cloud": "aws",
+                "memory": 128,
+                "timeout": 10,
+                "handler": "./program/handler.scatter_handler",
+                "runtime": "python3.14",
+                "successors": ["follow-task"],
+                "scatter": {
+                    "task_id": "start-task",
+                    "output_id": "items"
+                }
+           },
+           "outputs": [{
+                "id": "item",
+                "type": "integer"
+           }]
+        },
+        {
+            "id": "addition-task",
+            "type": "function",
+            "config": {
+                "cloud": "aws",
+                "memory": 128,
+                "timeout": 10,
+                "handler": "./program/handler.addition_handler",
+                "runtime": "python3.14",
+                "successors": ["follow-task"]
+            },
+            "outputs": [{
+                "id": "addition",
+                "type": "integer"
+            }]
+        },
+        {
+            "id": "follow-task",
+            "type": "function",
+            "config": {
+                "cloud": "aws",
+                "memory": 128,
+                "timeout": 10,
+                "handler": "./program/handler.follower_handler",
+                "runtime": "python3.14",
+                "follow": "scatter-task",
+                "successors": ["gather-task"]
+            },
+            "inputs": [{
+                "task_id": "scatter-task",
+                "output_id": "item"
+            }, {
+                "task_id": "addition-task",
+                "output_id": "addition"
+            }],
+            "outputs": [{
+                "id": "item",
+                "type": "integer"
+            }]
+        },
+        {
+            "id": "gather-task",
+            "type": "function",
+            "config": {
+                "cloud": "aws",
+                "memory": 128,
+                "timeout": 10,
+                "runtime": "python3.14",
+                "handler": "./program/handler.gather_handler"
+            },
+            "inputs": [{
+                "task_id": "follow-task",
+                "output_id": "item"
+            }]
+        }
+    ]
+}

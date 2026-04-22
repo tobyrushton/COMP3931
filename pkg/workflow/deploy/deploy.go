@@ -113,6 +113,13 @@ func (w *WorkflowDeployer) Destroy(ctx context.Context) error {
 func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 	return func(ctx *pulumi.Context) error {
 		grouped := groupByProvider(w.wf.Tasks)
+		// check that bucket and container provider are registered
+		if _, ok := grouped[w.wf.Config.Bucket]; !ok {
+			grouped[w.wf.Config.Bucket] = []schema.Task{}
+		}
+		if _, ok := grouped[w.wf.Config.Container.Cloud]; !ok {
+			grouped[w.wf.Config.Container.Cloud] = []schema.Task{}
+		}
 		registries, err := w.getRegistries(ctx, grouped)
 		if err != nil {
 			return err

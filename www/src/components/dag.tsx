@@ -204,15 +204,18 @@ const getNodes = (schema: Schema, logs?: object[]): Node[] => {
             const logMap = new Map(Object.entries(log))
             const id = logMap.get("id") as string
             if (id) {
-                console.log(log)
                 const duration = logMap.get("duration") as number
                 if (duration !== undefined) {
                     const node = nodes.get(id)
+                    const level = logMap.get("level")
                     if (node) {
-                        nodes.set(id, {
-                            ...node,
-                            type: logMap.get("level") === "ERROR" ? "error" : "success",
-                        })
+                        if (level === "error") {
+                            nodes.set(id, { ...node, type: 'error' })
+                        } else {
+                            if (node.type !== 'error') {
+                                nodes.set(id, { ...node, type: 'success' })
+                            }
+                        }
                     }
                 }
             }

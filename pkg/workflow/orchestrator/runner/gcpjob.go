@@ -126,7 +126,7 @@ func (r *GCPJobRunner) Start(ctx context.Context) error {
 		return fmt.Errorf("failed to create Cloud Run service: %w", err)
 	}
 
-	_, err = runSvc.Projects.Locations.Jobs.Run(r.jobName, nil).Do()
+	_, err = runSvc.Projects.Locations.Jobs.Run(r.jobName, &run.GoogleCloudRunV2RunJobRequest{}).Do()
 	if err != nil {
 		return fmt.Errorf("failed to run GCP job: %w", err)
 	}
