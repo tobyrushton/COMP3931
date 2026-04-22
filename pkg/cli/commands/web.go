@@ -47,7 +47,9 @@ func NewWebCmd(getApp func() *app.App) *cobra.Command {
 				return err
 			}
 
-			http.HandleFunc("/api/invocations", func(w http.ResponseWriter, r *http.Request) {
+			mux := http.NewServeMux()
+
+			mux.HandleFunc("/api/invocations", func(w http.ResponseWriter, r *http.Request) {
 				invokes, err := bucket.GetInvokations(ctx, stackName)
 				if err != nil {
 					http.Error(w, "Failed to get invocations", http.StatusInternalServerError)
@@ -64,7 +66,7 @@ func NewWebCmd(getApp func() *app.App) *cobra.Command {
 				}
 			})
 
-			http.HandleFunc("/api/logs/", func(w http.ResponseWriter, r *http.Request) {
+			mux.HandleFunc("/api/logs/", func(w http.ResponseWriter, r *http.Request) {
 				invocationId := r.URL.Path[len("/api/logs/"):]
 
 				logs, err := bucket.GetLogs(ctx, stackName, invocationId)
@@ -81,7 +83,7 @@ func NewWebCmd(getApp func() *app.App) *cobra.Command {
 				}
 			})
 
-			http.HandleFunc("/api/schema", func(w http.ResponseWriter, r *http.Request) {
+			mux.HandleFunc("/api/schema", func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
 
 				if err := json.NewEncoder(w).Encode(wf); err != nil {
@@ -90,7 +92,18 @@ func NewWebCmd(getApp func() *app.App) *cobra.Command {
 				}
 			})
 
-			return http.ListenAndServe(":8080", nil)
+			return http.ListenAndServe(":8080", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Access-Control-Allow-Origin", "http://localhost:4321")
+				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+				w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+
+				if r.Method == http.MethodOptions {
+					w.WriteHeader(http.StatusOK)
+					return
+				}
+
+				mux.ServeHTTP(w, r)
+			}))
 		},
 	}
 

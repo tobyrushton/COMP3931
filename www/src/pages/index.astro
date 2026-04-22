@@ -1,14 +1,9 @@
 ---
-import { DAG } from "@/components/dag"
+import HomePage from "@/components/pages/home"
 import Layout from "@/layouts/main.astro"
-import { getSchema } from "@/lib/client"
-
-const schema = await getSchema()
 ---
 
 <Layout>
-    <main class="absolute flex w-full h-full">
-        <DAG schema={schema} client:load />
-    </main>
+    <HomePage client:load />
 </Layout>
  
