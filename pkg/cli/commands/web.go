@@ -3,6 +3,7 @@ package commands
 import (
 	"encoding/json"
 	"net/http"
+	"sort"
 
 	"github.com/spf13/cobra"
 	"github.com/tobyrushton/COMP3931/pkg/cli/app"
@@ -53,6 +54,8 @@ func NewWebCmd(getApp func() *app.App) *cobra.Command {
 					return
 				}
 
+				sort.Sort(sort.Reverse(sort.StringSlice(invokes)))
+
 				w.Header().Set("Content-Type", "application/json")
 
 				if err := json.NewEncoder(w).Encode(invokes); err != nil {
@@ -61,7 +64,7 @@ func NewWebCmd(getApp func() *app.App) *cobra.Command {
 				}
 			})
 
-			http.HandleFunc("/api/logs", func(w http.ResponseWriter, r *http.Request) {
+			http.HandleFunc("/api/logs/", func(w http.ResponseWriter, r *http.Request) {
 				invocationId := r.URL.Path[len("/api/logs/"):]
 
 				logs, err := bucket.GetLogs(ctx, stackName, invocationId)
@@ -87,7 +90,7 @@ func NewWebCmd(getApp func() *app.App) *cobra.Command {
 				}
 			})
 
-			return nil
+			return http.ListenAndServe(":8080", nil)
 		},
 	}
 
