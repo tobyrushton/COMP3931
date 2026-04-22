@@ -1,6 +1,5 @@
 ---
 import "@/styles/global.css"
-import { AppSidebar } from "@/components/sidebar"
 import { getInvocations } from "@/lib/client"
 
 const { id } = Astro.params
@@ -16,7 +15,6 @@ const invokes = await getInvocations()
     <title>Astro App</title>
   </head>
   <body>
-      <AppSidebar client:load invocations={invokes} currentInvocation={id} />
     <slot />
   </body>
 </html>

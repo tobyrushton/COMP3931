@@ -1,4 +1,3 @@
-import { Convert } from "./schema"
 import type { Schema } from "./schema"
 
 export const getSchema = async (): Promise<Schema> => {
@@ -7,7 +6,7 @@ export const getSchema = async (): Promise<Schema> => {
         throw new Error(`Failed to fetch schema: ${response.statusText}`)
     }
     const res = await response.json()
-    return Convert.toSchema(res)
+    return res
 }
 
 export const getInvocations = async(): Promise<string[]> => {
