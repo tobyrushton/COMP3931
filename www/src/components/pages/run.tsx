@@ -2,7 +2,7 @@ import type { FC } from "react"
 import { useEffect, useState } from "react"
 import { Layout } from "../layouts/layout"
 import type { Schema } from "../../lib/schema"
-import { getSchema } from "@/lib/client"
+import { getSchema, getLogs } from "@/lib/client"
 import { DAG } from "../dag"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs"
 
@@ -12,14 +12,24 @@ interface RunPageProps {
 
 const RunPage: FC<RunPageProps> = ({ id }) => {
     const [schema, setSchema] = useState<Schema>()
+    const [logs, setLogs] = useState<object[]>([])
 
     useEffect(() => {
         const fetchSchema = async () => {
             const data = await getSchema()
             setSchema(data)
         }
+
         fetchSchema()
     }, [])
+
+    useEffect(() => {
+        const fetchLogs = async () => {
+            const data = await getLogs(id)
+            setLogs(data)
+        }
+        fetchLogs()
+    }, [id])
 
     return (
         <Layout id={id}>
@@ -31,7 +41,7 @@ const RunPage: FC<RunPageProps> = ({ id }) => {
                     </TabsList>
                 </div>
                 <TabsContent value="dag">
-                    {schema && <DAG schema={schema} />} 
+                    {schema && <DAG schema={schema} logs={logs} />} 
                 </TabsContent>
             </Tabs>
         </Layout>

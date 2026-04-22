@@ -18,7 +18,7 @@ export const getInvocations = async(): Promise<string[]> => {
     return res
 }
 
-export const getLogs = async(invocationId: string): Promise<string[]> => {
+export const getLogs = async(invocationId: string): Promise<object[]> => {
     const response = await fetch(`http://localhost:8080/api/logs/${invocationId}`)
     if (!response.ok) {
         throw new Error(`Failed to fetch logs: ${response.statusText}`)
