@@ -1,7 +1,9 @@
 package commands
 
 import (
+	"embed"
 	"encoding/json"
+	"io/fs"
 	"net/http"
 	"sort"
 
@@ -10,6 +12,9 @@ import (
 	"github.com/tobyrushton/COMP3931/pkg/workflow/deploy"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/bucket"
 )
+
+//go:embed web/*
+var web embed.FS
 
 func NewWebCmd(getApp func() *app.App) *cobra.Command {
 	var stackName string
@@ -91,6 +96,12 @@ func NewWebCmd(getApp func() *app.App) *cobra.Command {
 					return
 				}
 			})
+
+			static, err := fs.Sub(web, "web")
+			if err != nil {
+				return err
+			}
+			mux.Handle("/", http.FileServer(http.FS(static)))
 
 			return http.ListenAndServe(":8080", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Access-Control-Allow-Origin", "http://localhost:4321")

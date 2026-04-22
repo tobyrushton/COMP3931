@@ -6,6 +6,7 @@ import react from "@astrojs/react"
 
 // https://astro.build/config
 export default defineConfig({
+  outDir: "../pkg/cli/commands/web",
   vite: {
     plugins: [tailwindcss()],
   },
