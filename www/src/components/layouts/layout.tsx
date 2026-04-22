@@ -4,7 +4,11 @@ import { AppSidebar } from "../sidebar"
 import { SidebarProvider, SidebarInset } from "../ui/sidebar"
 import { getInvocations } from "@/lib/client"
 
-export const Layout: FC<PropsWithChildren> = ({ children }) => {
+interface LayoutProps {
+    id?: string
+}
+
+export const Layout: FC<PropsWithChildren<LayoutProps>> = ({ children, id }) => {
     const [invocations, setInvocations] = useState<string[]>([])
     
     useEffect(() => {
@@ -18,7 +22,7 @@ export const Layout: FC<PropsWithChildren> = ({ children }) => {
     return (
         <div>
             <SidebarProvider>
-                <AppSidebar invocations={invocations}/>
+                <AppSidebar invocations={invocations} currentInvocation={id}/>
                 <SidebarInset>
                     {children}
                 </SidebarInset>
