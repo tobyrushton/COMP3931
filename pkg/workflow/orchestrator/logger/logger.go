@@ -20,6 +20,7 @@ type Logger struct {
 	key         string
 	flushTicker *time.Ticker
 	flushCount  int
+	attrs       []slog.Attr
 }
 
 func NewLogger(
@@ -34,6 +35,7 @@ func NewLogger(
 		buffer:      &bytes.Buffer{},
 		key:         key,
 		flushTicker: time.NewTicker(flushInterval),
+		attrs:       make([]slog.Attr, 0),
 	}
 	go l.startFlushLoop()
 	return l
@@ -44,6 +46,10 @@ func (l *Logger) Handle(ctx context.Context, record slog.Record) error {
 		"timestamp": record.Time.Format(time.RFC3339Nano),
 		"level":     record.Level.String(),
 		"message":   record.Message,
+	}
+
+	for _, attr := range l.attrs {
+		data[attr.Key] = attr.Value.Any()
 	}
 
 	record.Attrs(func(attr slog.Attr) bool {
@@ -73,7 +79,15 @@ func (l *Logger) WithGroup(name string) slog.Handler {
 }
 
 func (l *Logger) WithAttrs(attrs []slog.Attr) slog.Handler {
-	return l
+	return &Logger{
+		ctx:         l.ctx,
+		bucket:      l.bucket,
+		buffer:      l.buffer,
+		key:         l.key,
+		flushTicker: l.flushTicker,
+		flushCount:  l.flushCount,
+		attrs:       append(l.attrs, attrs...),
+	}
 }
 
 func (l *Logger) Flush() error {

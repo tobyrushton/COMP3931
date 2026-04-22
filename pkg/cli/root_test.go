@@ -48,5 +48,5 @@ func TestRootCmd(t *testing.T) {
 	cmd := NewRootCmd()
 	assert.NotNil(t, cmd)
 
-	assert.Equal(t, 6, len(cmd.Commands()))
+	assert.Equal(t, 7, len(cmd.Commands()))
 }

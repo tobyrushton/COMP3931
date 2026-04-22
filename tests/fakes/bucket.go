@@ -20,6 +20,35 @@ type FakeBucket struct {
 	closeReturnsOnCall map[int]struct {
 		result1 error
 	}
+	GetInvokationsStub        func(context.Context, string) ([]string, error)
+	getInvokationsMutex       sync.RWMutex
+	getInvokationsArgsForCall []struct {
+		arg1 context.Context
+		arg2 string
+	}
+	getInvokationsReturns struct {
+		result1 []string
+		result2 error
+	}
+	getInvokationsReturnsOnCall map[int]struct {
+		result1 []string
+		result2 error
+	}
+	GetLogsStub        func(context.Context, string, string) ([]map[string]any, error)
+	getLogsMutex       sync.RWMutex
+	getLogsArgsForCall []struct {
+		arg1 context.Context
+		arg2 string
+		arg3 string
+	}
+	getLogsReturns struct {
+		result1 []map[string]any
+		result2 error
+	}
+	getLogsReturnsOnCall map[int]struct {
+		result1 []map[string]any
+		result2 error
+	}
 	GetOutputStub        func(context.Context, string) (map[string]any, error)
 	getOutputMutex       sync.RWMutex
 	getOutputArgsForCall []struct {
@@ -102,6 +131,137 @@ func (fake *FakeBucket) CloseReturnsOnCall(i int, result1 error) {
 	fake.closeReturnsOnCall[i] = struct {
 		result1 error
 	}{result1}
+}
+
+func (fake *FakeBucket) GetInvokations(arg1 context.Context, arg2 string) ([]string, error) {
+	fake.getInvokationsMutex.Lock()
+	ret, specificReturn := fake.getInvokationsReturnsOnCall[len(fake.getInvokationsArgsForCall)]
+	fake.getInvokationsArgsForCall = append(fake.getInvokationsArgsForCall, struct {
+		arg1 context.Context
+		arg2 string
+	}{arg1, arg2})
+	stub := fake.GetInvokationsStub
+	fakeReturns := fake.getInvokationsReturns
+	fake.recordInvocation("GetInvokations", []interface{}{arg1, arg2})
+	fake.getInvokationsMutex.Unlock()
+	if stub != nil {
+		return stub(arg1, arg2)
+	}
+	if specificReturn {
+		return ret.result1, ret.result2
+	}
+	return fakeReturns.result1, fakeReturns.result2
+}
+
+func (fake *FakeBucket) GetInvokationsCallCount() int {
+	fake.getInvokationsMutex.RLock()
+	defer fake.getInvokationsMutex.RUnlock()
+	return len(fake.getInvokationsArgsForCall)
+}
+
+func (fake *FakeBucket) GetInvokationsCalls(stub func(context.Context, string) ([]string, error)) {
+	fake.getInvokationsMutex.Lock()
+	defer fake.getInvokationsMutex.Unlock()
+	fake.GetInvokationsStub = stub
+}
+
+func (fake *FakeBucket) GetInvokationsArgsForCall(i int) (context.Context, string) {
+	fake.getInvokationsMutex.RLock()
+	defer fake.getInvokationsMutex.RUnlock()
+	argsForCall := fake.getInvokationsArgsForCall[i]
+	return argsForCall.arg1, argsForCall.arg2
+}
+
+func (fake *FakeBucket) GetInvokationsReturns(result1 []string, result2 error) {
+	fake.getInvokationsMutex.Lock()
+	defer fake.getInvokationsMutex.Unlock()
+	fake.GetInvokationsStub = nil
+	fake.getInvokationsReturns = struct {
+		result1 []string
+		result2 error
+	}{result1, result2}
+}
+
+func (fake *FakeBucket) GetInvokationsReturnsOnCall(i int, result1 []string, result2 error) {
+	fake.getInvokationsMutex.Lock()
+	defer fake.getInvokationsMutex.Unlock()
+	fake.GetInvokationsStub = nil
+	if fake.getInvokationsReturnsOnCall == nil {
+		fake.getInvokationsReturnsOnCall = make(map[int]struct {
+			result1 []string
+			result2 error
+		})
+	}
+	fake.getInvokationsReturnsOnCall[i] = struct {
+		result1 []string
+		result2 error
+	}{result1, result2}
+}
+
+func (fake *FakeBucket) GetLogs(arg1 context.Context, arg2 string, arg3 string) ([]map[string]any, error) {
+	fake.getLogsMutex.Lock()
+	ret, specificReturn := fake.getLogsReturnsOnCall[len(fake.getLogsArgsForCall)]
+	fake.getLogsArgsForCall = append(fake.getLogsArgsForCall, struct {
+		arg1 context.Context
+		arg2 string
+		arg3 string
+	}{arg1, arg2, arg3})
+	stub := fake.GetLogsStub
+	fakeReturns := fake.getLogsReturns
+	fake.recordInvocation("GetLogs", []interface{}{arg1, arg2, arg3})
+	fake.getLogsMutex.Unlock()
+	if stub != nil {
+		return stub(arg1, arg2, arg3)
+	}
+	if specificReturn {
+		return ret.result1, ret.result2
+	}
+	return fakeReturns.result1, fakeReturns.result2
+}
+
+func (fake *FakeBucket) GetLogsCallCount() int {
+	fake.getLogsMutex.RLock()
+	defer fake.getLogsMutex.RUnlock()
+	return len(fake.getLogsArgsForCall)
+}
+
+func (fake *FakeBucket) GetLogsCalls(stub func(context.Context, string, string) ([]map[string]any, error)) {
+	fake.getLogsMutex.Lock()
+	defer fake.getLogsMutex.Unlock()
+	fake.GetLogsStub = stub
+}
+
+func (fake *FakeBucket) GetLogsArgsForCall(i int) (context.Context, string, string) {
+	fake.getLogsMutex.RLock()
+	defer fake.getLogsMutex.RUnlock()
+	argsForCall := fake.getLogsArgsForCall[i]
+	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3
+}
+
+func (fake *FakeBucket) GetLogsReturns(result1 []map[string]any, result2 error) {
+	fake.getLogsMutex.Lock()
+	defer fake.getLogsMutex.Unlock()
+	fake.GetLogsStub = nil
+	fake.getLogsReturns = struct {
+		result1 []map[string]any
+		result2 error
+	}{result1, result2}
+}
+
+func (fake *FakeBucket) GetLogsReturnsOnCall(i int, result1 []map[string]any, result2 error) {
+	fake.getLogsMutex.Lock()
+	defer fake.getLogsMutex.Unlock()
+	fake.GetLogsStub = nil
+	if fake.getLogsReturnsOnCall == nil {
+		fake.getLogsReturnsOnCall = make(map[int]struct {
+			result1 []map[string]any
+			result2 error
+		})
+	}
+	fake.getLogsReturnsOnCall[i] = struct {
+		result1 []map[string]any
+		result2 error
+	}{result1, result2}
 }
 
 func (fake *FakeBucket) GetOutput(arg1 context.Context, arg2 string) (map[string]any, error) {

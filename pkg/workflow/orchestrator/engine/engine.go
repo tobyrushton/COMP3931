@@ -107,7 +107,7 @@ func (e *Engine) execute(node *dag.DAGNode, inputs map[string]any, path []int) e
 
 	log := e.log.With(
 		slog.String("id", key),
-		slog.String("taskId", node.Id),
+		slog.String("task_id", node.Id),
 	)
 
 	inps, err := e.gatherInputs(node, path)
