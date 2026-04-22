@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
+	"os"
 	"path/filepath"
 
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
@@ -73,6 +74,13 @@ func NewWorkflowDeployer(
 }
 
 func (w *WorkflowDeployer) Deploy(ctx context.Context) (OutputMap, *BucketOutput, error) {
+	// remove everything in old deployments to prevent stale files from being bundled and deployed
+	path, err := w.paths.Stack(w.stack.Name())
+	if err != nil {
+		return nil, nil, err
+	}
+	os.RemoveAll(filepath.Join(path, "out"))
+
 	result, err := w.stack.Up(ctx)
 	if err != nil {
 		return nil, nil, err
