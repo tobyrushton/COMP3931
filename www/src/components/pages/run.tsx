@@ -45,13 +45,11 @@ const RunPage: FC<RunPageProps> = ({ id }) => {
                     {schema && <DAG schema={schema} logs={logs} />} 
                 </TabsContent>
                 <TabsContent value="logs" className="h-full p-2">
-                    <div className="h-full">
-                        <Textarea 
-                            disabled 
-                            value={logs.map(log => JSON.stringify(log)).join("\n").concat(logs.map(log => JSON.stringify(log)).join("\n"))}
-                            className="h-full resize-none"
-                        />
-                    </div>
+                    <Textarea 
+                        disabled 
+                        value={logs.map(log => JSON.stringify(log)).join("\n").concat(logs.map(log => JSON.stringify(log)).join("\n"))}
+                        className="h-full resize-none"
+                    />
                 </TabsContent>
             </Tabs>
         </Layout>

@@ -1,9 +1,12 @@
 import type { Schema } from "@/lib/schema"
 import type { FC } from "react"
-import { Background, ReactFlow } from '@xyflow/react'
-import type { Edge, Node } from '@xyflow/react'
+import { Background, ReactFlow, Position } from '@xyflow/react'
+import type { Edge, Node, NodeProps } from '@xyflow/react'
 import dagre from "dagre"
 import '@xyflow/react/dist/style.css'
+import { BaseNode, BaseNodeContent } from "./ui/base-node"
+import { BaseHandle } from "./ui/base-handle"
+import { NodeStatusIndicator } from "./ui/node-status-indicator"
 
 interface DAGProps {
     schema: Schema
@@ -19,9 +22,10 @@ export const DAG: FC<DAGProps> = ({ schema, logs }) => {
 
     const initNodes = getNodes(schema, logs)
     const edges = getEdges(schema, logs)
+    console.log(initNodes)
 
     initNodes.forEach(node => {
-        dagreGraph.setNode(node.id, { width: 100, height: 50 })
+        dagreGraph.setNode(node.id, { width: 150, height: 50 })
     })
 
     edges.forEach(edge => {
@@ -35,7 +39,7 @@ export const DAG: FC<DAGProps> = ({ schema, logs }) => {
         return {
             ...node,
             position: {
-                x: dagreNode.x - 50,
+                x: dagreNode.x - 75,
                 y: dagreNode.y - 25,
             },
             width: dagreNode.width,
@@ -50,9 +54,55 @@ export const DAG: FC<DAGProps> = ({ schema, logs }) => {
             nodes={nodes}
             edges={edges}
             fitView
+            nodeTypes={{
+                base: DefaultNode,
+                error: ErrorNode,
+                loading: LoadingNode,
+                success: SuccessNode,
+            }}
         >
             <Background />
         </ReactFlow>
+    )
+}
+
+interface DefaultNodeProps {
+    data: Node['data']
+}
+
+const DefaultNode: FC<DefaultNodeProps> = ({ data }) => {
+    return (
+        <BaseNode className="h-full">
+            <BaseNodeContent className="text-center">
+                { !data.start && <BaseHandle id="source-1" type="target" position={Position.Top} /> }
+                {data.label as string}
+                { !data.end && <BaseHandle id="target-1" type="source" position={Position.Bottom} /> }
+            </BaseNodeContent>
+        </BaseNode>
+    )
+}
+
+const LoadingNode: FC<NodeProps> = props => {
+    return (
+        <NodeStatusIndicator status="loading" variant="border">
+            <DefaultNode {...props} />
+        </NodeStatusIndicator>
+    )
+}
+
+const SuccessNode: FC<NodeProps> = props => {
+    return (
+        <NodeStatusIndicator status="success" variant="border">
+            <DefaultNode {...props} />
+        </NodeStatusIndicator>
+    )
+}
+
+const ErrorNode: FC<NodeProps> = props => {
+    return (
+        <NodeStatusIndicator status="error" variant="border">
+            <DefaultNode {...props} />
+        </NodeStatusIndicator>
     )
 }
 
@@ -127,25 +177,59 @@ const getEdges = (schema: Schema, logs?: object[]): Edge[] => {
 
 const getNodes = (schema: Schema, logs?: object[]): Node[] => {
     if (logs) {
-       const nodes: Node[] = [] 
-       logs.forEach(log => {
+        const nodes = new Map<string, Node>()
+        const taskMap = new Map(schema.tasks.map(task => [task.id, task]))
+        logs.forEach(log => {
             const logMap = new Map(Object.entries(log))
             const id = logMap.get("id") as string
             if (id) {
-                nodes.push({
+                const [taskId] = id.split(":")
+                const task = taskMap.get(taskId)
+                nodes.set(id, {
                     id,
-                    data: { label: id },
+                    data: { 
+                        label: id, 
+                        start: task?.config.start,
+                        end: task?.config.successors ? task.config.successors.length === 0 : true,
+                    },
                     position: { x: 0, y: 0 },
                     connectable: false,
+                    type: 'loading',
                 })
             }
-       })
-        return nodes
+        })
+
+        // second pass to determine status of each node
+        logs.forEach(log => {
+            const logMap = new Map(Object.entries(log))
+            const id = logMap.get("id") as string
+            if (id) {
+                console.log(log)
+                const duration = logMap.get("duration") as number
+                if (duration !== undefined) {
+                    const node = nodes.get(id)
+                    if (node) {
+                        nodes.set(id, {
+                            ...node,
+                            type: logMap.get("level") === "ERROR" ? "error" : "success",
+                        })
+                    }
+                }
+            }
+
+        })
+
+        return Array.from(nodes.values())
     }
     return schema.tasks.map(task => ({
         id: task.id,
-        data: { label: task.id },
+        data: { 
+            label: task.id, 
+            start: task.config.start, 
+            end: task?.config.successors ? task.config.successors.length === 0 : true,
+        },
         position: { x: 0, y: 0 },
         connectable: false,
+        type: 'base',
     }))
 }
