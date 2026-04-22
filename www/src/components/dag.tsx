@@ -1,6 +1,6 @@
 import type { Schema } from "@/lib/schema"
 import type { FC } from "react"
-import { ReactFlow } from '@xyflow/react'
+import { Background, ReactFlow } from '@xyflow/react'
 import type { Edge, Node } from '@xyflow/react'
 import dagre from "dagre"
 import '@xyflow/react/dist/style.css'
@@ -52,10 +52,13 @@ export const DAG: FC<DAGProps> = ({ schema }) => {
 
     return (
         <ReactFlow
+            className="w-full h-full"
             nodes={nodes}
             edges={edges}
             fitView
-        />
+        >
+            <Background />
+        </ReactFlow>
     )
 }
 
