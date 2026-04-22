@@ -5,6 +5,7 @@ import type { Schema } from "../../lib/schema"
 import { getSchema, getLogs } from "@/lib/client"
 import { DAG } from "../dag"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs"
+import { Textarea } from "../ui/textarea"
 
 interface RunPageProps {
     id: string
@@ -42,6 +43,15 @@ const RunPage: FC<RunPageProps> = ({ id }) => {
                 </div>
                 <TabsContent value="dag">
                     {schema && <DAG schema={schema} logs={logs} />} 
+                </TabsContent>
+                <TabsContent value="logs" className="h-full p-2">
+                    <div className="h-full">
+                        <Textarea 
+                            disabled 
+                            value={logs.map(log => JSON.stringify(log)).join("\n").concat(logs.map(log => JSON.stringify(log)).join("\n"))}
+                            className="h-full resize-none"
+                        />
+                    </div>
                 </TabsContent>
             </Tabs>
         </Layout>
