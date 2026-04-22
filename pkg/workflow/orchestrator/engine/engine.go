@@ -166,8 +166,13 @@ func (e *Engine) executeSuccessors(node *dag.DAGNode, path []int) error {
 	var wg errgroup.Group
 
 	for _, taskId := range *node.Successors {
+		key := e.getDepTrackerKey(node, taskId, path)
 		successor := e.dag.Nodes[taskId]
 		// this node is following so need to update the deps of the next node
+		if successor.Follow != nil && *successor.Follow != node.Id {
+			// skip as this is not on the branch of our continue
+			continue
+		}
 		if successor.Follow != nil {
 			for _, successorId := range *successor.Successors {
 				key := e.getDepTrackerKey(successor, successorId, path)
@@ -178,22 +183,29 @@ func (e *Engine) executeSuccessors(node *dag.DAGNode, path []int) error {
 		}
 
 		wg.Go(func() error {
-			key := e.getDepTrackerKey(node, taskId, path)
 
 			tracker := e.getOrCreateTracker(key)
 			if !tracker.MarkComplete(pathKey(node.Id, path)) {
+				fmt.Println("not ready", key)
 				// this is not an error case, just means task isn't ready yet
 				return nil
 			}
 
-			successorNode := e.dag.Nodes[taskId]
-
-			if successorNode.Scatter != nil {
-				return e.withCancel(e.scatter(successorNode, path))
+			// for nodes that have dynamic and static deps, the dep tracker won't be keyed for static deps,
+			// so instead we can just wait for them to all complete first.
+			for _, depId := range successor.DependsOn {
+				dep := e.dag.Nodes[depId]
+				if dep.Scatter == nil && dep.Follow == nil {
+					dep.Wait()
+				}
 			}
 
-			successorNode.AddEntries(1)
-			return e.withCancel(e.execute(successorNode, nil, path))
+			if successor.Scatter != nil {
+				return e.withCancel(e.scatter(successor, path))
+			}
+
+			successor.AddEntries(1)
+			return e.withCancel(e.execute(successor, nil, path))
 		})
 	}
 
@@ -258,6 +270,9 @@ func (e *Engine) getDepTrackerKey(node *dag.DAGNode, taskId string, path []int) 
 		return pathKey(taskId, path)
 	}
 
+	if len(path) < node.ScatterDepth {
+		return pathKey(taskId, path)
+	}
 	return pathKey(taskId, path[:len(path)-node.ScatterDepth])
 }
 
@@ -265,6 +280,25 @@ func (e *Engine) gatherInputs(node *dag.DAGNode, path []int) (map[string]any, er
 	inputs := make(map[string]any)
 
 	for _, input := range node.Inputs {
+		task := e.dag.Nodes[input.TaskId]
+		// this means that the task name is going to be it's root
+		//  as this task has not branched at all
+		if task.Scatter == nil && task.Follow == nil {
+			e.stateMu.Lock()
+			outputs, exists := e.state[input.TaskId]
+			e.stateMu.Unlock()
+			if !exists {
+				return nil, fmt.Errorf("no outputs ready for task: %s", input.TaskId)
+			}
+
+			output, exists := outputs[input.OutputId]
+			if !exists {
+				return nil, fmt.Errorf("output %s not found for task: %s", input.OutputId, input.TaskId)
+			}
+			inputs[input.OutputId] = output
+			continue
+		}
+
 		taskKey := pathKey(input.TaskId, path)
 
 		e.stateMu.Lock()
@@ -293,6 +327,7 @@ func (e *Engine) gatherInputs(node *dag.DAGNode, path []int) (map[string]any, er
 		}
 		e.stateMu.Unlock()
 		if len(inp) == 0 {
+			fmt.Println(node.Id, path, taskKey)
 			return nil, fmt.Errorf("no outputs found for task: %s", taskKey)
 		}
 		inputs[input.OutputId] = inp
