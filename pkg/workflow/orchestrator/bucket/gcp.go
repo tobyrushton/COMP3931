@@ -90,7 +90,7 @@ func (b *GCPBucket) GetInvokations(ctx context.Context, stackName string) ([]str
 			return nil, err
 		}
 
-		timestamp := objAttrs.Name[len(p) : len(objAttrs.Name)-1]
+		timestamp := objAttrs.Prefix[len(p) : len(objAttrs.Prefix)-1]
 		timestamps = append(timestamps, timestamp)
 	}
 

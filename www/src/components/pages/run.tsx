@@ -44,7 +44,7 @@ const RunPage: FC = () => {
                 <TabsContent value="logs" className="h-full p-2">
                     <Textarea 
                         disabled 
-                        value={logs.map(log => JSON.stringify(log)).join("\n").concat(logs.map(log => JSON.stringify(log)).join("\n"))}
+                        value={logs.map(log => JSON.stringify(log)).join("\n")}
                         className="h-full resize-none"
                     />
                 </TabsContent>

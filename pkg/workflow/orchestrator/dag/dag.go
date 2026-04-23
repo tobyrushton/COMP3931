@@ -59,14 +59,22 @@ func New(wf schema.Workflow) *DAG {
 		}
 	}
 
+	dependenants := make(map[string][]string)
+
 	for _, node := range nodes {
 		if node.Successors != nil {
 			for _, successor := range *node.Successors {
-				nodes[successor].DependsOn = append(nodes[successor].DependsOn, node.Id)
+				dependenants[successor] = append(dependenants[successor], node.Id)
 			}
 		}
 		if node.Follow != nil {
 			nodes[*node.Follow].Followers = append(nodes[*node.Follow].Followers, node.Id)
+		}
+	}
+
+	for id, node := range nodes {
+		if deps, ok := dependenants[id]; ok {
+			node.DependsOn = deps
 		}
 	}
 
@@ -82,7 +90,9 @@ func New(wf schema.Workflow) *DAG {
 }
 
 func resolveScatterDepth(scatterNode *DAGNode, nodes map[string]*DAGNode, depth int) {
-	scatterNode.ScatterDepth = depth
+	if depth > scatterNode.ScatterDepth {
+		scatterNode.ScatterDepth = depth
+	}
 
 	if scatterNode.Successors != nil {
 		for _, successorId := range *scatterNode.Successors {
@@ -118,4 +128,8 @@ func (n *DAGNode) MarkFinished() <-chan struct{} {
 	}
 
 	return n.complete
+}
+
+func (n *DAGNode) Wait() {
+	<-n.complete
 }
