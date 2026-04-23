@@ -141,6 +141,7 @@ func (r *GCPRegistry) DeployContainer(
 		DeletionProtection: pulumi.Bool(false),
 		Template: &cloudrunv2.JobTemplateArgs{
 			Template: cloudrunv2.JobTemplateTemplateArgs{
+				Timeout: pulumi.String("86400s"),
 				Containers: cloudrunv2.JobTemplateTemplateContainerArray{
 					jobContainer,
 				},
