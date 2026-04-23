@@ -170,7 +170,7 @@ func TestRunEngine(t *testing.T) {
 		},
 	}
 
-	runner, err := runner.NewRunner(tk, "engine-test", "run")
+	runner, err := runner.NewRunner(tk, "engine-test", "run", "europe-west2")
 	assert.NoError(t, err)
 
 	_, err = runner.Run(t.Context(), nil)

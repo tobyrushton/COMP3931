@@ -3,9 +3,11 @@ package engine
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"maps"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/config"
 	"github.com/tobyrushton/COMP3931/pkg/workflow/orchestrator/dag"
@@ -30,6 +32,8 @@ type Engine struct {
 
 	stateMu sync.Mutex
 	state   map[string]map[string]any
+
+	log *slog.Logger
 }
 
 func New(
@@ -38,6 +42,7 @@ func New(
 	d *dag.DAG,
 	tasks map[string]task.Task,
 	config config.Config,
+	log *slog.Logger,
 ) *Engine {
 	ctx, cancel := context.WithCancelCause(ctx)
 
@@ -49,6 +54,7 @@ func New(
 		dag:           d,
 		tasks:         tasks,
 		state:         make(map[string]map[string]any),
+		log:           log,
 	}
 
 	// here we add all of our static depdencies to the trackers.
@@ -66,6 +72,7 @@ func New(
 }
 
 func (e *Engine) Run() error {
+	e.log.Info("workflow started", slog.Time("start_time", time.Now()))
 	startNode := e.dag.Nodes[e.dag.StartId]
 	startNode.AddEntries(1)
 	return e.execute(startNode, nil, []int{})
@@ -80,7 +87,7 @@ func (e *Engine) exec(node *dag.DAGNode, inputs map[string]any) (map[string]any,
 	bucketInps["bucketType"] = e.config.Bucket.BucketType
 	maps.Copy(bucketInps, inputs)
 
-	runner, err := e.runnerFactory(&task, e.config.ProjectName, e.config.StackName)
+	runner, err := e.runnerFactory(&task, e.config.ProjectName, e.config.StackName, node.Region)
 	if err != nil {
 		return nil, err
 	}
@@ -94,18 +101,44 @@ func (e *Engine) execute(node *dag.DAGNode, inputs map[string]any, path []int) e
 		path = path[:len(path)-e.dag.Nodes[node.CollectFrom].ScatterDepth]
 	}
 
+	key := pathKey(node.Id, path)
+
+	startTime := time.Now()
+
+	log := e.log.With(
+		slog.String("id", key),
+		slog.String("task_id", node.Id),
+	)
+
 	inps, err := e.gatherInputs(node, path)
 	if err != nil {
+
 		return err
 	}
 	maps.Copy(inps, inputs)
 
+	log.Info(
+		"executing node",
+		slog.Any("inputs", inps),
+		slog.Time("start_time", startTime),
+	)
+
 	outputs, err := e.exec(node, inps)
 	if err != nil {
+		log.Error(
+			"error executing node",
+			slog.String("error_msg", err.Error()),
+			slog.Time("finish_time", time.Now()),
+			slog.Duration("duration", time.Duration(time.Since(startTime).Seconds()*float64(time.Second))),
+		)
 		return err
 	}
-
-	key := pathKey(node.Id, path)
+	log.Info(
+		"finished executing node",
+		slog.Any("outputs", outputs),
+		slog.Time("finish_time", time.Now()),
+		slog.Duration("duration", time.Duration(time.Since(startTime).Seconds()*float64(time.Second))),
+	)
 
 	e.stateMu.Lock()
 	e.state[key] = outputs
@@ -125,12 +158,21 @@ func (e *Engine) executeSuccessors(node *dag.DAGNode, path []int) error {
 	if node.Successors == nil || len(*node.Successors) == 0 {
 		return nil
 	}
+	e.log.Info(
+		"executing successors",
+		slog.String("id", pathKey(node.Id, path)),
+	)
 
 	var wg errgroup.Group
 
 	for _, taskId := range *node.Successors {
+		key := e.getDepTrackerKey(node, taskId, path)
 		successor := e.dag.Nodes[taskId]
 		// this node is following so need to update the deps of the next node
+		if successor.Follow != nil && *successor.Follow != node.Id {
+			// skip as this is not on the branch of our continue
+			continue
+		}
 		if successor.Follow != nil {
 			for _, successorId := range *successor.Successors {
 				key := e.getDepTrackerKey(successor, successorId, path)
@@ -141,22 +183,29 @@ func (e *Engine) executeSuccessors(node *dag.DAGNode, path []int) error {
 		}
 
 		wg.Go(func() error {
-			key := e.getDepTrackerKey(node, taskId, path)
 
 			tracker := e.getOrCreateTracker(key)
 			if !tracker.MarkComplete(pathKey(node.Id, path)) {
+				fmt.Println("not ready", key)
 				// this is not an error case, just means task isn't ready yet
 				return nil
 			}
 
-			successorNode := e.dag.Nodes[taskId]
-
-			if successorNode.Scatter != nil {
-				return e.withCancel(e.scatter(successorNode, path))
+			// for nodes that have dynamic and static deps, the dep tracker won't be keyed for static deps,
+			// so instead we can just wait for them to all complete first.
+			for _, depId := range successor.DependsOn {
+				dep := e.dag.Nodes[depId]
+				if dep.Scatter == nil && dep.Follow == nil {
+					dep.Wait()
+				}
 			}
 
-			successorNode.AddEntries(1)
-			return e.withCancel(e.execute(successorNode, nil, path))
+			if successor.Scatter != nil {
+				return e.withCancel(e.scatter(successor, path))
+			}
+
+			successor.AddEntries(1)
+			return e.withCancel(e.execute(successor, nil, path))
 		})
 	}
 
@@ -221,6 +270,9 @@ func (e *Engine) getDepTrackerKey(node *dag.DAGNode, taskId string, path []int) 
 		return pathKey(taskId, path)
 	}
 
+	if len(path) < node.ScatterDepth {
+		return pathKey(taskId, path)
+	}
 	return pathKey(taskId, path[:len(path)-node.ScatterDepth])
 }
 
@@ -228,6 +280,25 @@ func (e *Engine) gatherInputs(node *dag.DAGNode, path []int) (map[string]any, er
 	inputs := make(map[string]any)
 
 	for _, input := range node.Inputs {
+		task := e.dag.Nodes[input.TaskId]
+		// this means that the task name is going to be it's root
+		//  as this task has not branched at all
+		if task.Scatter == nil && task.Follow == nil {
+			e.stateMu.Lock()
+			outputs, exists := e.state[input.TaskId]
+			e.stateMu.Unlock()
+			if !exists {
+				return nil, fmt.Errorf("no outputs ready for task: %s", input.TaskId)
+			}
+
+			output, exists := outputs[input.OutputId]
+			if !exists {
+				return nil, fmt.Errorf("output %s not found for task: %s", input.OutputId, input.TaskId)
+			}
+			inputs[input.OutputId] = output
+			continue
+		}
+
 		taskKey := pathKey(input.TaskId, path)
 
 		e.stateMu.Lock()
@@ -256,6 +327,7 @@ func (e *Engine) gatherInputs(node *dag.DAGNode, path []int) (map[string]any, er
 		}
 		e.stateMu.Unlock()
 		if len(inp) == 0 {
+			fmt.Println(node.Id, path, taskKey)
 			return nil, fmt.Errorf("no outputs found for task: %s", taskKey)
 		}
 		inputs[input.OutputId] = inp

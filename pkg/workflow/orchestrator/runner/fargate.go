@@ -21,9 +21,10 @@ type FargateRunner struct {
 	clusterArn string
 	subnets    []string
 	sgId       string
+	region     string
 }
 
-func NewFargateRunner(task *task.Task, projectName, stackName string) (*FargateRunner, error) {
+func NewFargateRunner(task *task.Task, projectName, stackName, region string) (*FargateRunner, error) {
 	ta, ok := task.GetOutput(fmt.Sprintf("%s-%s-%s-task-arn", projectName, stackName, task.Id))
 	if !ok {
 		return nil, fmt.Errorf("output not found for task %s", task.Id)
@@ -77,11 +78,12 @@ func NewFargateRunner(task *task.Task, projectName, stackName string) (*FargateR
 		clusterArn: clusterArn,
 		subnets:    subnets,
 		sgId:       sgIdStr,
+		region:     region,
 	}, nil
 }
 
 func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[string]any, error) {
-	cfg, err := config.LoadDefaultConfig(ctx)
+	cfg, err := config.LoadDefaultConfig(ctx, config.WithRegion(r.region))
 	if err != nil {
 		return nil, fmt.Errorf("failed to load AWS config: %w", err)
 	}
@@ -179,12 +181,13 @@ func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[str
 		return nil, nil
 	}
 	bucketName := inputs["bucketName"].(string)
+	bucketRegion := inputs["bucketRegion"].(string)
 	bucketType := inputs["bucketType"].(schema.CloudProvider)
-	if bucketName == "" || bucketType == "" {
+	if bucketName == "" || bucketType == "" || bucketRegion == "" {
 		return nil, nil
 	}
 
-	bucket, err := bucket.NewBucket(ctx, bucketType, bucketName)
+	bucket, err := bucket.NewBucket(ctx, bucketType, bucketName, bucketRegion)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open bucket: %w", err)
 	}
@@ -194,7 +197,7 @@ func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[str
 }
 
 func (r *FargateRunner) Start(ctx context.Context) error {
-	cfg, err := config.LoadDefaultConfig(ctx)
+	cfg, err := config.LoadDefaultConfig(ctx, config.WithRegion(r.region))
 	if err != nil {
 		return fmt.Errorf("failed to load AWS config: %w", err)
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math/rand/v2"
 	"testing"
 	"time"
@@ -117,7 +118,7 @@ func TestEngine(t *testing.T) {
 
 	e := New(
 		t.Context(),
-		func(task *task.Task, projectName, stackName string) (runner.Runner, error) {
+		func(task *task.Task, projectName, stackName, region string) (runner.Runner, error) {
 			if task.Id == "task2" || task.Id == "task3" {
 				return scatterRunner, nil
 			}
@@ -126,6 +127,7 @@ func TestEngine(t *testing.T) {
 		dag,
 		taskMap,
 		config.Config{},
+		slog.Default(),
 	)
 
 	scatterRunner.RunCalls(func(ctx context.Context, m map[string]any) (map[string]any, error) {
@@ -253,12 +255,13 @@ func TestEngineOnError(t *testing.T) {
 
 	e := New(
 		t.Context(),
-		func(task *task.Task, projectName, stackName string) (runner.Runner, error) {
+		func(task *task.Task, projectName, stackName, region string) (runner.Runner, error) {
 			return r, nil
 		},
 		dag,
 		make(map[string]task.Task),
 		config.Config{},
+		slog.Default(),
 	)
 
 	r.RunCalls(func(ctx context.Context, m map[string]any) (map[string]any, error) {
@@ -358,14 +361,196 @@ func TestEngineNoRunner(t *testing.T) {
 
 	e := New(
 		t.Context(),
-		func(task *task.Task, projectName, stackName string) (runner.Runner, error) {
+		func(task *task.Task, projectName, stackName, region string) (runner.Runner, error) {
 			return nil, assert.AnError
 		},
 		dag,
 		make(map[string]task.Task),
 		config.Config{},
+		slog.Default(),
 	)
 
 	err := e.Run()
 	assert.ErrorIs(t, err, assert.AnError)
+}
+
+func TestEngineMultipleDependencies(t *testing.T) {
+	wf := schema.Workflow{
+		Tasks: []schema.Task{
+			{
+				Id: "task1",
+				Config: &schema.FunctionConfig{
+					BaseConfig: schema.BaseConfig{
+						Start:      new(true),
+						Successors: &[]string{"task2", "task3"},
+					},
+				},
+				Outputs: []schema.TaskOutput{
+					{Id: "output", Type: schema.OutputTypeArray},
+				},
+			},
+			{
+				Id: "task2",
+				Config: &schema.FunctionConfig{
+					BaseConfig: schema.BaseConfig{
+						Scatter: &schema.TaskScatter{
+							TaskId:   "task1",
+							OutputId: "output",
+						},
+						Successors: &[]string{"task4"},
+					},
+				},
+				Outputs: []schema.TaskOutput{
+					{Id: "output", Type: schema.OutputTypeNumber},
+				},
+			},
+			{
+				Id: "task3",
+				Config: &schema.FunctionConfig{
+					BaseConfig: schema.BaseConfig{
+						Successors: &[]string{"task4"},
+					},
+				},
+			},
+			{
+				Id: "task4",
+				Config: &schema.FunctionConfig{
+					BaseConfig: schema.BaseConfig{
+						Follow:     new("task2"),
+						Successors: &[]string{"task5"},
+					},
+				},
+				Inputs: []schema.TaskInput{
+					{
+						TaskId:   "task2",
+						OutputId: "output",
+					},
+					{
+						TaskId:   "task3",
+						OutputId: "addition",
+					},
+				},
+			},
+			{
+				Id: "task5",
+				Config: &schema.FunctionConfig{
+					BaseConfig: schema.BaseConfig{},
+				},
+				Inputs: []schema.TaskInput{
+					{
+						TaskId:   "task4",
+						OutputId: "output",
+					},
+				},
+			},
+		},
+	}
+
+	t1runner := &fakes.FakeRunner{}
+	t2runner := &fakes.FakeRunner{}
+	t3runner := &fakes.FakeRunner{}
+	t4runner := &fakes.FakeRunner{}
+	t5runner := &fakes.FakeRunner{}
+
+	dag := dag.New(wf)
+
+	taskMap := make(map[string]task.Task)
+	for _, t := range wf.Tasks {
+		taskMap[t.Id] = task.Task{
+			Id: t.Id,
+		}
+	}
+
+	e := New(
+		t.Context(),
+		func(task *task.Task, projectName, stackName, region string) (runner.Runner, error) {
+			switch task.Id {
+			case "task1":
+				return t1runner, nil
+			case "task2":
+				return t2runner, nil
+			case "task3":
+				return t3runner, nil
+			case "task4":
+				return t4runner, nil
+			case "task5":
+				return t5runner, nil
+			default:
+				return nil, fmt.Errorf("no runner for task %s", task.Id)
+			}
+		},
+		dag,
+		taskMap,
+		config.Config{},
+		slog.Default(),
+	)
+
+	t1runner.RunCalls(func(ctx context.Context, m map[string]any) (map[string]any, error) {
+		time.Sleep(time.Duration(rand.IntN(100) * int(time.Millisecond)))
+
+		return map[string]any{
+			"output": []any{1, 1, 1},
+		}, nil
+	})
+
+	t2runner.RunCalls(func(ctx context.Context, m map[string]any) (map[string]any, error) {
+		time.Sleep(time.Duration(rand.IntN(100) * int(time.Millisecond)))
+		num, ok := m["item"].(int)
+		if !ok {
+			return nil, fmt.Errorf("expected number input for task2, got %T", m["output"])
+		}
+		return map[string]any{
+			"output": num + 1,
+		}, nil
+	})
+
+	t3runner.RunReturns(map[string]any{
+		"addition": 10,
+	}, nil)
+
+	t3runner.RunCalls(func(ctx context.Context, m map[string]any) (map[string]any, error) {
+		time.Sleep(time.Duration(rand.IntN(100) * int(time.Millisecond)))
+		return map[string]any{
+			"addition": 10,
+		}, nil
+	})
+
+	t4runner.RunCalls(func(ctx context.Context, m map[string]any) (map[string]any, error) {
+		time.Sleep(time.Duration(rand.IntN(100) * int(time.Millisecond)))
+		fmt.Println("t4")
+
+		num, ok := m["output"].(int)
+		if !ok {
+			return nil, fmt.Errorf("expected number input for task4, got %T", m["output"])
+		}
+		addition, ok := m["addition"].(int)
+		if !ok {
+			return nil, fmt.Errorf("expected addition input for task4, got %T", m["addition"])
+		}
+		return map[string]any{
+			"output": num + addition,
+		}, nil
+	})
+
+	t5runner.RunCalls(func(ctx context.Context, m map[string]any) (map[string]any, error) {
+		time.Sleep(time.Duration(rand.IntN(100) * int(time.Millisecond)))
+
+		num, ok := m["output"].([]any)
+		if !ok {
+			return nil, fmt.Errorf("expected array input for task5, got %T", m["output"])
+		}
+		sum := 0
+		for _, n := range num {
+			sum += n.(int)
+		}
+		return map[string]any{
+			"output": sum,
+		}, nil
+	})
+
+	err := e.Run()
+	assert.NoError(t, err)
+	assert.Len(t, e.state, 9)
+	assert.Contains(t, e.state, "task5")
+	assert.Equal(t, 36, e.state["task5"]["output"])
 }

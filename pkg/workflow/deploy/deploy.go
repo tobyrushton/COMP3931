@@ -8,8 +8,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/pulumi/pulumi/sdk/v3/go/auto/optdestroy"
-	"github.com/pulumi/pulumi/sdk/v3/go/auto/optup"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 	"github.com/tobyrushton/COMP3931/pkg/bundler"
 	"github.com/tobyrushton/COMP3931/pkg/paths"
@@ -76,7 +74,14 @@ func NewWorkflowDeployer(
 }
 
 func (w *WorkflowDeployer) Deploy(ctx context.Context) (OutputMap, *BucketOutput, error) {
-	result, err := w.stack.Up(ctx, optup.ProgressStreams(os.Stdout))
+	// remove everything in old deployments to prevent stale files from being bundled and deployed
+	path, err := w.paths.Stack(w.stack.Name())
+	if err != nil {
+		return nil, nil, err
+	}
+	os.RemoveAll(filepath.Join(path, "out"))
+
+	result, err := w.stack.Up(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -101,13 +106,20 @@ func (w *WorkflowDeployer) Deploy(ctx context.Context) (OutputMap, *BucketOutput
 }
 
 func (w *WorkflowDeployer) Destroy(ctx context.Context) error {
-	_, err := w.stack.Destroy(ctx, optdestroy.ProgressStreams(os.Stdout))
+	_, err := w.stack.Destroy(ctx)
 	return err
 }
 
 func (w *WorkflowDeployer) deployInfra() func(ctx *pulumi.Context) error {
 	return func(ctx *pulumi.Context) error {
 		grouped := groupByProvider(w.wf.Tasks)
+		// check that bucket and container provider are registered
+		if _, ok := grouped[w.wf.Config.Bucket]; !ok {
+			grouped[w.wf.Config.Bucket] = []schema.Task{}
+		}
+		if _, ok := grouped[w.wf.Config.Container.Cloud]; !ok {
+			grouped[w.wf.Config.Container.Cloud] = []schema.Task{}
+		}
 		registries, err := w.getRegistries(ctx, grouped)
 		if err != nil {
 			return err
@@ -256,7 +268,7 @@ func (w *WorkflowDeployer) deployEngine(ctx *pulumi.Context, outputs map[string]
 			Cloud:  w.wf.Config.Container.Cloud,
 			Memory: w.wf.Config.Container.Memory,
 		},
-		DockerImage: new("tobyrushton/engine-container:v1.0.2"),
+		DockerImage: new("tobyrushton/engine-container:v1.1.4"),
 		CPU:         w.wf.Config.Container.CPU,
 		Context:     ".",
 	}, inps)

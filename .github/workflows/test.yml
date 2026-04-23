@@ -55,3 +55,46 @@ jobs:
       
       - name: Run integration tests
         run: go test ./tests/integration_tests/... -v -tags=integration -timeout=20m
+    
+    e2e-tests:
+      runs-on: ubuntu-latest
+      needs: [integration-tests, unit-test]
+      steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+            go-version: '1.26'
+
+      - name: Install dependencies
+        run: go mod tidy
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-region: ${{ secrets.AWS_REGION }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      
+      - name: Configure GCP Credentials
+        uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set Up Pulumi
+        uses: pulumi/actions@v6
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      
+      - name: Build UI
+        run: cd www && npm i && npm run build
+      
+      - name: Build Binary
+        run: go build -o ./examples/simple-scatter/workflow -tags=web ./cmd/workflow/main.go && go build -o ./examples/complicated-scatter/workflow -tags=web ./cmd/workflow/main.go
+
+      - name: Run e2e tests
+        run: go test ./examples -v -tags=e2e -timeout=20m
+
