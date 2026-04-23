@@ -58,7 +58,7 @@ func NewRunCmd(getApp func() *app.App) *cobra.Command {
 			if err := runner.Start(ctx); err != nil {
 				return err
 			}
-			fmt.Println("Task started successfully")
+			fmt.Println("Workflow started successfully")
 
 			return nil
 		},
