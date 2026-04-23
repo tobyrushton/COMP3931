@@ -39,7 +39,7 @@ func TestSimpleScatter(t *testing.T) {
 	assert.NoError(t, err)
 
 	// wait for server to start
-	time.Sleep(2 * time.Second)
+	time.Sleep(5 * time.Second)
 
 	res, err := http.Get("http://localhost:8080/api/invocations")
 	assert.NoError(t, err)
