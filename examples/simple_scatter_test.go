@@ -14,8 +14,6 @@ import (
 )
 
 func TestSimpleScatter(t *testing.T) {
-	t.Parallel()
-
 	deploy := exec.Command("./workflow", "deploy")
 	deploy.Dir = "./simple-scatter"
 
@@ -37,11 +35,11 @@ func TestSimpleScatter(t *testing.T) {
 	web := exec.Command("./workflow", "web")
 	web.Dir = "./simple-scatter"
 
-	// wait for server to start
-	time.Sleep(1 * time.Second)
-
 	err = web.Start()
 	assert.NoError(t, err)
+
+	// wait for server to start
+	time.Sleep(1 * time.Second)
 
 	res, err := http.Get("http://localhost:8080/api/invocations")
 	assert.NoError(t, err)
@@ -67,9 +65,12 @@ func TestSimpleScatter(t *testing.T) {
 	for _, log := range logs {
 		if id, ok := log["id"].(string); ok && id == "gather-task" {
 			if m, ok := log["message"].(string); ok && m == "finished executing node" {
-				found = true
-				outputs := log["outputs"].(map[string]any)
-				assert.Equal(t, 9, int(outputs["item"].(float64)))
+				if outputs, ok := log["outputs"].(map[string]any); ok {
+					if output, ok := outputs["item"]; ok {
+						found = true
+						assert.Equal(t, 9, int(output.(float64)))
+					}
+				}
 			}
 		}
 	}
