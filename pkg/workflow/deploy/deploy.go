@@ -241,15 +241,14 @@ func (w *WorkflowDeployer) deployEngine(ctx *pulumi.Context, outputs map[string]
 	inps["EXPORTS"] = pulumi.All(vals...).ApplyT(func(resolved []interface{}) string {
 		exports := make(map[string]any)
 		for i, v := range resolved {
-			var value string
+			var value any
 			switch val := v.(type) {
 			case string:
 				value = val
 			case pulumi.ID:
 				value = string(val)
 			default:
-				bytes, _ := json.Marshal(val)
-				value = string(bytes)
+				value = val
 			}
 			exports[keys[i]] = value
 		}
@@ -268,7 +267,7 @@ func (w *WorkflowDeployer) deployEngine(ctx *pulumi.Context, outputs map[string]
 			Cloud:  w.wf.Config.Container.Cloud,
 			Memory: w.wf.Config.Container.Memory,
 		},
-		DockerImage: new("tobyrushton/engine-container:v1.1.4"),
+		DockerImage: new("tobyrushton/engine-container:v1.1.6"),
 		CPU:         w.wf.Config.Container.CPU,
 		Context:     ".",
 	}, inps)

@@ -209,7 +209,7 @@ const getNodes = (schema: Schema, logs?: object[]): Node[] => {
                     const node = nodes.get(id)
                     const level = logMap.get("level")
                     if (node) {
-                        if (level === "error") {
+                        if (level === "ERROR") {
                             nodes.set(id, { ...node, type: 'error' })
                         } else {
                             if (node.type !== 'error') {

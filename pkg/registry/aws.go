@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws"
+	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/cloudwatch"
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/ec2"
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/ecr"
 	"github.com/pulumi/pulumi-aws/sdk/v7/go/aws/ecs"
@@ -33,6 +34,8 @@ type cluster struct {
 	repo     *ecr.Repository
 	repoUser pulumi.StringOutput
 	repoPass pulumi.StringOutput
+
+	logGroup *cloudwatch.LogGroup
 }
 
 type AwsRegistry struct {
@@ -102,14 +105,20 @@ func (r *AwsRegistry) DeployContainer(
 	if cfg.DockerImage == nil {
 		// build and push the container image to ecr
 		build := docker.DockerBuildArgs{
-			Context: pulumi.String(cfg.Context),
+			Context:  pulumi.String(cfg.Context),
+			Platform: pulumi.String("linux/amd64"),
 		}
 		if cfg.Dockerfile != nil {
 			build.Dockerfile = pulumi.String(*cfg.Dockerfile)
 		}
+
+		imageName := r.cluster.repo.RepositoryUrl.ApplyT(func(url string) string {
+			return fmt.Sprintf("%s:%s", url, id)
+		}).(pulumi.StringOutput)
+
 		image, err := docker.NewImage(ctx, r.fmtNameId(id, "image"), &docker.ImageArgs{
 			Build:     build,
-			ImageName: r.cluster.repo.RepositoryUrl,
+			ImageName: imageName,
 			Registry: docker.RegistryArgs{
 				Server:   r.cluster.repo.RepositoryUrl,
 				Username: r.cluster.repoUser,
@@ -128,20 +137,30 @@ func (r *AwsRegistry) DeployContainer(
 	envJson := marshalContainerEnvVars(creds)
 
 	// create the container definition for the task
-	containerDef := pulumi.All(dockerImage, envJson).ApplyT(func(args []interface{}) (string, error) {
+	containerDef := pulumi.All(dockerImage, envJson, r.cluster.logGroup.Name).ApplyT(func(args []interface{}) (string, error) {
 		name := args[0].(string)
 		env := args[1].(string)
+		logGroup := args[2].(string)
+
 		fmtstr := `[{
 				"name": "my-app",
 				"image": %q,
-				"environment": %s
+				"environment": %s,
+				"logConfiguration": {
+					"logDriver": "awslogs",
+					"options": {
+						"awslogs-group": %q,
+						"awslogs-region": "%s",
+						"awslogs-stream-prefix": "ecs"
+					}
+				}
 			}]`
-		return fmt.Sprintf(fmtstr, name, env), nil
+		return fmt.Sprintf(fmtstr, name, env, logGroup, r.region), nil
 	}).(pulumi.StringOutput)
 
 	// create the task definition for the service, this will define how the container should be run.
 	taskDef, err := ecs.NewTaskDefinition(ctx, r.fmtNameId(id, "task"), &ecs.TaskDefinitionArgs{
-		Family:                  pulumi.String("fargate-task-definition"),
+		Family:                  pulumi.String(r.fmtNameId(id, "definition")),
 		Cpu:                     pulumi.String(cfg.CPU),
 		Memory:                  pulumi.String(strconv.Itoa(cfg.Memory)),
 		NetworkMode:             pulumi.String("awsvpc"),
@@ -366,6 +385,15 @@ func (r *AwsRegistry) createFargateRoles(ctx *pulumi.Context, id string) (*iam.R
 		return nil, nil, err
 	}
 
+	// allow for exec role to access logs
+	_, err = iam.NewRolePolicyAttachment(ctx, r.fmtNameId(id, "exec-logs-policy"), &iam.RolePolicyAttachmentArgs{
+		Role:      execRole.Name,
+		PolicyArn: pulumi.String("arn:aws:iam::aws:policy/CloudWatchLogsFullAccess"),
+	}, pulumi.Provider(r.provider))
+	if err != nil {
+		return nil, nil, err
+	}
+
 	// create the role that will be assumed by the task. This is important for accessing s3 resources.
 	taskRole, err := iam.NewRole(ctx, r.fmtNameId(id, "task-role"), &iam.RoleArgs{
 		AssumeRolePolicy: pulumi.String(`{
@@ -449,6 +477,14 @@ func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {
 				CidrBlocks: pulumi.StringArray{pulumi.String("0.0.0.0/0")},
 			},
 		},
+		Ingress: ec2.SecurityGroupIngressArray{
+			ec2.SecurityGroupIngressArgs{
+				Protocol:   pulumi.String("-1"),
+				FromPort:   pulumi.Int(0),
+				ToPort:     pulumi.Int(0),
+				CidrBlocks: pulumi.StringArray{pulumi.String("0.0.0.0/0")},
+			},
+		},
 		Name: pulumi.String(r.fmtName("sg")),
 	}, pulumi.Provider(r.provider))
 	if err != nil {
@@ -480,6 +516,14 @@ func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {
 		return c.(repoCreds).Password
 	}).(pulumi.StringOutput)
 
+	logGroup, err := cloudwatch.NewLogGroup(ctx, r.fmtName("log-group"), &cloudwatch.LogGroupArgs{
+		Name:            pulumi.String(r.fmtName("logs")),
+		RetentionInDays: pulumi.Int(7),
+	}, pulumi.Provider(r.provider))
+	if err != nil {
+		return err
+	}
+
 	r.cluster = &cluster{
 		vpc:      vpc,
 		sg:       sg,
@@ -487,6 +531,7 @@ func (r *AwsRegistry) initCluster(ctx *pulumi.Context) error {
 		repo:     repo,
 		repoUser: repoUser,
 		repoPass: repoPass,
+		logGroup: logGroup,
 	}
 
 	return nil

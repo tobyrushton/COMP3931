@@ -132,7 +132,16 @@ func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[str
 	}
 
 	if len(output.Tasks) == 0 {
-		return nil, fmt.Errorf("no tasks started")
+		// we may need to poll as not all tasks started immediatetly.
+		for range 5 {
+			if len(output.Tasks) > 0 {
+				break
+			}
+			time.Sleep(200 * time.Millisecond)
+		}
+		if len(output.Tasks) == 0 {
+			return nil, fmt.Errorf("no tasks started")
+		}
 	}
 
 	taskArn := aws.ToString(output.Tasks[0].TaskArn)
@@ -193,7 +202,9 @@ func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[str
 	}
 	defer bucket.Close()
 
-	return bucket.GetOutput(ctx, bucketKey)
+	// we can ignore error here because if the output is not found, it will just return nil which is what we want
+	out, _ := bucket.GetOutput(ctx, bucketKey)
+	return out, nil
 }
 
 func (r *FargateRunner) Start(ctx context.Context) error {
@@ -220,6 +231,12 @@ func (r *FargateRunner) Start(ctx context.Context) error {
 	output, err := client.RunTask(ctx, input)
 	if err != nil {
 		return fmt.Errorf("failed to run Fargate task: %w", err)
+	}
+
+	if len(output.Failures) > 0 {
+		for _, failure := range output.Failures {
+			fmt.Printf("Failure Reason: %s\n", aws.ToString(failure.Reason))
+		}
 	}
 
 	if len(output.Tasks) == 0 {
