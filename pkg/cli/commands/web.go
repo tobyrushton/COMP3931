@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"net/http"
 	"sort"
+	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/tobyrushton/COMP3931/pkg/cli/app"
@@ -82,6 +83,12 @@ func NewWebCmd(getApp func() *app.App) *cobra.Command {
 					http.Error(w, "Failed to get logs", http.StatusInternalServerError)
 					return
 				}
+
+				sort.Slice(logs, func(i, j int) bool {
+					timeA, _ := time.Parse(logs[i]["timestamp"].(string), time.RFC3339Nano)
+					timeB, _ := time.Parse(logs[j]["timestamp"].(string), time.RFC3339Nano)
+					return timeA.Before(timeB)
+				})
 
 				w.Header().Set("Content-Type", "application/json")
 
