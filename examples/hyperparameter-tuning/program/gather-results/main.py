@@ -1,5 +1,9 @@
-def handler(event, context):
-    results = event["result"]
+import functions_framework
+
+@functions_framework.http
+def gather_results(request):
+    inputs = request.get_json()
+    results = inputs["result"]
 
     highest_idx = 0  
     for i in range(1, len(results)):

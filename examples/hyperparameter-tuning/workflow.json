@@ -47,8 +47,8 @@
             "type": "container",
             "config": {
                 "cloud": "gcp",
-                "cpu": "2",
-                "memory": 4096,
+                "cpu": "1",
+                "memory": 2048,
                 "context": "./program/train",
                 "successors": ["gather-results"],
                 "scatter": {
@@ -65,11 +65,11 @@
             "id": "gather-results",
             "type": "function",
             "config": {
-                "cloud": "aws",
+                "cloud": "gcp",
                 "memory": 128,
                 "timeout": 5,
-                "handler": "./program/gather-results/handler.handler",
-                "runtime": "python3.14",
+                "handler": "./program/gather-results/gather_results",
+                "runtime": "python314",
                 "successors": ["evaluate"]
             },
             "inputs": [{
