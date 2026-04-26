@@ -3,6 +3,7 @@ package runner
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -131,17 +132,16 @@ func (r *FargateRunner) Run(ctx context.Context, inputs map[string]any) (map[str
 		return nil, fmt.Errorf("failed to run Fargate task: %w", err)
 	}
 
+	if len(output.Failures) > 0 {
+		msg := "failed to run Fargate task:\n"
+		for _, failure := range output.Failures {
+			msg += fmt.Sprintf("Failure Reason: %s\n", aws.ToString(failure.Reason))
+		}
+		return nil, errors.New(msg)
+	}
+
 	if len(output.Tasks) == 0 {
-		// we may need to poll as not all tasks started immediatetly.
-		for range 5 {
-			if len(output.Tasks) > 0 {
-				break
-			}
-			time.Sleep(200 * time.Millisecond)
-		}
-		if len(output.Tasks) == 0 {
-			return nil, fmt.Errorf("no tasks started")
-		}
+		return nil, fmt.Errorf("no tasks started")
 	}
 
 	taskArn := aws.ToString(output.Tasks[0].TaskArn)

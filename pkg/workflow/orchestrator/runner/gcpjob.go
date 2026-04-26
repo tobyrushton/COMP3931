@@ -162,7 +162,7 @@ func waitForJobCompletion(ctx context.Context, runSvc *run.Service, execName str
 				}
 			}
 
-			time.Sleep(1 * time.Minute)
+			time.Sleep(15 * time.Second)
 		}
 	}
 }
