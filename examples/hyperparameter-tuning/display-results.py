@@ -71,13 +71,12 @@ fargate_memory_cost = 0.00511 / 3600
 
 vpc_cost = 0.005 / 3600
 
-# calculate the cost that the container running the engine would cost
-container_costs = []
-for result in results:
-    workflow_time = 0
+workflow_durations = [sum(task_times.values()) for task_times in results]
 
-    for task_id, duration in result.items():
-        workflow_time += duration
+# calculate the cost that the container running the engine would cost
+container_costs: list[int] = []
+for i, result in enumerate(results):
+    workflow_time = workflow_durations[i]
 
     container_cost = (workflow_time * 0.25 * fargate_vpcu_cost) + (workflow_time * 0.5 * fargate_memory_cost) + (workflow_time * vpc_cost)
 
@@ -119,7 +118,17 @@ for i, result in enumerate(raw_results):
     container_costs[i] += get_task_costs(result)
 
 cost_fig, ax = plt.subplots()
-ax.plot(input_size, container_costs, marker='o')
+ax.plot(input_size, container_costs)
+ax.grid(False)
+ax.xaxis.grid(True)
+ax2 = ax.twinx()
+ax2.grid(False)
+ax2.plot(input_size, workflow_durations, color='red')
+
 ax.set_xlabel("problem size")
 ax.set_ylabel("cost ($)")
+ax2.set_ylabel("workflow duration (s)")
+
+cost_fig.legend(["cost", "duration"], fontsize='small')
+
 cost_fig.savefig("results/costs.png", bbox_inches='tight')
