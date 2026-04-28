@@ -155,3 +155,43 @@ func TestInvalidFollowNotScatter(t *testing.T) {
 	assert.NotNil(t, err)
 	assert.Equal(t, "follow task must be a scatter: task2", err.Error())
 }
+
+func TestInvalidSuccessorDoesNotExist(t *testing.T) {
+	schema := &Workflow{
+		Tasks: []Task{
+			{Id: "task1", Config: &FunctionConfig{BaseConfig: BaseConfig{Start: &boolTrue, Successors: &[]string{"task2"}}}},
+			{Id: "task2", Config: &FunctionConfig{BaseConfig: BaseConfig{Successors: &[]string{"task3"}}}},
+		},
+	}
+
+	err := validateDAG(schema)
+	assert.NotNil(t, err)
+	assert.Equal(t, "successor task does not exist: task3", err.Error())
+}
+
+func TestScatterTaskWithNonArrayOutput(t *testing.T) {
+	schema := &Workflow{
+		Tasks: []Task{
+			{Id: "task1", Config: &FunctionConfig{BaseConfig: BaseConfig{Start: &boolTrue, Successors: &[]string{"task2"}}}, Outputs: []TaskOutput{{Id: "bucket", Type: OutputTypeString}}},
+			{Id: "task2", Config: &FunctionConfig{BaseConfig: BaseConfig{Scatter: &TaskScatter{TaskId: "task1", OutputId: "bucket"}, Successors: &[]string{"task3"}}}},
+			{Id: "task3", Config: &FunctionConfig{}},
+		},
+	}
+
+	err := validateDAG(schema)
+	assert.NotNil(t, err)
+	assert.Equal(t, "scatter output must be of type array: bucket", err.Error())
+}
+
+func TestScatterTaskDoesNotExist(t *testing.T) {
+	schema := &Workflow{
+		Tasks: []Task{
+			{Id: "task1", Config: &FunctionConfig{BaseConfig: BaseConfig{Start: &boolTrue, Successors: &[]string{"task2"}}}, Outputs: []TaskOutput{{Id: "buckets", Type: OutputTypeArray}}},
+			{Id: "task2", Config: &FunctionConfig{BaseConfig: BaseConfig{Scatter: &TaskScatter{TaskId: "task3", OutputId: "buckets"}, Successors: &[]string{"task4"}}}},
+		},
+	}
+
+	err := validateDAG(schema)
+	assert.NotNil(t, err)
+	assert.Equal(t, "scatter task does not exist: task3", err.Error())
+}
