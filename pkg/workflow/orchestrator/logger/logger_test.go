@@ -52,3 +52,20 @@ func TestLoggerFlushError(t *testing.T) {
 
 	assert.ErrorIs(t, l.Flush(), assert.AnError)
 }
+
+func TestCloseStopsTicker(t *testing.T) {
+	b := &fakes.FakeBucket{}
+
+	l := NewLogger(
+		t.Context(),
+		b,
+		"test",
+		1*time.Second,
+	)
+
+	err := l.Close()
+	assert.NoError(t, err)
+
+	time.Sleep(1 * time.Second)
+	assert.Equal(t, 0, b.PutCallCount())
+}

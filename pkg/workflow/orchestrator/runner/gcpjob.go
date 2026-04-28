@@ -109,7 +109,9 @@ func (r *GCPJobRunner) Run(ctx context.Context, inputs map[string]any) (map[stri
 	}
 	defer bucket.Close()
 
-	return bucket.GetOutput(ctx, bucketKey)
+	// we can ignore error here because if the output is not found, it will just return nil which is what we want
+	out, _ := bucket.GetOutput(ctx, bucketKey)
+	return out, nil
 }
 
 func (r *GCPJobRunner) Start(ctx context.Context) error {
@@ -160,7 +162,7 @@ func waitForJobCompletion(ctx context.Context, runSvc *run.Service, execName str
 				}
 			}
 
-			time.Sleep(1 * time.Minute)
+			time.Sleep(15 * time.Second)
 		}
 	}
 }

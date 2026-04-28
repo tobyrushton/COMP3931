@@ -1,0 +1,105 @@
+{
+    "$schema": "../../pkg/schema/schema.json",
+    "id": "hyperparameter",
+    "config": {
+        "bucket": "aws",
+        "container": {
+            "cloud": "aws",
+            "cpu": "256",
+            "memory": 512
+        },
+        "region": {
+            "aws": "eu-west-2",
+            "gcp": "europe-west2"
+        }
+    },
+    "tasks": [
+        {
+            "id": "gather-data",
+            "type": "container",
+            "config": {
+                "cloud": "aws",
+                "memory": 2048, 
+                "cpu": "1024",
+                "context": "./program/gather-data",
+                "successors": ["generate-combinations"],
+                "start": true
+            }
+        },
+        {
+            "id": "generate-combinations",
+            "type": "function",
+            "config": {
+                "cloud": "aws",
+                "memory": 128,
+                "timeout": 5,
+                "handler": "./program/generate-combinations/handler.handler",
+                "runtime": "python3.14",
+                "successors": ["train"]
+            },
+            "outputs": [{
+                "id": "combinations",
+                "type": "array"
+            }] 
+        },
+        {
+            "id": "train",
+            "type": "container",
+            "config": {
+                "cloud": "gcp",
+                "cpu": "1",
+                "memory": 2048,
+                "context": "./program/train",
+                "successors": ["gather-results"],
+                "scatter": {
+                    "task_id": "generate-combinations",
+                    "output_id": "combinations"
+                }
+            },
+            "outputs": [{
+                "id": "results",
+                "type": "object"
+            }]
+        },
+        {
+            "id": "gather-results",
+            "type": "function",
+            "config": {
+                "cloud": "gcp",
+                "memory": 128,
+                "timeout": 5,
+                "handler": "./program/gather-results/gather_results",
+                "runtime": "python314",
+                "successors": ["evaluate"]
+            },
+            "inputs": [{
+                "task_id": "train",
+                "output_id": "result"
+            }],
+            "outputs": [{
+                "id": "score",
+                "type": "float"
+            },{
+                "id": "params",
+                "type": "object"
+            },{
+                "id": "modelKey",
+                "type": "string"
+            }]
+        },
+        {
+            "id": "evaluate",
+            "type": "container",
+            "config": {
+                "cloud": "aws",
+                "cpu": "1024",
+                "memory": 2048,
+                "context": "./program/evaluate"
+            },
+            "inputs": [{
+                "task_id": "gather-results",
+                "output_id": "modelKey"
+            }]
+        }
+    ]
+}

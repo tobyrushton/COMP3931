@@ -28,6 +28,7 @@ type GCPRegistry struct {
 
 	functionBucket *storage.Bucket
 	repo           *artifactregistry.Repository
+	password       pulumi.StringOutput
 }
 
 func newGCPRegistry(_ *pulumi.Context, projectName, stackName, region string) (*GCPRegistry, error) {
@@ -78,19 +79,12 @@ func (r *GCPRegistry) DeployContainer(
 		registryUrl := pulumi.Sprintf("%s-docker.pkg.dev/%s/%s", r.region, projectId, r.repo.RepositoryId)
 		registryHost := pulumi.Sprintf("%s-docker.pkg.dev", r.region)
 
-		// get access token
-		tokenCmd, err := local.NewCommand(ctx, "get-token", &local.CommandArgs{
-			Create: pulumi.String("gcloud auth print-access-token"),
-		})
-		if err != nil {
-			return nil, err
-		}
-
 		imageName := r.fmtNameId(id, "image")
 
 		// build and push the container image to artifact registry
 		build := docker.DockerBuildArgs{
-			Context: pulumi.String(cfg.Context),
+			Context:  pulumi.String(cfg.Context),
+			Platform: pulumi.String("linux/amd64"),
 		}
 		if cfg.Dockerfile != nil {
 			build.Dockerfile = pulumi.String(*cfg.Dockerfile)
@@ -101,7 +95,7 @@ func (r *GCPRegistry) DeployContainer(
 			Registry: &docker.RegistryArgs{
 				Server:   registryHost,
 				Username: pulumi.String("oauth2accesstoken"),
-				Password: pulumi.ToSecret(tokenCmd.Stdout).(pulumi.StringOutput),
+				Password: pulumi.ToSecret(r.password).(pulumi.StringOutput),
 			},
 		}, pulumi.DependsOn([]pulumi.Resource{r.repo}))
 		if err != nil {
@@ -320,7 +314,17 @@ func (r *GCPRegistry) initArtifcatRegistry(ctx *pulumi.Context) error {
 		return err
 	}
 
+	// get access token
+	tokenCmd, err := local.NewCommand(ctx, "get-token", &local.CommandArgs{
+		Create: pulumi.String("gcloud auth print-access-token"),
+	})
+	if err != nil {
+		return err
+	}
+
 	r.repo = repo
+	r.password = tokenCmd.Stdout
+
 	return nil
 }
 
